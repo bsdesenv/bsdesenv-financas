@@ -141,6 +141,8 @@ async function substituir(p, seletor, texto) {
   await p.$eval(seletor, (e) => { e.focus(); e.select(); });
   await p.type(seletor, texto);
 }
+/** Valor de um campo mascarado ("R$ 1.500,00", "−50,00") como número. */
+const numDe = (t) => Number(String(t).replace(/[^\d,−-]/g, '').replace(',', '.').replace('−', '-'));
 /** Lê uma linha da composição do herói (versão do computador: "Renda…", "− Já saiu", "− Contas a pagar", "= Disponível"). */
 const compDe = (p, rotulo) => p.$$eval('.heroi-composicao > div', (els, r) => {
   const e = els.find((x) => x.querySelector('span').textContent.includes(r));
@@ -470,32 +472,33 @@ await caso('renda com plano: receber parte do previsto não muda o disponível e
   await p.close();
 });
 
-await caso('computador: planejar digitando 1500 grava 1500, e 150000 grava 150000 (sem máscara de centavos)', async () => {
+await caso('computador: máscara de centavos nos campos de valor — 15 grava 0,15 e 150000 grava 1500', async () => {
   await irPara(pc, 'mes');
   await pc.click('[data-modo="planejar"]'); await sleep(100);
   const altura = await pc.$eval('#pl-mercado', (e) => e.getBoundingClientRect().height);
   assert.ok(altura <= 50, `o campo do plano tem ${altura}px, não é gigante`);
   const gravado = () => amb.servidor.planilha.ler('orcamento').find((l) => l[1] === 'mercado' && l[2] === 11);
-  await substituir(pc, '#pl-mercado', '150000');
-  await pc.keyboard.press('Tab');
-  await sincronizado(pc);
-  assert.equal(gravado()[3], 150000, '150000 grava 150000');
+  await substituir(pc, '#pl-mercado', '1500');
+  assert.equal(numDe(await pc.$eval('#pl-mercado', (e) => e.value)), 15, 'a máscara aparece na tela enquanto digita, sem esperar o blur');
+  await pc.keyboard.press('Tab'); await sleep(250); await sincronizado(pc);
+  assert.equal(gravado()[3], 15, '15 grava 0,15');
   const focoAposTab = await pc.evaluate(() => {
     const el = document.activeElement;
     return el ? (el.id || el.dataset.foco || el.tagName) : null;
   });
   // O botão “Usar sugestão” agora é focável (a11y), então Tab pode ir para ele antes do próximo campo.
   assert.ok(['sug-mercado', 'pl-transporte'].includes(focoAposTab), 'Tab saiu do campo de mercado, foco em: ' + focoAposTab);
-  await substituir(pc, '#pl-mercado', '1500');
+  await substituir(pc, '#pl-mercado', '150000');
   await pc.keyboard.press('Tab'); await sleep(250); await sincronizado(pc);
-  assert.equal(gravado()[3], 1500, '1500 grava 1500');
+  assert.equal(numDe(await pc.$eval('#pl-mercado', (e) => e.value)), 1500, 'o campo mostra 1.500,00');
+  assert.equal(gravado()[3], 1500, '150000 grava 1500');
 });
 
 await caso('computador: célula da planilha abre o painel e lança ali mesmo; setas navegam', async () => {
   await irPara(pc, 'planilha');
   await pc.click('td.cel[data-cat="mercado"][data-mes="11"]'); await folhaAberta(pc);
   await pc.type('#fc-valor', '1000');
-  assert.equal(await pc.$eval('#fc-valor', (e) => e.value), '1000', 'sem máscara de centavos também no painel da célula');
+  assert.equal(await pc.$eval('#fc-valor', (e) => e.value), '1000', 'o campo multi-valor do painel da célula fica sem máscara');
   await pc.keyboard.press('Enter'); await sleep(150);
   await pc.keyboard.press('Escape'); await semFolha(pc); await sincronizado(pc);
   assert.ok(amb.linhas().some((l) => l[6] === 1000 && l[4] === 'mercado' && l[2] === 11), 'lançado na planilha');
@@ -1688,7 +1691,7 @@ await caso('2.8.1 repetir até dezembro: pede confirmação antes de substituir 
   const planos = () => JSON.stringify(a.servidor.planilha.ler('orcamento'));
   const antes = planos();
   await p.evaluate(() => abrirCategoria('mercado', 2026, 11)); await folhaAberta(p);
-  await substituir(p, '#fc-plano', '400');
+  await substituir(p, '#fc-plano', '40000');
   await p.$eval('#fc-plano', (e) => e.dispatchEvent(new Event('change', { bubbles: true })));
   await sincronizado(p);
   await p.click('[data-f="repetir"]'); await sleep(250); await sincronizado(p);
@@ -1843,7 +1846,6 @@ await caso('2.8.1 Ctrl+Z: dois lançamentos rápidos saem da planilha, na ordem 
 });
 
 /* ---------- 3.0.0 ---------- */
-const numDe = (t) => Number(t.replace(/[^\d,−-]/g, '').replace(',', '.').replace('−', '-'));
 /** Altura da página do Início a 390 px com os dados de exemplo, medida na versão anterior (commit 488f5ed^, 2.8.x). */
 const ALTURA_390 = { antiga: 3981 };
 
@@ -1937,7 +1939,7 @@ await caso('3.0.0 fechamento: mês passado com pendência, folha, “Foi pago”
   // editar um lançamento daquele mês: primeiro toque avisa, segundo grava
   await irPara(p, 'extrato');
   await p.click('#extrato-lista .linha-lanc[data-id="f2"]'); await folhaAberta(p);
-  await substituir(p, '#ed-valor', '350');
+  await substituir(p, '#ed-valor', '35000');
   await p.click('.folha [data-f="salvar"]'); await sleep(200);
   assert.ok((await p.$eval('#ed-erro', (e) => e.textContent)).includes('está fechado. Toque de novo'), 'pede o segundo toque');
   assert.equal(a.linhas().find((l) => l[0] === 'f2')[6], 300, 'nada gravado no primeiro toque');
@@ -1994,7 +1996,7 @@ await caso('3.0.0 Planejar: “salvo” ao lado do campo, “Copiar de” com du
   await irPara(p, 'mes');
   await p.click('[data-modo="planejar"]'); await sleep(100);
   assert.equal(await p.$('.plano-salvo'), null, 'antes de digitar não há “salvo”');
-  await substituir(p, '#pl-mercado', '150');
+  await substituir(p, '#pl-mercado', '15000');
   await p.keyboard.press('Tab'); await sincronizado(p);
   await p.waitForSelector('.plano-salvo');
   assert.equal(await p.$eval('.plano-salvo', (e) => e.textContent), 'salvo');
@@ -2077,11 +2079,12 @@ for (let rodada = 1; rodada <= REPETICOES_SEU_MES; rodada++) {
     await p.waitForSelector('#bv-renda');
     assert.equal(await p.$eval('h1', (e) => e.textContent), 'Seu mês');
     assert.ok(await p.$('#bv-moradia'), 'o modelo tem Moradia, então o campo aparece');
-    await digitarValor(p, '#bv-renda', '7.900');
-    await digitarValor(p, '#bv-moradia', '1.850');
-    await digitarValor(p, '#bv-meta', '500');
-    await digitarValor(p, '#bv-gasto', '320');
-    assert.deepEqual(await p.evaluate(() => ['renda', 'moradia', 'meta', 'gasto'].map((k) => document.querySelector('#bv-' + k).value)), ['7.900', '1.850', '500', '320'], 'os quatro campos ficaram como digitados');
+    await digitarValor(p, '#bv-renda', '790000');
+    await digitarValor(p, '#bv-moradia', '185000');
+    await digitarValor(p, '#bv-meta', '50000');
+    await digitarValor(p, '#bv-gasto', '32000');
+    const crus = await p.evaluate(() => ['renda', 'moradia', 'meta', 'gasto'].map((k) => document.querySelector('#bv-' + k).value));
+    assert.deepEqual(crus.map(numDe), [7900, 1850, 500, 320], 'os quatro campos mostram a máscara do valor digitado');
     await p.tap('[data-b="concluir"]');
     await p.waitForFunction(() => S.montado && !document.querySelector('#app').hidden);
     await sincronizado(p);
@@ -2118,7 +2121,7 @@ await caso('3.1.0 recorrências: criar pela categoria, plano vem da recorrência
   assert.ok(await p.$('#fc-rec [data-f="rec-nova"]'), 'o bloco Todo mês oferece criar');
   await p.$eval('#fc-rec [data-f="rec-nova"]', (e) => e.click());
   await p.waitForSelector('#rc-valor');
-  await p.type('#rc-valor', '1200'); await p.type('#rc-dia', '25');
+  await p.type('#rc-valor', '120000'); await p.type('#rc-dia', '25');
   await p.click('#rc-auto');
   await salvarTopo(p); await sincronizado(p);
   assert.equal(recsDe(a).length, 1, 'uma recorrência na planilha');
@@ -2138,7 +2141,7 @@ await caso('3.1.0 recorrências: criar pela categoria, plano vem da recorrência
   await p.$eval('#fc-rec [data-f="rec-editar"]', (e) => e.click());
   await p.waitForSelector('#rc-valor');
   await p.$eval('#rc-valor', (e) => { e.value = ''; });
-  await p.type('#rc-valor', '1300');
+  await p.type('#rc-valor', '130000');
   await salvarTopo(p);
   await p.waitForSelector('#rc-escolha [data-f="em-diante"]');
   assert.equal(await p.$('#rc-escolha [data-f="so-mes"]') !== null, true, 'mês sem plano gravado oferece “Só em”');
@@ -2191,7 +2194,7 @@ await caso('3.1.0 recorrências: “De mês em diante” numa recorrência que j
   await p.$eval('#fc-rec [data-f="rec-editar"]', (e) => e.click());
   await p.waitForSelector('#rc-valor');
   await p.$eval('#rc-valor', (e) => { e.value = ''; });
-  await p.type('#rc-valor', '1300');
+  await p.type('#rc-valor', '130000');
   await salvarTopo(p);
   await p.waitForSelector('#rc-escolha [data-f="em-diante"]');
   await p.$eval('#rc-escolha [data-f="em-diante"]', (e) => e.click());
@@ -2379,7 +2382,7 @@ await caso('3.1.0 parcelas: “1200x10” abre o Novo já parcelado; editar “n
   await p.evaluate((i) => abrirEditar(i), id2); await folhaAberta(p);
   assert.ok((await p.$eval('.folha.aberta', (e) => e.textContent)).includes('parcela 2 de 4'));
   assert.equal(await p.$('[data-f="duplicar"]'), null, 'parcela não oferece Duplicar');
-  await p.$eval('#ed-valor', (e) => { e.value = ''; }); await p.type('#ed-valor', '250');
+  await p.$eval('#ed-valor', (e) => { e.value = ''; }); await p.type('#ed-valor', '25000');
   await p.$eval('#ed-desc', (e) => { e.value = ''; }); await p.type('#ed-desc', 'fogão');
   await p.click('[data-f="salvar"]');
   await p.waitForSelector('#ed-escolha [data-f="com-proximas"]');
@@ -2750,7 +2753,7 @@ for (const [rotuloVp, vp] of [['celular', CEL], ['PC', PC]]) {
     await salvarTopo(p);
     assert.ok((await p.$eval('#cc-erro', (e) => e.textContent)).includes('nome'), 'nome é obrigatório');
     await p.type('#cc-nome', 'Cartão Azul'); await p.type('#cc-fecha', '5'); await p.type('#cc-vence', '15');
-    await digitarValor(p, '#cc-limite', '2000');
+    await digitarValor(p, '#cc-limite', '200000');
     await salvarTopo(p); await semFolha(p); await sincronizado(p);
     assert.equal(cartoesDe(a).length, 1, 'um cartão na planilha');
     const [id, nome, fecha, vence, limite, ativo] = cartoesDe(a)[0];
@@ -3062,7 +3065,7 @@ await caso('3.2.0 recorrência: mover “A partir de” para depois do “Até�
   await pronto(p);
   await p.evaluate(() => abrirRecorrencia({ cid: 'aluguel', ano: 2026, mes: 11, aoSalvar: () => {} }));
   await p.waitForSelector('#rc-valor');
-  await p.type('#rc-valor', '800');
+  await p.type('#rc-valor', '80000');
   await p.select('#rc-fim', '202612');
   await p.select('#rc-ini', '202701');
   assert.equal(await p.$eval('#rc-fim', (e) => e.value), '202612', 'o fim escolhido não vira “sem fim”');

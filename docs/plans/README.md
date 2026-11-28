@@ -14,3 +14,4 @@
 
 Todo novo plano entra aqui na data em que é escrito.
 | 26/11/2026 | `261126-instalador-e-atualizador-ux.md` | UX/UI do instalador e do atualizador: trilha de passos, progresso real, fechar o ciclo da atualização, PC e celular |
+| 28/11/2026 | `281126-mascara-campos-de-valor.md` | Máscara de centavos igual à do "+" em todos os campos de valor; multi-valor sem máscara |

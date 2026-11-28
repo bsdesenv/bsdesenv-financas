@@ -60,12 +60,12 @@ No computador, o formulário completo também aceita tudo numa linha, como `32,9
 
 No **Novo lançamento**, o seletor de tipo tem **Gasto**, **Estorno** e **Renda**. Use **Renda** para o que entra. Use **Estorno** para devolução ou estorno de um gasto: ele grava o valor como negativo numa categoria de gasto. No computador, também dá para digitar `-50`.
 
-**Campos de valor.** Não há mais máscara de centavos. Digite o valor como se escreve, em qualquer campo do app.
+**Campos de valor.** Todo campo que recebe dinheiro tem a máscara de centavos, igual à do teclado do celular: os dígitos se acomodam da direita para a esquerda enquanto você digita — `15` vira **0,15**, `1563` vira **15,63**. Para digitar R$ 1.500,00, digite `150000`. Ao editar um estorno, o sinal de menos é preservado.
 
-- Vários valores de uma vez, no painel da categoria: `217,93 176,15`.
+- Vários valores de uma vez, no painel da categoria: `217,93 176,15`. Esse campo, como o de valor do Novo lançamento no computador, fica sem máscara.
 - Repetir um valor, com asterisco: `36*4` são quatro valores de 36.
 - A letra `x` não multiplica. No campo de valor, `1200x10` é recusado com a dica de usar **Parcelar** (veja a seção Parcelar). Na barra de lançamento rápido, `1200x10 geladeira` abre o **Novo lançamento** já parcelado.
-- A exceção é o teclado numérico do celular, no Novo lançamento: ali os dígitos entram nos centavos. `6430` vira **R$ 64,30**.
+- O teclado numérico do celular, no Novo lançamento, funciona do mesmo jeito: `6430` vira **R$ 64,30**.
 
 **Valor fora do normal.** Se o valor for muito acima do habitual daquela categoria, o app pede confirmação antes de salvar. O botão vira **Confirmar R$ X**.
 

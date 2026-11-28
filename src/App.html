@@ -79,6 +79,20 @@ function paraNumeros(txt) {
 /** "1200x10", "36x4", "50×3": jeito de escrever parcelas ou repetição que o app não multiplica. */
 const pareceVezes = (txt) => /^[-+−]?\d[\d.,]*[x×]\d{1,3}$/i.test(String(txt ?? '').trim().split(/\s+/)[0] || '');
 
+/**
+ * Máscara de centavos nos campos de valor, igual à do teclado do "+": os dígitos se acomodam da
+ * direita para a esquerda enquanto se digita (15 → 0,15; 1563 → 15,63) e o campo mostra o valor
+ * formatado. Preserva o sinal de estorno e não preenche campo vazio (o limite opcional segue nulo
+ * se nada foi digitado). Campos com `data-multi` (sintaxe "10 20,50" e "36*4") ficam de fora.
+ */
+function mascararValor(input) {
+  const neg = /^[-−]/.test(input.value);
+  const dig = input.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  if (!dig) { if (!neg) input.value = ''; return; }
+  const v = Number(dig) / 100;
+  input.value = moeda(neg ? -v : v);
+}
+
 /* Contas do mês em centavos inteiros: somar reais em ponto flutuante deixa resíduos
    (1389,4899999999998) que viram "−R$ 0,00" e falsos "acima do plano". */
 const centavos = (v) => Math.round((Number(v) || 0) * 100);
@@ -3067,7 +3081,7 @@ function abrirCategoria(cid, ano, mes) {
       el.innerHTML = topoFolha(c.nome, `${GRUPOS[c.grupo]} · ${Mes(mes)} de ${ano}`)
         + '<div class="folha-corpo"><div id="fc-resumo"></div><div class="lista fc-lista" id="fc-lista"></div>'
         + '<div><div class="rotulo" style="margin-bottom:6px">Lançar aqui</div><div class="fc-novo">'
-        + `<label class="sr" for="fc-valor">Valor</label><input class="entrada valor" id="fc-valor" inputmode="decimal" placeholder="Valor" autocomplete="off"${matchMedia('(pointer: coarse)').matches ? '' : ' data-autofoco'}>`
+        + `<label class="sr" for="fc-valor">Valor</label><input class="entrada valor" id="fc-valor" inputmode="decimal" placeholder="Valor" autocomplete="off" data-multi${matchMedia('(pointer: coarse)').matches ? '' : ' data-autofoco'}>`
         + '<label class="sr" for="fc-desc">Descrição</label><input class="entrada" id="fc-desc" placeholder="Descrição" autocomplete="off" maxlength="300">'
         + '<label class="sr" for="fc-dia">Dia</label><input class="entrada" id="fc-dia" inputmode="numeric" placeholder="dia" autocomplete="off" maxlength="2">'
         + `<button type="button" class="botao" data-f="adicionar">${ic('mais', 18)}Adicionar</button></div>`
@@ -4926,6 +4940,8 @@ document.addEventListener('submit', (e) => {
 });
 // Campo de valor seleciona tudo ao receber foco: digitar substitui em vez de emendar.
 document.addEventListener('focusin', (e) => { const el = e.target; if (el.matches && el.matches('input.valor')) setTimeout(() => { try { el.select(); } catch (err) { /* sem seleção */ } }, 0); });
+// Máscara de centavos enquanto se digita, igual ao teclado do "+" (campos data-multi ficam de fora).
+document.addEventListener('input', (e) => { const el = e.target; if (el.matches && el.matches('input.valor:not([data-multi])')) mascararValor(el); });
 document.addEventListener('input', (e) => { const el = e.target.closest('[data-digitar]'); if (el && DIGITAR[el.dataset.digitar]) DIGITAR[el.dataset.digitar](el, e); });
 function prenderFoco(e) {
   const f = pilha[pilha.length - 1]; if (!f) return;

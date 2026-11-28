@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.6.2 — 2026-11-28
+
+### Adicionado
+- **Máscara de centavos em todos os campos de valor.** Igual ao teclado do "+" no celular: os dígitos se acomodam da direita para a esquerda enquanto você digita — `15` vira **0,15**, `1563` vira **15,63**. Para digitar R$ 1.500,00, digite `150000`. O sinal de estorno é preservado ao editar. Ficam sem máscara o campo que aceita vários valores no fechamento (`217,93 176,15`) e o de valor do Novo lançamento no computador.
+
 ## 3.6.1 — 2026-11-27
 
 ### Corrigido

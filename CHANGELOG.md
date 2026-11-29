@@ -1,3 +1,10 @@
+## 3.7.1 — 2026-11-29
+
+### Corrigido
+- **Topo do celular.** O nome acima do mês saiu (fica em Ajustes › Geral) e os meses longos não quebram mais a linha; em telas de 320 px o chip Hoje dá lugar às setas e o Salvo vira ícone. No celular o Salvo agora é só ícone em qualquer largura, com o estado no ícone e na cor.
+- **Links do Plano do mês.** Com gasto sem plano, a frase fica numa linha e Planejar pela média e Ver todas as categorias dividem a linha de baixo.
+- **Ícone de Gasolina.** Combustível deixou de cair no ícone de gás.
+
 ## 3.7.0 — 2026-11-29
 
 ### Novo

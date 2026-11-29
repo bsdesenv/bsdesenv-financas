@@ -1,3 +1,8 @@
+## 3.7.3 — 2026-11-29
+
+### Corrigido
+- **Instalador confere cada permissão.** Com a tela de consentimento granular do Google, uma permissão desmarcada (como a do Drive) deixava o instalador achar que estava tudo autorizado e a criação da planilha falhava no fim. Agora ele confere permissão por permissão, pede só o que falta e, ao tentar de novo, volta ao passo de autorizar.
+
 ## 3.7.2 — 2026-11-29
 
 ### Corrigido

@@ -1,10 +1,10 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.7.2",
-  "ref": "v3.7.2",
+  "versao": "3.7.3",
+  "ref": "v3.7.3",
   "data": "2026-11-29",
   "novidades": [
-    "Setas do mês iguais"
+    "Instalador confere cada permissão"
   ],
   "arquivos": [
     {
@@ -13,7 +13,7 @@
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
       "bytes": 36079,
-      "sha256": "5e64e3b9f4acf287c6a709e7306aed005424bac7d73384c43d3a0176b14fb9f4"
+      "sha256": "cca83c2239c3669fbfdbf75a1b9725f0d04774f742e048832ab5de34cdc93320"
     },
     {
       "nome": "Index",

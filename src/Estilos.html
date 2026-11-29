@@ -167,7 +167,7 @@ input, select, textarea { min-width: 0; }
 .titulo-tela .versao { margin-left: 6px; }
 
 .navmes { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.navmes > .icone:first-child { background: var(--cartao); border: 1px solid var(--linha); border-radius: 50%; width: 38px; height: 38px; flex-basis: 38px; }
+.navmes > .icone { background: var(--cartao); border: 1px solid var(--linha); border-radius: 50%; width: 38px; height: 38px; flex-basis: 38px; }
 .navmes > .icone:hover { background: var(--cartao-2); }
 .navmes-txt { display: flex; flex-direction: column; align-items: center; min-width: 118px; line-height: 1.25; }
 .navmes-txt h1 { font-size: 1.125rem; font-weight: 650; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
@@ -1059,11 +1059,10 @@ html.com-folha .avisos { top: calc(12px + env(safe-area-inset-top)); bottom: aut
 }
 @media (max-width: 379.98px) {
   .navmes { gap: 0; }
-  .navmes .icone { width: 38px; height: 40px; flex-basis: 38px; }
+  .navmes .icone { width: 38px; height: 38px; flex-basis: 38px; }
   .navmes-txt { flex: 0 0 auto; min-width: 0; }
   .titulo-mes .ic { display: none; }
   .navmes-txt h1 { font-size: clamp(0.9375rem, 4.9vw, 1.0625rem); }
-  .navmes [data-acao="mes-hoje"] { display: none; }
   .sinc.so-celular { width: 42px; min-width: 42px; padding: 0; justify-content: center; }
   .sinc.so-celular span { display: none; }
   .kpis-mes { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -1373,12 +1373,9 @@ function renderTopo() {
       + `<div class="navmes-txt"><h1>${ic('planilha', 20)}<span>${S.ano}</span></h1></div>`
       + `<button type="button" class="icone" data-acao="ano-prox" data-foco="ano-prox" aria-label="Próximo ano">${ic('dir')}</button></div>`;
   } else {
-    const h = hoje();
-    const foraDoMes = S.ano !== h.ano || S.mes !== h.mes;
     esq = `<div class="navmes"><button type="button" class="icone" data-acao="mes-ant" data-foco="mes-ant" aria-label="Mês anterior">${ic('esq')}</button>`
       + `<div class="navmes-txt"><h1><button type="button" class="titulo-mes" data-acao="seletor-mes" data-foco="seletor-mes" aria-haspopup="dialog">${ic('mes', 20)}<span>${Mes(S.mes)} ${S.ano}</span></button></h1></div>`
-      + `<button type="button" class="icone" data-acao="mes-prox" data-foco="mes-prox" aria-label="Próximo mês">${ic('dir')}</button>`
-      + (foraDoMes ? '<button type="button" class="botao fantasma pequeno" data-acao="mes-hoje" data-foco="mes-hoje">Hoje</button>' : '') + '</div>';
+      + `<button type="button" class="icone" data-acao="mes-prox" data-foco="mes-prox" aria-label="Próximo mês">${ic('dir')}</button></div>`;
   }
   const inicial = (S.dados.nome || 'N').trim().charAt(0).toUpperCase();
   $('#topo').innerHTML = `<div class="topo-esq">${esq}</div><div class="topo-dir">`
@@ -4851,7 +4848,6 @@ const ACOES = {
   planejar: () => { S.modoMes = 'planejar'; if (S.tela !== 'mes') irPara('mes'); else render(); },
   'mes-ant': () => mudarMes(-1),
   'mes-prox': () => mudarMes(1),
-  'mes-hoje': () => { const h = hoje(); irParaMes(h.ano, h.mes); },
   'seletor-mes': () => abrirSeletorMes(),
   'escopo-busca': (el) => { S.buscaNoAno = el.dataset.escopo === 'ano'; renderExtrato($('#tela')); },
   'ano-ant': () => { S.ano--; S.rolarPlanilha = true; render(); },

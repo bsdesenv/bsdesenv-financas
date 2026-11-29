@@ -1,7 +1,7 @@
 <!-- cobre: src/Codigo.gs, src/appsscript.json -->
 # Segurança e privacidade
 
-O Finanças é código aberto (MIT) e roda inteiro na sua conta Google. Esta página explica o que cada parte acessa, o que sai do seu Drive e o que você pode desligar.
+O Finanças é código aberto (MIT) e roda inteiro na sua conta Google. Esta página explica o que cada parte acessa, o que sai do seu Drive e o que você pode desligar. A versão resumida, publicada para a verificação do Google, está em [privacidade.html](privacidade.html).
 
 ## O app do dia a dia
 

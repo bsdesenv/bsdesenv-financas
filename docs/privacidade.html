@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Finanças: política de privacidade</title>
+<meta name="description" content="O Finanças não coleta, não armazena e não vê os seus dados financeiros. Tudo fica na sua planilha, na sua conta Google.">
+<link rel="icon" href="img/icone-192.png">
+<style>
+:root {
+  --fundo: #F4F6F9; --cartao: #FFFFFF; --cartao-2: #F8FAFC;
+  --tinta: #0E1525; --tinta-2: #475467; --tinta-3: #5B6B7F;
+  --linha: #E4E8EE;
+  --acento: #4338CA; --acento-tinta: #FFFFFF; --acento-forte: #3730A3;
+  --ok: #047857; --ok-fundo: #ECFDF5; --ok-borda: #BBF0D6;
+  --nav: rgba(244, 246, 249, .94);
+  --sombra: 0 1px 2px rgba(14, 21, 37, .05), 0 8px 24px rgba(14, 21, 37, .06);
+  --raio: 18px; --raio-m: 13px; --raio-p: 9px;
+  --fonte: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #0B0F17; --cartao: #131A26; --cartao-2: #18202E;
+    --tinta: #E8ECF3; --tinta-2: #B3BDCC; --tinta-3: #8C98AA;
+    --linha: #232C3B;
+    --acento: #9AA3FF; --acento-tinta: #0B0F17; --acento-forte: #C7CCFF;
+    --ok: #34D399; --ok-fundo: #0D2A20; --ok-borda: #15402F;
+    --nav: rgba(11, 15, 23, .94);
+    --sombra: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .3);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--fundo); color: var(--tinta);
+  font: 16px/1.55 var(--fonte);
+  overflow-wrap: anywhere;
+}
+a { color: var(--acento); text-underline-offset: 3px; }
+a:hover { color: var(--acento-forte); }
+:focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; border-radius: 6px; }
+.miolo { width: 100%; max-width: 760px; margin: 0 auto; padding: 0 20px; }
+header {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--nav); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--linha);
+}
+.topo { display: flex; align-items: center; gap: 12px; padding: 14px 0; }
+.topo img { width: 38px; height: 38px; border-radius: 10px; box-shadow: var(--sombra); }
+.topo b { font-size: 1.05rem; }
+main { padding: 28px 0 48px; }
+h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 10px; letter-spacing: -.01em; }
+h2 { font-size: 1.25rem; line-height: 1.25; margin: 34px 0 10px; letter-spacing: -.01em; }
+p { margin: 0 0 12px; }
+ul { margin: 0 0 12px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+code {
+  font: .88em/1.4 ui-monospace, 'Cascadia Mono', Menlo, monospace;
+  background: var(--cartao-2); border: 1px solid var(--linha);
+  border-radius: 6px; padding: 1px 6px;
+}
+table { width: 100%; border-collapse: collapse; margin: 0 0 14px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+th { font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; color: var(--tinta-3); }
+.card {
+  background: var(--cartao); border: 1px solid var(--linha);
+  border-radius: var(--raio); box-shadow: var(--sombra);
+  padding: 18px 20px; margin: 0 0 16px;
+}
+.ok {
+  background: var(--ok-fundo); border: 1px solid var(--ok-borda);
+  border-radius: var(--raio-m); padding: 14px 16px; margin: 0 0 16px;
+  color: var(--ok); font-weight: 500;
+}
+.nota { color: var(--tinta-3); font-size: .92rem; }
+footer {
+  border-top: 1px solid var(--linha); padding: 18px 0 28px;
+  color: var(--tinta-2); font-size: .92rem;
+}
+footer a { margin-right: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="miolo topo">
+    <img src="img/icone-192.png" alt="" width="38" height="38">
+    <b>Finanças</b>
+    <span style="margin-left:auto"><a href="index.html">Voltar à instalação</a></span>
+  </div>
+</header>
+<main>
+  <div class="miolo">
+    <h1>Política de privacidade</h1>
+    <div class="ok">Em uma frase: o Finanças não vê, não coleta e não guarda nenhum dado seu.
+    Tudo fica na planilha que nasce no seu próprio Google Drive.</div>
+
+    <h2 id="o-que-e">O que é o Finanças</h2>
+    <p>Um controle financeiro pessoal que roda dentro da sua planilha do Google Sheets. O código
+    é aberto (licença MIT) e qualquer pessoa pode conferir cada linha no
+    <a href="https://github.com/bsdesenv/bsdesenv-financas">repositório do projeto</a>.</p>
+
+    <h2 id="dados">Quais dados o app coleta</h2>
+    <p><b>Nenhum.</b> Não existe servidor nosso, banco de dados, conta, mensalidade ou anúncio.
+    Os lançamentos vão do seu navegador para a sua planilha, dentro da sua conta Google.
+    Ninguém além de você acessa essa planilha.</p>
+
+    <h2 id="permissoes">Permissões pedidas</h2>
+    <p>O Google mostra cada permissão antes de você autorizar. São estas, e só estas:</p>
+    <table>
+      <tr><th>Permissão</th><th>Para quê</th></tr>
+      <tr>
+        <td><code>sheets.../spreadsheets.currentonly</code></td>
+        <td>O app do dia a dia lê e grava <b>só a planilha aberta</b>, a sua.</td>
+      </tr>
+      <tr>
+        <td><code>script.projects</code><br><code>script.deployments</code></td>
+        <td>O instalador cria o projeto do app <b>na sua conta</b> e publica o endereço dele. É
+        o que torna a instalação de um clique possível.</td>
+      </tr>
+      <tr>
+        <td><code>drive.file</code></td>
+        <td>O instalador cria a sua planilha no seu Drive, e nada além dela.</td>
+      </tr>
+      <tr>
+        <td><code>script.external_request</code></td>
+        <td>O instalador confere, pela internet, o código hash (SHA-256) de cada arquivo antes
+        de instalar ou atualizar.</td>
+      </tr>
+    </table>
+
+    <h2 id="internet">O que sai para a internet</h2>
+    <ul>
+      <li><b>Você usa o app:</b> só a conversa entre o navegador e o Apps Script do Google.
+      Nenhum dado seu vai para qualquer outro lugar.</li>
+      <li><b>Instalar ou atualizar:</b> o instalador baixa os arquivos públicos do projeto no
+      GitHub (ou reserva no jsDelivr) para conferir o hash. São arquivos de código, nunca dados
+      seus.</li>
+      <li><b>Verificar versão nova:</b> o navegador consulta o arquivo <code>versao.json</code>
+      público uma vez por dia. Você pode desligar em <b>Ajustes › Atualizações</b>. O GitHub vê
+      só o IP e o horário, como em qualquer acesso a um site.</li>
+    </ul>
+
+    <h2 id="o-que-nao">O que nunca acontece</h2>
+    <ul>
+      <li>Os seus dados financeiros não são lidos, copiados ou enviados por ninguém.</li>
+      <li>Nada é vendido, compartilhado ou usado para publicidade.</li>
+      <li>Não há rastreadores, cookies de terceiros nem telemetria.</li>
+    </ul>
+
+    <h2 id="google">O papel do Google</h2>
+    <p>Ao autorizar, o Google guarda a lista de permissões que você concedeu, como faz com
+    qualquer app. Você pode revogar quando quiser em
+    <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.
+    A planilha e os dados continuam seus e intactos.</p>
+
+    <h2 id="conferir">Como conferir</h2>
+    <p>Todo o funcionamento está descrito em
+    <a href="https://github.com/bsdesenv/bsdesenv-financas/blob/main/docs/SEGURANCA.md">Segurança
+    e privacidade</a>, com o passo a passo para conferir o código instalado na sua conta.
+    A instalação à mão, sem o instalador, está em
+    <a href="https://github.com/bsdesenv/bsdesenv-financas/blob/main/docs/INSTALAR.md">INSTALAR.md</a>.</p>
+
+    <h2 id="contato">Contato e mudanças</h2>
+    <p>Dúvidas sobre esta política ou sobre o app:
+    <a href="https://github.com/bsdesenv/bsdesenv-financas/issues">abra uma issue no GitHub</a>.</p>
+    <p>Se esta política mudar, a mudança entra nesta página com a nova data.</p>
+    <p class="nota">Última atualização: 29 de novembro de 2026.</p>
+  </div>
+</main>
+<footer>
+  <div class="miolo">
+    <a href="index.html">Instalação</a>
+    <a href="https://github.com/bsdesenv/bsdesenv-financas">Projeto no GitHub</a>
+    <a href="https://github.com/bsdesenv/bsdesenv-financas/blob/main/LICENSE">Licença MIT</a>
+  </div>
+</footer>
+</body>
+</html>

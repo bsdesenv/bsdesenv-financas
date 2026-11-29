@@ -175,15 +175,11 @@ input, select, textarea { min-width: 0; }
 .titulo-mes { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; }
 .titulo-mes .ic { color: var(--acento); }
 .titulo-mes:hover { background: var(--chip); }
-.navmes-nome { font-size: 0.75rem; font-weight: 500; color: var(--tinta-3); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .avatar {
   width: 38px; height: 38px; border-radius: 50%; flex: none;
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--cartao-2); color: var(--tinta); border: 1px solid var(--linha);
   font-weight: 700; font-size: 0.9375rem;
-}
-@media (min-width: 1024px) {
-  .navmes-nome { display: none; }
 }
 
 .inferior {
@@ -931,7 +927,6 @@ html.com-folha .avisos { top: calc(12px + env(safe-area-inset-top)); bottom: aut
   .tela { padding: 8px 28px 32px; width: 100%; max-width: 1480px; }
   .navmes-txt { align-items: flex-start; min-width: 0; }
   .navmes-txt h1 { font-size: 1.375rem; font-weight: 650; }
-  .navmes-nome { display: none; }
   .so-celular { display: none !important; }
   .kpis { gap: 16px; }
   .kpi { padding: 18px 20px; }
@@ -1016,6 +1011,8 @@ html.com-folha .avisos { top: calc(12px + env(safe-area-inset-top)); bottom: aut
 @media (max-width: 1023.98px) {
   .so-desktop { display: none !important; }
   .avatar { display: none; }
+  .sinc.so-celular { width: 42px; min-width: 42px; padding: 0; justify-content: center; border-radius: 50%; }
+  .sinc.so-celular span { display: none; }
   .planilha-dica { display: flex; }
   .heroi-topo { grid-template-columns: 1fr; gap: 14px; }
   .heroi-topo > .anel { justify-self: center; }
@@ -1063,9 +1060,10 @@ html.com-folha .avisos { top: calc(12px + env(safe-area-inset-top)); bottom: aut
 @media (max-width: 379.98px) {
   .navmes { gap: 0; }
   .navmes .icone { width: 38px; height: 40px; flex-basis: 38px; }
-  .navmes-txt { min-width: 0; }
+  .navmes-txt { flex: 0 0 auto; min-width: 0; }
+  .titulo-mes .ic { display: none; }
   .navmes-txt h1 { font-size: clamp(0.9375rem, 4.9vw, 1.0625rem); }
-  .navmes-nome { max-width: 96px; font-size: 0.6875rem; }
+  .navmes [data-acao="mes-hoje"] { display: none; }
   .sinc.so-celular { width: 42px; min-width: 42px; padding: 0; justify-content: center; }
   .sinc.so-celular span { display: none; }
   .kpis-mes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1120,6 +1118,7 @@ html.com-folha .avisos { top: calc(12px + env(safe-area-inset-top)); bottom: aut
 .plano-meta-campo .botao { min-height: 44px; }
 .plano-cobertura { margin-top: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .plano-cobertura .ic { color: var(--acento); flex: none; }
+.plano-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 6px; }
 .situacao.ok { color: var(--ok); } .situacao.atencao { color: var(--atencao); } .situacao.acima { color: var(--acima); }
 .onde-lista { display: flex; flex-direction: column; gap: 2px; }
 .onde-linha {

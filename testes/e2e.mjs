@@ -271,8 +271,8 @@ await caso('celular: abre a planilha no formato da v1 e mostra o “disponível 
   await pronto(cel);
   const heroi = await cel.$eval('.numero-heroi', (e) => e.textContent);
   assert.equal(heroi, moeda(livreEsperado(exemplo, 2026, 11)));
-  const nomeTopo = await cel.$eval('.navmes-nome', (e) => e.textContent);
-  assert.equal(nomeTopo, 'Casa (exemplo)');
+  const nomePlanilha = await cel.evaluate(() => S.dados.nome);
+  assert.equal(nomePlanilha, 'Casa (exemplo)', 'abriu a planilha certa');
 });
 
 await caso('celular: lançar pelo teclado numérico grava na planilha', async () => {

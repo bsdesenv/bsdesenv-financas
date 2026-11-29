@@ -34,5 +34,5 @@
 
 ## Referências de pesquisa
 
-- `reports/UX de finanças e mobile.md`
-- `research_notes/UX de finanças e mobile/`
+- `docs/estudos/UX de finanças e mobile.md` (local, fora do Git)
+- `docs/estudos/UX de finanças e mobile/` (local, fora do Git)

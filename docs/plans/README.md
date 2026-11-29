@@ -16,3 +16,4 @@ Todo novo plano entra aqui na data em que é escrito.
 | 26/11/2026 | `261126-instalador-e-atualizador-ux.md` | UX/UI do instalador e do atualizador: trilha de passos, progresso real, fechar o ciclo da atualização, PC e celular |
 | 28/11/2026 | `281126-mascara-campos-de-valor.md` | Máscara de centavos igual à do "+" em todos os campos de valor; multi-valor sem máscara |
 | 29/11/2026 | `291126-validacao-oauth.md` | Verificação OAuth do instalador: acabar com o aviso de app não verificado e o teto de 100 usuários; página de privacidade e passos do console |
+| 29/11/2026 | `291126-visual-dashboard-imagem.md` | Visual do dashboard igual à imagem de referência: herói em gradiente com anel, ícones por categoria, avisos em cartão próprio, tema no topo |

@@ -4,6 +4,9 @@
 *.zip
 /_privado/
 
+# --- Estudos locais: NUNCA versionar ---
+/docs/estudos/
+
 # --- Ferramentas ---
 node_modules/
 /testes/saida/

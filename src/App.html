@@ -745,6 +745,28 @@ const ICONES = {
   calendario: '<rect x="3.5" y="4.5" width="17" height="16" rx="2.5"/><path d="M3.5 9.5h17"/>',
   cadeado: '<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
   cartaoCredito: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/>',
+  sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/>',
+  lua: '<path d="M20 13.5A8 8 0 0 1 10.5 4 8 8 0 1 0 20 13.5z"/>',
+  lapis: '<path d="m14.5 5.5 4 4M4 20l1-4.5L16.5 4a1.4 1.4 0 0 1 2 0l1.5 1.5a1.4 1.4 0 0 1 0 2L8.5 19z"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.5h.01"/>',
+  carrinho: '<path d="M4 4.5h2l2.2 11h9.6l2-8H7"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="16.5" cy="19.5" r="1.5"/>',
+  lampada: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.8.6-1.5 1.3-1.5 2.1h-4c0-.8-.7-1.5-1.5-2.1A6 6 0 0 1 12 3z"/>',
+  coracao: '<path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/>',
+  garfo: '<path d="M7 3v6a2 2 0 0 0 4 0V3M9 3v18M17 3c-1.5 1-2.5 3-2.5 5.5 0 2 .9 3 2.5 3V21M17 3v8.5"/>',
+  carro: '<path d="M5 12l1.5-4.5A2 2 0 0 1 8.4 6h7.2a2 2 0 0 1 1.9 1.5L19 12M5 12h14a1.5 1.5 0 0 1 1.5 1.5V17H3.5v-3.5A1.5 1.5 0 0 1 5 12z"/><path d="M6.5 17v2M17.5 17v2M7 14.5h.01M17 14.5h.01"/>',
+  casa: '<path d="M4 11 12 4l8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M10 20.5v-6h4v6"/>',
+  celular: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 17.5h2"/>',
+  livro: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 18a2.5 2.5 0 0 1 2.5-2.5H20"/>',
+  cofre: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="11" cy="12" r="3.5"/><path d="M17.5 9.5v5M11 8.5v1M11 14.5v1"/>',
+  reticencias: '<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>',
+  pizza: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zm0 8.5h8.5A8.5 8.5 0 0 0 12 3.5z"/>',
+  carteira: '<rect x="3.5" y="6.5" width="17" height="12" rx="2.5"/><path d="M3.5 10h17M15.5 14h2"/>',
+  relogio: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  sino: '<path d="M18 16H6c1.2-1.4 1.8-3.1 1.8-5v-1a4.2 4.2 0 0 1 8.4 0v1c0 1.9.6 3.6 1.8 5z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
+  brilho: '<path d="M12 4v3M12 17v3M4 12h3M17 12h3M6.4 6.4l2.1 2.1M15.5 15.5l2.1 2.1M17.6 6.4l-2.1 2.1M8.5 15.5l-2.1 2.1"/>',
+  etiqueta: '<path d="M3.5 12.2V5A1.5 1.5 0 0 1 5 3.5h7.2l8.3 8.3a1.5 1.5 0 0 1 0 2.1l-6.6 6.6a1.5 1.5 0 0 1-2.1 0z"/><circle cx="8" cy="8" r="1.3"/>',
+  caixa: '<path d="M4 8h16v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M4 8 6 4h12l2 4M10 12h4"/>',
+  atualizar: '<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/>',
 };
 const ic = (nome, t = 22) => `<svg class="ic" width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[nome] || ''}</svg>`;
 
@@ -1186,13 +1208,36 @@ function foraDoNormal(cid, total) {
 /* =====================================================================
    7. Pedaços de HTML
    ===================================================================== */
-const mono = (c, p = false) => `<span class="mono${p ? ' p' : ''} cor-${corCat(c.id)}" aria-hidden="true">${esc((c.nome || '?').trim().charAt(0).toUpperCase())}</span>`;
+/* Avatar de categoria: ícone reconhecido pelo nome, com a inicial de fallback. */
+const PALAVRAS_ICONE = [
+  [/supermercado|mercado|padaria|hortifruti|açougue|feira|alimentação/, 'carrinho'],
+  [/luz|água|agua|energia|elétric|conta de|gás|gas/, 'lampada'],
+  [/saúde|saude|plano de|farmácia|dentista|médic/, 'coracao'],
+  [/rest\.|ifood|restaurante|lazer|delivery|almoço|jantar/, 'garfo'],
+  [/gasolina|combustível|combustivel|pedágio|pedagio|posto|uber|transporte|ônibus|onibus|carro|estacionamento/, 'carro'],
+  [/casa|habitação|habitacao|aluguel|condomínio|condominio|iptu|iptú/, 'casa'],
+  [/internet|celular|telefone|wi-?fi|streaming|assinatura/, 'celular'],
+  [/escola|faculdade|curso|educação|educacao|livro/, 'livro'],
+  [/guardar|reserva|poupança|poupanca|investimento|sobras?/, 'cofre'],
+];
+function iconeCat(c) {
+  const nome = ' ' + ((c && c.nome) || '').toLowerCase() + ' ';
+  for (const [re, icone] of PALAVRAS_ICONE) if (re.test(nome)) return icone;
+  return null;
+}
+const mono = (c, p = false) => {
+  const cor = `cor-${corCat(c.id)}`;
+  const icone = iconeCat(c);
+  return `<span class="mono${p ? ' p' : ''}${icone ? ' com-icone' : ''} ${cor}" aria-hidden="true">${icone ? ic(icone, 20) : esc(((c.nome || '?').trim().charAt(0).toUpperCase()))}</span>`;
+};
 function barra({ pct, ritmo = null, estado = 'ok', tracejada = false, alta = false }) {
   const w = Math.max(0, Math.min(100, pct || 0));
   return `<span class="barra${alta ? ' alta' : ''}${tracejada ? ' tracejada' : ''}" aria-hidden="true">`
     + `<span class="enchido ${estado}" style="width:${w.toFixed(1)}%"></span>`
     + (ritmo !== null ? `<span class="ritmo" style="left:${(ritmo * 100).toFixed(1)}%"></span>` : '') + '</span>';
 }
+/** "R$" menor que o número, como no desenho. O texto continua inteiro para leitores de tela. */
+const moedaGrande = (v) => esc(moeda(v)).replace('R$', '<span class="moeda-r">R$</span>');
 function valorLanc(l, c) {
   const renda = c && c.grupo === 'renda';
   const entra = renda ? l.valor > 0 : l.valor < 0;
@@ -1252,7 +1297,7 @@ function linhaCat(c, v, ritmo, ano, mes, extra = false, mostrarMedia = false, ex
   const est = estadoCategoria(c, v, ritmo);
   const mostrado = v.fase === 'atual' ? v.real : v.valor;
   const pct = v.plano > 0 ? (v.real / v.plano) * 100 : mostrado > 0 ? 100 : 0;
-  const corBarra = est === 'acima' ? 'acima' : est === 'atencao' ? 'atencao' : 'ok';
+  const corBarra = est === 'acima' ? 'acima' : est === 'atencao' ? 'atencao' : 'cat';
   const marca = v.fase === 'atual' && c.grupo === 'variavel' && v.plano > 0 ? ritmo : null;
   const nota = notaCategoria(c, v, est, ano, mes);
   const med = mostrarMedia ? media3(c.id, ano, mes) : 0;
@@ -1260,7 +1305,7 @@ function linhaCat(c, v, ritmo, ano, mes, extra = false, mostrarMedia = false, ex
   const mediaTxt = med > 0
     ? `<span class="lc-media so-desktop">média 3m <strong>${moeda(med)}</strong>${dif !== null ? ` · <em class="${dif > 0 ? 'txt-acima' : 'txt-ok'}">${dif > 0 ? '+' : ''}${Math.round(dif)}%</em>` : ''}</span>`
     : '';
-  return `<button type="button" class="linha-cat${extra ? ' cats-extra' : ''}${extraPc ? ' cats-extra-pc' : ''}" data-acao="categoria" data-cat="${esc(c.id)}" data-ano="${ano}" data-mes="${mes}" data-foco="lc-${esc(c.id)}">`
+  return `<button type="button" class="linha-cat cor-${corCat(c.id)}${extra ? ' cats-extra' : ''}${extraPc ? ' cats-extra-pc' : ''}" data-acao="categoria" data-cat="${esc(c.id)}" data-ano="${ano}" data-mes="${mes}" data-foco="lc-${esc(c.id)}">`
     + mono(c)
     + `<span class="lc-corpo"><span class="lc-topo"><span class="lc-nome">${esc(c.nome)}</span>`
     + `<span class="lc-valores"><strong class="${est === 'acima' ? 'txt-acima' : ''}">${num(mostrado)}</strong>${v.plano && v.fase !== 'futuro' ? ' / ' + num(v.plano) : ''}</span></span>`
@@ -1325,21 +1370,31 @@ function renderTopo() {
   if (S.tela === 'ajustes') esq = `<h1 class="titulo-tela">Ajustes <span class="versao" title="Versão ${esc(S.dados.versaoApp || '—')}">v${esc(S.dados.versaoApp || '—')}</span></h1>`;
   else if (S.tela === 'planilha') {
     esq = `<div class="navmes"><button type="button" class="icone" data-acao="ano-ant" data-foco="ano-ant" aria-label="Ano anterior">${ic('esq')}</button>`
-      + `<div class="navmes-txt"><span class="navmes-nome">Planilha</span><h1>${S.ano}</h1></div>`
+      + `<div class="navmes-txt"><span class="navmes-nome">Planilha</span><h1>${ic('planilha', 20)}<span>${S.ano}</span></h1></div>`
       + `<button type="button" class="icone" data-acao="ano-prox" data-foco="ano-prox" aria-label="Próximo ano">${ic('dir')}</button></div>`;
   } else {
     const h = hoje();
     const foraDoMes = S.ano !== h.ano || S.mes !== h.mes;
     esq = `<div class="navmes"><button type="button" class="icone" data-acao="mes-ant" data-foco="mes-ant" aria-label="Mês anterior">${ic('esq')}</button>`
-      + `<div class="navmes-txt"><span class="navmes-nome">${esc(S.dados.nome || 'Minhas finanças')}</span><h1><button type="button" class="titulo-mes" data-acao="seletor-mes" data-foco="seletor-mes" aria-haspopup="dialog">${Mes(S.mes)} ${S.ano}</button></h1></div>`
+      + `<div class="navmes-txt"><span class="navmes-nome">${esc(S.dados.nome || 'Minhas finanças')}</span><h1><button type="button" class="titulo-mes" data-acao="seletor-mes" data-foco="seletor-mes" aria-haspopup="dialog">${ic('mes', 20)}<span>${Mes(S.mes)} ${S.ano}</span></button></h1></div>`
       + `<button type="button" class="icone" data-acao="mes-prox" data-foco="mes-prox" aria-label="Próximo mês">${ic('dir')}</button>`
       + (foraDoMes ? '<button type="button" class="botao fantasma pequeno" data-acao="mes-hoje" data-foco="mes-hoje">Hoje</button>' : '') + '</div>';
   }
+  const inicial = (S.dados.nome || 'N').trim().charAt(0).toUpperCase();
   $('#topo').innerHTML = `<div class="topo-esq">${esq}</div><div class="topo-dir">`
-    + `<form class="busca-rapida so-desktop" id="quick-form" aria-label="Lançamento rápido">${ic('raio', 18)}<label class="sr" for="quick">Lançamento rápido</label><input id="quick" data-foco="quick" data-digitar="quick" value="${esc(S.quick)}" placeholder="Ex.: 32,90 mercado" autocomplete="off" aria-describedby="quick-mes"><span class="quick-mes${S.ano === hoje().ano && S.mes === hoje().mes ? '' : ' fora'}" id="quick-mes">${S.ano === hoje().ano && S.mes === hoje().mes ? 'hoje' : 'em ' + MesC(S.mes) + ' ' + S.ano}</span><kbd>N</kbd></form>`
+    + `<form class="busca-rapida so-desktop" id="quick-form" aria-label="Lançamento rápido">${ic('raio', 18)}<label class="sr" for="quick">Lançamento rápido</label><input id="quick" data-foco="quick" data-digitar="quick" value="${esc(S.quick)}" placeholder="Ex: 32,90 mercado" autocomplete="off" aria-describedby="quick-mes"><span class="quick-mes${S.ano === hoje().ano && S.mes === hoje().mes ? '' : ' fora'}" id="quick-mes">${S.ano === hoje().ano && S.mes === hoje().mes ? 'hoje' : 'em ' + MesC(S.mes) + ' ' + S.ano}</span><kbd>N</kbd></form>`
+    + `<button type="button" class="icone tema-alt" data-acao="tema-alternar" data-foco="tema-alternar" aria-label="${rotuloTema()}">${ic(iconeTema(), 20)}</button>`
+    + `<span class="avatar" aria-hidden="true">${esc(inicial)}</span>`
     + `<button type="button" class="botao primario so-desktop" data-acao="novo" data-foco="novo-topo">${ic('mais', 18)}Novo lançamento</button>`
     + '<button type="button" class="sinc so-celular" id="sinc-topo" data-acao="sincronizar"></button></div>';
 }
+function temaEfetivo() {
+  const t = document.documentElement.dataset.tema;
+  if (t === 'claro' || t === 'escuro') return t;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro';
+}
+function iconeTema() { return temaEfetivo() === 'escuro' ? 'sol' : 'lua'; }
+function rotuloTema() { return temaEfetivo() === 'escuro' ? 'Mudar para o tema claro' : 'Mudar para o tema escuro'; }
 function renderInferior() {
   const nova = atualizacaoNova();
   const item = (t) => `<button type="button" class="inf-item" data-acao="tela" data-tela="${t}" data-foco="inf-${t}"${t === 'ajustes' && nova ? ' aria-label="Ajustes, nova versão disponível"' : ''}${S.tela === t ? ' aria-current="page"' : ''}>${ic(TELAS[t].icone, 24)}<span>${TELAS[t].nome}</span>${t === 'ajustes' && nova ? '<span class="ponto-novo" aria-hidden="true"></span>' : ''}</button>`;
@@ -1382,7 +1437,7 @@ function renderSinc() {
 function telaInicio() {
   const r = resumo(S.ano, S.mes);
   const blocos = r.fase === 'atual'
-    ? [cartaoHeroi(r), !r.qtd && !r.renda && !r.saidasPrevistas ? '' : cartaoPagar(r), cartaoPlanoMes(r), cartaoOndeFoi(r), cartaoUltimos()]
+    ? [cartaoHeroi(r), !r.qtd && !r.renda && !r.saidasPrevistas ? '' : cartaoPagar(r), cartaoPlanoMes(r), cartaoAvisos(r), cartaoOndeFoi(r), cartaoUltimos()]
     : r.fase === 'passado'
       ? [cartaoHeroi(r), cartaoOndeFoi(r), cartaoUltimos()]
       : [cartaoHeroi(r), cartaoCategorias(r), cartaoUltimos()];
@@ -1425,53 +1480,46 @@ function cartaoHeroi(r) {
         : 'Toda a renda do mês já tem destino.';
     const pctOf = (v) => (r.renda > 0 ? Math.max(0, Math.min(100, (v / r.renda) * 100)) : 0);
     const pctSaiu = pctOf(r.jaSaiu); const pctRes = pctOf(r.reservado); const pctDisp = pctOf(Math.max(0, r.disponivel));
-    const corte = Math.min(100, pctSaiu + pctRes);
+    const frac = Math.max(0, Math.min(100, pctDisp));
+    const verde = Math.min(100, frac + 6);
     const anelBg = r.renda > 0
-      ? `conic-gradient(var(--gasto) 0 ${pctSaiu}%, var(--atencao) ${pctSaiu}% ${corte}%, var(--ok) ${corte}% 100%)`
-      : 'var(--trilho)';
-    const rotuloComposicao = `Já saiu ${Math.round(pctSaiu)}%, reservado ${Math.round(pctRes)}%, disponível ${Math.round(pctDisp)}%`;
+      ? `conic-gradient(from -60deg, #2DD4A0 0 ${verde.toFixed(1)}%, #4E9BF5 ${(verde + 16).toFixed(1)}%, #5B6CFF ${(verde + 40).toFixed(1)}%, #8B7CF6 ${(verde + 62).toFixed(1)}%, #A78BFA 100%)`
+      : 'var(--anel-trilho)';
+    const rotuloComposicao = `Renda ${moeda(r.renda)}, já saiu ${moeda(r.jaSaiu)} (${Math.round(pctSaiu)}%), reservado ${moeda(r.reservado)} (${Math.round(pctRes)}%), disponível ${moeda(r.disponivel)} (${Math.round(pctDisp)}%)`;
     const anel = `<div class="anel" style="background:${anelBg}" role="img" aria-label="${rotuloComposicao}"><div class="anel-centro"><strong>${Math.round(pctDisp)}%</strong><span>disponível</span></div></div>`;
-    const barraComposicao = `<div class="heroi-barra" role="img" aria-label="${rotuloComposicao}">`
-      + `<i style="width:${pctSaiu}%;background:var(--gasto)"></i>`
-      + (r.reservado > 0 ? `<i style="width:${pctRes}%;background:var(--atencao)"></i>` : '')
-      + `<i style="width:${pctDisp}%;background:var(--ok)"></i></div>`;
     const rendaLbl = r.aReceber > 0 ? (r.recebida > 0 ? 'Renda do mês' : 'Renda prevista') : 'Renda recebida';
     const rendaDet = r.aReceber > 0 && r.recebida > 0 ? ` (recebida ${moeda(r.recebida)})` : '';
-    const reservas = [['Contas a pagar', r.contasAPagar], ['Falta guardar', r.faltaGuardar], ['Ainda nos planos', r.nosPlanos]].filter((x) => x[1] > 0);
-    const legenda = '<div class="heroi-legenda so-celular">'
-      + `<div><i style="background:var(--gasto)"></i><span>Já saiu</span><strong>${moeda(r.jaSaiu)}</strong><em>${Math.round(pctSaiu)}%</em></div>`
-      + (r.reservado > 0 ? `<div><i style="background:var(--atencao)"></i><span>Reservado</span><strong>${moeda(r.reservado)}</strong><em>${Math.round(pctRes)}%</em></div>` : '')
-      + `<div><i style="background:var(--ok)"></i><span>Disponível</span><strong>${moeda(r.disponivel)}</strong><em>${Math.round(pctDisp)}%</em></div>`
+    const legenda = '<div class="heroi-legenda">'
+      + `<div><i class="pt pt-renda"></i><span>${rendaLbl}${rendaDet}</span><strong>${moeda(r.renda)}</strong><em>100%</em></div>`
+      + `<div><i class="pt pt-saiu"></i><span>Já saiu</span><strong>${moeda(r.jaSaiu)}</strong><em>${Math.round(pctSaiu)}%</em></div>`
+      + (r.reservado > 0 ? `<div><i class="pt pt-res"></i><span>Reservado</span><strong>${moeda(r.reservado)}</strong><em>${Math.round(pctRes)}%</em></div>` : '')
+      + `<div class="total${r.disponivel < 0 ? ' neg' : ''}"><i class="pt pt-disp"></i><span>Disponível</span><strong>${moeda(r.disponivel)}</strong><em>${Math.round(pctDisp)}%</em></div>`
       + '</div>';
-    const composicao = '<div class="heroi-composicao so-desktop" aria-label="Composição do disponível">'
-      + `<div><i style="background:var(--tinta-3)"></i><span>${rendaLbl}${rendaDet}</span><strong>${moeda(r.renda)}</strong><em>100%</em></div>`
-      + `<div><i style="background:var(--gasto)"></i><span>− Já saiu</span><strong>${moeda(r.jaSaiu)}</strong><em>${Math.round(pctSaiu)}%</em></div>`
-      + reservas.map(([rot, v]) => `<div><i style="background:var(--atencao)"></i><span>− ${rot}</span><strong>${moeda(v)}</strong><em>${Math.round(pctOf(v))}%</em></div>`).join('')
-      + `<div class="total"><i style="background:var(--ok)"></i><span>= Disponível</span><strong>${moeda(r.disponivel)}</strong><em>${Math.round(pctDisp)}%</em></div>`
-      + '</div>';
-    const ponte = '<div class="heroi-bridge so-celular">'
-      + `<span>${rendaLbl}${rendaDet} <strong>${moeda(r.renda)}</strong></span>`
-      + (r.aReceber > 0 ? `<span>A receber <strong>${moeda(r.aReceber)}</strong></span>` : '')
-      + '</div>';
+    const ponte = r.aReceber > 0 ? `<div class="heroi-bridge so-celular"><span>A receber <strong>${moeda(r.aReceber)}</strong></span></div>` : '';
+    const barraComposicao = `<div class="heroi-barra so-celular" role="img" aria-label="${rotuloComposicao}">`
+      + `<i style="width:${pctSaiu}%;background:var(--pt-saiu)"></i>`
+      + (r.reservado > 0 ? `<i style="width:${pctRes}%;background:var(--pt-res)"></i>` : '')
+      + `<i style="width:${pctDisp}%;background:var(--pt-disp)"></i></div>`;
     const comSobra = r.porCat.filter(({ c, v }) => v.falta > 0 && c.grupo !== 'renda' && !ehGuardar(c));
     const reservaSobra = r.nosPlanos + r.contasAPagar;
     const revisar = r.restantes > 0 && r.restantes <= 7 && comSobra.length && reservaSobra > 0
       ? `<div class="heroi-revisar"><p>${moeda(reservaSobra)} ainda reservados em ${comSobra.length} ${comSobra.length > 1 ? 'planos' : 'plano'}. Algum já acabou?</p><button type="button" class="botao pequeno" data-acao="revisar-sobras" data-foco="revisar-sobras">Revisar sobras</button></div>`
       : '';
     return '<section class="cartao g-heroi heroi" aria-labelledby="h-livre"><div class="heroi-topo"><div class="heroi-principal">'
-      + `<h2 id="h-livre" class="rotulo">Disponível para gastar até ${r.dias}/${dois(S.mes)}</h2>`
-      + `<p class="numero-heroi${r.disponivel < 0 ? ' negativo' : ''}">${moeda(r.disponivel)}</p><p class="sub">${sub}</p>`
-      + ponte + legenda + composicao + barraComposicao
-      + '<p class="heroi-nota"><span class="so-desktop">O que falta de cada plano fica reservado até você lançar tudo ou liberar a sobra.</span><span class="so-celular">O que falta dos planos e das contas fica reservado.</span> <button type="button" class="link" data-acao="detalhe-reserva" data-foco="detalhe-reserva">Ver composição</button></p>'
+      + `<h2 id="h-livre" class="rotulo rotulo-icone">${ic('calendario', 16)}Disponível para gastar até ${r.dias}/${dois(S.mes)}</h2>`
+      + `<p class="numero-heroi${r.disponivel < 0 ? ' negativo' : ''}">${moedaGrande(r.disponivel)}</p><p class="sub">${sub}</p>`
+      + ponte + legenda + barraComposicao
       + revisar
       + notaFechamentoAnterior()
       + avisoMudanca(r)
-      + `</div>${anel}</div></section>`;
+      + `</div>${anel}</div>`
+      + `<button type="button" class="heroi-dica" data-acao="detalhe-reserva" data-foco="detalhe-reserva"><span class="hd-txt">${ic('sol', 18)}<span>Que tal reservar uma parte para imprevistos? 💡</span></span>${ic('dir', 18)}</button>`
+      + '</section>';
   }
   if (r.fase === 'passado') {
     if (!r.qtd) {
       return `<section class="cartao g-heroi heroi" aria-labelledby="h-fecho"><h2 id="h-fecho" class="rotulo">${Mes(S.mes)} de ${S.ano}: nada lançado</h2>`
-        + `<p class="numero-heroi${r.disponivel < 0 ? ' negativo' : ''}">${moeda(r.disponivel)}</p>`
+        + `<p class="numero-heroi${r.disponivel < 0 ? ' negativo' : ''}">${moedaGrande(r.disponivel)}</p>`
         + `<p class="sub">${r.renda || r.saidasPrevistas ? 'Sobra prevista pelos planos do mês, sem nenhum lançamento.' : 'Este mês não tem lançamentos nem planos.'}</p></section>`;
     }
     const sobra = r.sobraRealizada;
@@ -1491,11 +1539,11 @@ function cartaoHeroi(r) {
     }
     const chipFechado = guardada !== null ? ' <span class="chip-fechado">Mês fechado</span>' : '';
     return `<section class="cartao g-heroi heroi" aria-labelledby="h-fecho"><h2 id="h-fecho" class="rotulo">${Mes(S.mes)} de ${S.ano} fechou ${sobra < 0 ? 'no vermelho' : 'com sobra'}${chipFechado}</h2>`
-      + `<p class="numero-heroi${sobra < 0 ? ' negativo' : ''}">${moeda(sobra)}</p>`
+      + `<p class="numero-heroi${sobra < 0 ? ' negativo' : ''}">${moedaGrande(sobra)}</p>`
       + `<p class="sub">Sobra realizada: entrou ${moeda(r.recebida)} e saiu ${moeda(r.jaSaiu)}${pctTxt}.</p>${pendTxt}</section>`;
   }
   return `<section class="cartao g-heroi heroi" aria-labelledby="h-plano"><h2 id="h-plano" class="rotulo">Plano de ${m} de ${S.ano}</h2>`
-    + `<p class="numero-heroi${r.disponivel < 0 ? ' negativo' : ''}">${moeda(r.disponivel)}</p>`
+    + `<p class="numero-heroi${r.disponivel < 0 ? ' negativo' : ''}">${moedaGrande(r.disponivel)}</p>`
     + `<p class="sub">${r.renda || r.saidasPrevistas ? `Sobra prevista: renda de ${moeda(r.renda)} e saídas de ${moeda(r.saidasPrevistas)}${r.jaSaiu > 0 ? `, das quais ${moeda(r.jaSaiu)} já lançadas (parcelas, por exemplo)` : ''}.` : 'Ainda não há plano para este mês.'}</p>`
     + `<div class="acoes"><button type="button" class="botao" data-acao="planejar">${ic('mes', 18)}Planejar ${m}</button></div></section>`;
 }
@@ -1537,8 +1585,20 @@ function cartaoPagar(r) {
     `<button type="button" class="botao pequeno" data-acao="confirmar" ${dados(c)} data-foco="conf-${esc(c.id)}">Recebi</button>`
     + `<button type="button" class="botao pequeno fantasma" data-acao="encerrar" ${dados(c)} data-foco="nao-vem-${esc(c.id)}">Não vem</button>`));
   const corpo = bloco('Contas', r.contasAPagar, contas) + bloco('Guardar', r.faltaGuardar, guardar) + bloco('A receber', r.aReceber, receber);
-  return `<section class="cartao g-pagar" aria-labelledby="h-vencer"><div class="cartao-topo"><h2 id="h-vencer">O que falta pagar</h2><span class="sub">${moeda(r.contasAPagar + r.faltaGuardar)}</span></div>`
-    + (corpo || '<p class="sub">Nada a pagar neste mês: as contas com plano já foram lançadas.</p>') + '</section>';
+  const ilustracaoOk = '<div class="pagar-vazio" aria-hidden="true">'
+    + '<svg width="148" height="104" viewBox="0 0 148 104" fill="none">'
+    + '<path d="M12 96C34 84 44 66 42 44" stroke="var(--tinta-3)" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>'
+    + '<rect x="42" y="12" width="52" height="66" rx="7" fill="var(--cartao-2)" stroke="var(--linha)"/>'
+    + '<path d="M52 30h32M52 41h32M52 52h20" stroke="var(--tinta-3)" stroke-width="3.5" stroke-linecap="round" opacity=".8"/>'
+    + '<circle cx="90" cy="72" r="17" fill="var(--ok)"/>'
+    + '<path d="m83 72 5 5 9-10" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<path d="M108 20l1.8 4.6 4.6 1.8-4.6 1.8-1.8 4.6-1.8-4.6-4.6-1.8 4.6-1.8z" fill="var(--acento)"/>'
+    + '<path d="M24 18l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" fill="var(--tinta-3)"/>'
+    + '<circle cx="120" cy="52" r="2.5" fill="var(--tinta-3)"/>'
+    + '</svg>'
+    + '<p class="pagar-frase">Tudo em dia! 🎉</p></div>';
+  return `<section class="cartao g-pagar" aria-labelledby="h-vencer"><div class="cartao-topo"><h2 id="h-vencer"><span class="titulo-com-icone">${ic('carteira', 18)}O que falta pagar</span></h2><span class="sub">${moeda(r.contasAPagar + r.faltaGuardar)}</span></div>`
+    + (corpo || '<p class="sub">Nada a pagar neste mês: as contas com plano já foram lançadas.</p>' + ilustracaoOk) + '</section>';
 }
 /** "Como estou nos planos?": ritmo do consumo, meta de Guardar e cada categoria variável, com os avisos. */
 function cartaoPlanoMes(r) {
@@ -1565,23 +1625,23 @@ function cartaoPlanoMes(r) {
   } else {
     const valorMeta = planoExp(g.id, S.ano, S.mes); const metaGravada = planoGravado(g.id, S.ano, S.mes); const guardado = celReal(g.id, S.ano, S.mes).soma;
     meta = `<div class="plano-meta"><div class="legenda-barra" style="margin-top:0"><span><strong>Meta de economia</strong> · guardado ${moeda(guardado)}</span><span>${valorMeta ? `meta ${moeda(valorMeta)}` : 'sem meta'}</span></div>`
-      + barra({ pct: valorMeta > 0 ? (Math.max(0, guardado) / valorMeta) * 100 : 0, estado: 'ok' })
+      + barra({ pct: valorMeta > 0 ? (Math.max(0, guardado) / valorMeta) * 100 : 0, estado: 'acento' })
       + `<div class="plano-meta-campo"><label class="campo">Meta de ${MESES[S.mes - 1]}<input class="entrada valor" data-mudar="plano" data-cat="${esc(g.id)}" data-foco="meta-guardar" inputmode="decimal" autocomplete="off" value="${metaGravada ? num(metaGravada) : ''}" placeholder="${valorMeta && !metaGravada ? num(valorMeta) : sug.valor ? num(sug.valor) : '0,00'}"></label>${marcaSalvo(g.id)}`
       + '<div class="acoes">'
       + (sug.valor > 0 && sug.valor !== valorMeta ? `<button type="button" class="botao pequeno" data-acao="meta-sugestao" data-valor="${sug.valor}" data-foco="meta-sugestao">Usar sugestão ${moeda(sug.valor)}</button>` : '')
-      + (metaGravada > 0 ? '<button type="button" class="link" data-acao="meta-limpar" data-foco="meta-limpar">Limpar meta</button>' : '')
+      + (metaGravada > 0 ? '<button type="button" class="botao pequeno" data-acao="meta-limpar" data-foco="meta-limpar">Limpar meta</button>' : '')
       + '</div></div></div>';
   }
   const lista = vars.length
     ? `<div class="lista-cats">${vars.map((x, i) => linhaCat(x.c, x.v, r.ritmo, S.ano, S.mes, i >= 4, true, i >= 6)).join('')}</div>`
     : '<p class="sub">Nenhuma categoria variável com plano ou gasto neste mês.</p>';
   const cobertura = r.semPlano > 0
-    ? `<p class="sub plano-cobertura"><strong>Sem plano: ${moeda(r.semPlano)} em ${r.semPlanoQtd} categoria${r.semPlanoQtd > 1 ? 's' : ''}.</strong> <button type="button" class="link" data-acao="planejar-sem-plano" data-foco="planejar-sem-plano">Planejar pela média</button></p>`
+    ? `<p class="sub plano-cobertura">${ic('cofre', 16)}<strong>Sem plano: ${moeda(r.semPlano)} em ${r.semPlanoQtd} categoria${r.semPlanoQtd > 1 ? 's' : ''}.</strong> <button type="button" class="link" data-acao="planejar-sem-plano" data-foco="planejar-sem-plano">Planejar pela média</button></p>`
     : '';
-  return '<section class="cartao g-planos" aria-labelledby="h-planos"><div class="cartao-topo"><h2 id="h-planos">Plano do mês</h2>'
-    + '<span class="cartao-links"><button type="button" class="link" data-acao="planejar" data-foco="ajustar-planos">Ajustar planos</button><button type="button" class="link" data-acao="como-funciona" data-foco="como-funciona">Como funciona</button></span></div>'
-    + ritmo + meta + lista + cobertura + blocoAvisos(r)
-    + '<p class="sub"><button type="button" class="link" data-acao="tela" data-tela="mes" data-foco="ver-todas">Ver todas as categorias</button></p></section>';
+  return '<section class="cartao g-planos" aria-labelledby="h-planos"><div class="cartao-topo"><h2 id="h-planos"><span class="titulo-com-icone">' + ic('mes', 18) + 'Plano do mês</span></h2>'
+    + '<span class="cartao-links"><button type="button" class="link" data-acao="planejar" data-foco="ajustar-planos">' + ic('lapis', 15) + 'Ajustar planos</button><button type="button" class="link" data-acao="como-funciona" data-foco="como-funciona">' + ic('info', 15) + 'Como funciona</button></span></div>'
+    + ritmo + meta + lista + cobertura
+    + '<p class="sub plano-ver-todas so-celular"><button type="button" class="link" data-acao="tela" data-tela="mes" data-foco="ver-todas">Ver todas as categorias</button></p></section>';
 }
 function calcularAvisos(r) {
   const lista = [];
@@ -1625,18 +1685,20 @@ function linhaContaAviso(l, c) {
     + `<span class="aviso-conta-desc">${esc(l.descricao || c.nome || 'Sem descrição')}</span>`
     + `<strong class="aviso-conta-valor">−${moeda(Math.abs(l.valor))}</strong></button>`;
 }
-function blocoAvisos(r) {
+/** "Avisos": cartão próprio com as categorias acima do plano e projeções, e o atalho para a tela Mês. */
+function cartaoAvisos(r) {
   const lista = calcularAvisos(r);
   if (!lista.length) return '';
-  return `<div class="cats-avisos" aria-label="Avisos"><h3 class="grupo-titulo"><span>Avisos</span><span></span></h3>`
+  return `<section class="cartao g-avisos" aria-labelledby="h-avisos"><div class="cartao-topo"><h2 id="h-avisos"><span class="titulo-com-icone">${ic('sino', 18)}Avisos</span></h2>`
+    + `<button type="button" class="link" data-acao="tela" data-tela="mes" data-foco="ver-avisos">Ver todos ${ic('dir', 15)}</button></div>`
     + lista.map((a, i) => {
       const c = a.catId ? catPorId(a.catId) : null;
       const contas = c ? contasDoAviso(c.id) : [];
-      return `<div class="aviso-item ${a.tipo}${i >= 2 ? ' cats-aviso-extra' : ''}"><span class="marca-aviso" aria-hidden="true">${ic(a.icone, 16)}</span>`
+      return `<div class="aviso-item ${a.tipo}${i >= 2 ? ' cats-aviso-extra' : ''}"><span class="marca-aviso" aria-hidden="true">${ic(a.icone, 18)}</span>`
         + `<div class="aviso-corpo"><p>${a.html}</p>`
         + (contas.length ? `<details class="aviso-detalhe"><summary>Ver lançamentos (${contas.length})</summary><div class="aviso-contas">${contas.map((l) => linhaContaAviso(l, c)).join('')}</div></details>` : '')
         + '</div></div>';
-    }).join('') + '</div>';
+    }).join('') + '</section>';
 }
 /** "Onde foi?": as maiores saídas do mês (sem Guardar), em barras horizontais com nome, valor e percentual. */
 function cartaoOndeFoi(r) {
@@ -1646,11 +1708,12 @@ function cartaoOndeFoi(r) {
   if (!total) return `<section class="cartao g-onde" aria-labelledby="h-onde"><div class="cartao-topo"><h2 id="h-onde">${titulo}</h2></div>${vazio(`Nada lançado em ${MESES[S.mes - 1]} ainda.`)}</section>`;
   const top = itens.slice(0, 6); const resto = itens.slice(6).reduce((a, { v }) => a + v.real, 0);
   const max = top[0].v.real;
-  const linha = (rotulo, valor, attrs) => `<${attrs ? 'button type="button"' : 'div'} class="onde-linha"${attrs || ''}>`
+  const linha = (rotulo, valor, attrs, c) => `<${attrs ? 'button type="button"' : 'div'} class="onde-linha cor-${c ? corCat(c.id) : 6}"${attrs || ''}>`
+    + (c ? mono(c) : `<span class="mono cor-6" aria-hidden="true">${ic('reticencias', 18)}</span>`)
     + `<span class="onde-nome">${esc(rotulo)}</span><span class="onde-valor">${moeda(valor)} <em>${Math.round((valor / total) * 100)}%</em></span>`
     + `<span class="onde-barra" aria-hidden="true"><i style="width:${Math.max(2, (valor / max) * 100).toFixed(1)}%"></i></span></${attrs ? 'button' : 'div'}>`;
-  return `<section class="cartao g-onde" aria-labelledby="h-onde"><div class="cartao-topo"><h2 id="h-onde">${titulo}</h2><span class="sub">${moeda(total)}</span></div>`
-    + `<div class="onde-lista">${top.map(({ c, v }) => linha(c.nome, v.real, ` data-acao="categoria" data-cat="${esc(c.id)}" data-ano="${S.ano}" data-mes="${S.mes}" data-foco="onde-${esc(c.id)}"`)).join('')}`
+  return `<section class="cartao g-onde" aria-labelledby="h-onde"><div class="cartao-topo"><h2 id="h-onde"><span class="titulo-com-icone">${ic('pizza', 18)}${titulo}</span></h2><span class="sub">${moeda(total)}</span></div>`
+    + `<div class="onde-lista">${top.map(({ c, v }) => linha(c.nome, v.real, ` data-acao="categoria" data-cat="${esc(c.id)}" data-ano="${S.ano}" data-mes="${S.mes}" data-foco="onde-${esc(c.id)}"`, c)).join('')}`
     + (resto > 0 ? linha('Demais categorias', resto) : '') + '</div></section>';
 }
 function cartaoCategorias(r) {
@@ -1666,8 +1729,8 @@ function cartaoUltimos() {
   const lista = b ? b.lancamentos.filter((l) => l.mes === S.mes) : [];
   const ord = lista.slice().sort((a, c) => (c.dia ?? 0) - (a.dia ?? 0) || (c.id > a.id ? 1 : -1)).slice(0, 6);
   const mapa = mapaCats();
-  return `<section class="cartao g-ultimos" aria-labelledby="h-ult"><div class="cartao-topo"><h2 id="h-ult">Últimos lançamentos</h2>`
-    + `<button type="button" class="link" data-acao="tela" data-tela="extrato" data-foco="ver-extrato">Ver extrato</button></div>`
+  return `<section class="cartao g-ultimos" aria-labelledby="h-ult"><div class="cartao-topo"><h2 id="h-ult"><span class="titulo-com-icone">${ic('relogio', 18)}Últimos lançamentos</span></h2>`
+    + `<button type="button" class="link" data-acao="tela" data-tela="extrato" data-foco="ver-extrato">Ver extrato ${ic('dir', 15)}</button></div>`
     + (ord.length ? `<div>${ord.map((l) => linhaLanc(l, S.ano, mapa)).join('')}</div>` : vazio(`Nada lançado em ${MESES[S.mes - 1]} ainda.`)) + '</section>';
 }
 function cartaoAno() {
@@ -1698,7 +1761,7 @@ function cartaoAno() {
   const melhor = reais.length ? reais.reduce((a, m) => (m.sobra > a.sobra ? m : a)) : null;
   const pior = reais.length > 1 ? reais.reduce((a, m) => (m.sobra < a.sobra ? m : a)) : null;
   const media = reais.length ? acumulado / reais.length : 0;
-  return `<section class="cartao g-ano" aria-labelledby="h-ano"><div class="cartao-topo"><h2 id="h-ano">Sobra mês a mês · ${S.ano}</h2></div>`
+  return `<section class="cartao g-ano" aria-labelledby="h-ano"><div class="cartao-topo"><h2 id="h-ano"><span class="titulo-com-icone">${ic('pizza', 18)}Sobra mês a mês · ${S.ano}</span></h2></div>`
     + '<div class="legenda"><span><i style="background:var(--acento)"></i>sobrou</span><span><i style="background:var(--acima)"></i>faltou</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--tinta-3)"></i>em andamento ou prevista (contorno)</span></div>'
     + `<figure class="grafico-ano"><div class="ga-barras" style="--hp:${hp.toFixed(4)};--hn:${hn.toFixed(4)}">${barras}</div>`
     + `<div class="ga-resumo"><div><span>Média dos meses fechados</span><strong>${reais.length ? moeda(media) : '—'}</strong></div><div><span>Melhor mês</span><strong>${melhor ? `${MesC(melhor.mes)} · ${moeda(melhor.sobra)}` : '—'}</strong></div><div><span>Pior mês</span><strong class="${pior && pior.sobra < 0 ? 'txt-acima' : ''}">${pior ? `${MesC(pior.mes)} · ${moeda(pior.sobra)}` : '—'}</strong></div></div>`
@@ -1974,7 +2037,7 @@ function contagemPorCategoria() {
   for (const b of Object.values(S.dados.anos)) for (const l of b.lancamentos) n[l.categoriaId] = (n[l.categoriaId] || 0) + 1;
   return n;
 }
-const SECOES_AJUSTES = [['geral', 'Geral'], ['categorias', 'Categorias'], ['cartoes', 'Cartões'], ['dados', 'Seus dados'], ['atualizacoes', 'Atualizações'], ['diagnosticos', 'Diagnósticos']];
+const SECOES_AJUSTES = [['geral', 'Geral', 'ajustes'], ['categorias', 'Categorias', 'etiqueta'], ['cartoes', 'Cartões', 'cartaoCredito'], ['dados', 'Seus dados', 'caixa'], ['atualizacoes', 'Atualizações', 'atualizar'], ['diagnosticos', 'Diagnósticos', 'info']];
 /** Do PC (como a barra lateral) para cima: índice e seção lado a lado; abaixo disso, uma coisa de cada vez. */
 const AJUSTES_LARGO = window.matchMedia('(min-width: 1024px)');
 AJUSTES_LARGO.addEventListener('change', () => { if (S.tela === 'ajustes') render(); });
@@ -2039,7 +2102,8 @@ function telaAjustes() {
   const largo = AJUSTES_LARGO.matches;
   const sec = S.ajSecao || (largo ? 'geral' : null);
   const nova = atualizacaoNova();
-  const item = ([id, nome]) => `<button type="button" class="aj-item" data-acao="aj-secao" data-secao="${id}" data-foco="aj-${id}"${largo && sec === id ? ' aria-current="page"' : ''}>`
+  const item = ([id, nome, icone]) => `<button type="button" class="aj-item" data-acao="aj-secao" data-secao="${id}" data-foco="aj-${id}"${largo && sec === id ? ' aria-current="page"' : ''}>`
+    + ic(icone, 18)
     + `<span class="aj-rot">${nome}</span><span class="aj-resumo">${esc(resumoAjuste(id))}</span>${id === 'atualizacoes' && nova ? '<span class="ponto-novo" aria-hidden="true"></span>' : ''}${ic('dir', 16)}</button>`;
   const indice = `<nav class="aj-indice" aria-label="Ajustes">${SECOES_AJUSTES.map(item).join('')}</nav>`;
   const voltar = largo ? '' : `<button type="button" class="aj-volta" data-acao="aj-secao" data-secao="" data-foco="aj-volta">${ic('esq', 18)}Ajustes</button>`;
@@ -4819,6 +4883,7 @@ const ACOES = {
   filtro: (el) => { S.filtro = el.dataset.filtro; renderExtrato($('#tela')); },
   calor: (el) => { S.calor = el.dataset.calor === '1'; render(); },
   tema: (el) => { const t = el.dataset.tema; aplicarTema(t); LS.gravar('tema', t); registrar({ t: 'cfg', k: 'tema', v: t }); },
+  'tema-alternar': () => { const t = temaEfetivo() === 'escuro' ? 'claro' : 'escuro'; aplicarTema(t); LS.gravar('tema', t); registrar({ t: 'cfg', k: 'tema', v: t }); renderTopo(); },
   'cat-mover': (el) => {
     const id = el.dataset.cat; const dir = Number(el.dataset.dir);
     moverCategoria(id, dir); render();

@@ -18,6 +18,8 @@ As duas valem para quem instalou pelo instalador e para quem instalou à mão (o
 
 **Pelo instalador.** A tela mostra o nome do projeto, a versão atual → nova, as novidades e o que fica: seus dados, o endereço e os arquivos seus. O progresso tem 4 etapas: **Conferir o código**, **Guardar a cópia**, **Trocar o código** e **Publicar**.
 
+**Faltou uma permissão.** Se alguma caixa ficou desmarcada na tela do Google, o instalador percebe antes de escrever e **Tentar de novo** volta ao passo **Autorizar**, que pede só o que falta; nada do seu projeto muda.
+
 **Voltar atrás.** Depois de atualizar, ou ao abrir o instalador num projeto que tem cópia, **Voltar para a versão anterior** pede confirmação na própria tela e volta para a cópia guardada antes de atualizar. Depois, a tela oferece **Atualizar de novo**. Também dá para voltar pela implantação: em **Implantar › Gerenciar implantações › ✏️**, escolha a versão anterior e implante.
 
 **Depois de atualizar.** Ao voltar ao app, ele avisa **Atualizado para X**, com o botão **Recarregar**. Na primeira abertura da versão nova, mostra uma vez **O que mudou na X**.

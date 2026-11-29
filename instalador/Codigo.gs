@@ -373,9 +373,21 @@ function conferirVersao_(versao) {
    Preparo: autorização e a chave da API do Apps Script
    ================================================================ */
 
+/**
+ * Escopos do appsscript.json, na mesma ordem. A conferência abaixo precisa deles explícitos:
+ * como o consentimento é granular, getAuthorizationInfo(authMode) sozinho diz NOT_REQUIRED
+ * mesmo quando a pessoa desmarcou uma permissão (ex.: drive.file), e a escrita falharia com 403.
+ */
+var ESCOPOS_NECESSARIOS = [
+  'https://www.googleapis.com/auth/script.projects',
+  'https://www.googleapis.com/auth/script.deployments',
+  'https://www.googleapis.com/auth/script.external_request',
+  'https://www.googleapis.com/auth/drive.file'
+];
+
 /** URL para autorizar o que falta, ou '' quando todas as permissões já foram dadas. */
 function urlAutorizacao_() {
-  var info = ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL);
+  var info = ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL, ESCOPOS_NECESSARIOS);
   return info.getAuthorizationStatus() === ScriptApp.AuthorizationStatus.REQUIRED ? info.getAuthorizationUrl() : '';
 }
 

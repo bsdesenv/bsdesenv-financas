@@ -156,6 +156,8 @@ Como `pessoa` que ainda não instalou, quero saber o que vai aparecer antes de c
 
 `instalar(opcoes)` e `atualizar(...)` continuam, agora encadeando as etapas, com o mesmo retorno. `estado()` ganha `alvo.copia = { numero, descricao }` (a versão mais recente com descrição "Cópia antes de atualizar…", ou `null`). Toda escrita de código baixado continua precedida da conferência SHA-256 da mesma versão, e `publicarAtualizacao` confere de novo o hash do código do projeto antes de publicar. A exceção é `voltarVersao`: ela não baixa nada, só repõe a cópia que o próprio projeto guardou antes de atualizar. `doGet` passa a incluir `instalador/Qr.html` e o favicon do app.
 
+**Consentimento granular.** `urlAutorizacao_()` confere `ESCOPOS_NECESSARIOS` (o mesmo conjunto de `instalador/appsscript.json`) com `ScriptApp.getAuthorizationInfo(AuthMode.FULL, escopos)`. O status geral sozinho diria "autorizado" com uma permissão desmarcada, e a criação da planilha falharia com 403; por isso a conferência é escopo a escopo. Quando uma etapa falha por permissão, "Tentar de novo" chama `estado()` e volta ao passo 1, em vez de repetir a etapa.
+
 **Contrato `ContratoQr` (`instalador/Qr.html`).** Um `<script>` que define `window.qrMatriz(texto)` → `boolean[][]` (byte mode, correção M, versão mínima que caiba). Adaptado da biblioteca qrcodegen de Project Nayuki (MIT), com a licença no cabeçalho. Sem barra dupla fora de comentário (`testes/htmlservice.test.mjs`).
 
 **Contrato `ContratoVersaoServidor` (`src/Codigo.gs`).** `versaoServidor()` → `VERSAO_APP`. Depois que o instalador repõe a implantação, uma página antiga que chama `google.script.run` já recebe a versão nova (ASM-012).

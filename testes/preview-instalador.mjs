@@ -12,6 +12,7 @@
  *   pronto-para-instalar API ligada, versão publicada (passo 3, depois 4); as quatro etapas da instalação dão certo
  *   instalar-erro        como o anterior, mas criarProjeto() falha (o servidor já mandou a planilha à lixeira)
  *   instalar-erro-planilha  como o anterior, mas criarPlanilha() falha (nada a desfazer)
+ *   instalar-sem-permissao  criarPlanilha() falha por falta de autorização; o estado() seguinte passa a pedir o passo 1
  *   erro-estado          estado() falha (bloco de erro)
  *   atualizar            instalação existente (?script= vem fixo) com versão nova publicada, sem cópia de segurança
  *   atualizar-copia      o mesmo, com alvo.copia = { numero: 8, ... } (oferece "Voltar para a versão anterior")
@@ -31,7 +32,7 @@ const argSaida = process.argv.find((a) => a.startsWith('--saida='));
 const SAIDA = argSaida ? path.resolve(argSaida.slice('--saida='.length)) : path.join(RAIZ, 'testes', 'saida', 'preview-instalador');
 const ID_SCRIPT = 'AKfycbxFAKEscriptFAKEscriptFAKE0001';
 const ID_IMPL = 'AKfycbxFAKEimplantacaoFAKE0000002';
-const CENARIOS = ['autorizar', 'sem-api', 'pronto-para-instalar', 'instalar-erro', 'instalar-erro-planilha', 'erro-estado', 'atualizar', 'atualizar-copia'];
+const CENARIOS = ['autorizar', 'sem-api', 'pronto-para-instalar', 'instalar-erro', 'instalar-erro-planilha', 'instalar-sem-permissao', 'erro-estado', 'atualizar', 'atualizar-copia'];
 
 const modelo = fs.readFileSync(path.join(RAIZ, 'instalador', 'Index.html'), 'utf8');
 const qr = fs.readFileSync(path.join(RAIZ, 'instalador', 'Qr.html'), 'utf8');
@@ -55,6 +56,7 @@ function ponte(cenario) {
   var versao = { versao: '3.5.0', ref: 'v3.5.0', data: '2026-11-26', novidades: ['Instalador em passos', 'Cópia de segurança antes de atualizar'] };
   var url = 'https:\\/\\/script.google.com/macros/s/FAKE/exec';
   var atual = '3.4.0';
+  var precisaAutorizar = false;
   window.__chamadas = { estado: 0 };
   window.__log = [];
   window.__args = {};
@@ -63,7 +65,7 @@ function ponte(cenario) {
     estado: function () {
       window.__chamadas.estado++;
       if (cenario === 'erro-estado') throw new Error('Error: Falha ao consultar o GitHub (HTTP 503) em raw.githubusercontent.com');
-      if (cenario === 'autorizar') return { autorizar: 'https:\\/\\/script.google.com/macros/auth?fake=1', apiLigada: true, versao: null, alvo: null };
+      if (cenario === 'autorizar' || precisaAutorizar) return { autorizar: 'https:\\/\\/script.google.com/macros/auth?fake=1', apiLigada: true, versao: null, alvo: null };
       var e = { autorizar: null, apiLigada: apiLigada, versao: versao, alvo: null };
       if (cenario.indexOf('atualizar') === 0) {
         e.alvo = { titulo: 'Finanças Casa', versaoAtual: atual, ehFinancas: true,
@@ -74,6 +76,10 @@ function ponte(cenario) {
     },
     prepararInstalacao: function () { return { versao: versao.versao, arquivos: 5 }; },
     criarPlanilha: function (nome) {
+      if (cenario === 'instalar-sem-permissao') {
+        precisaAutorizar = true;
+        throw new Error('Error: Falta autorizar o instalador. Recarregue a página e marque todas as permissões.');
+      }
       if (cenario === 'instalar-erro-planilha') throw new Error('Error: O Google recusou criar a planilha (HTTP 403).');
       return { planilhaId: 'PLANILHAFAKE0001', planilhaUrl: 'https:\\/\\/docs.google.com/spreadsheets/d/FAKE/edit', nome: nome };
     },

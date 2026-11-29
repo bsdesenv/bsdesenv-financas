@@ -17,6 +17,15 @@ const RAW = 'https://raw.githubusercontent.com/bsdesenv/bsdesenv-financas/';
 const CDN = 'https://cdn.jsdelivr.net/gh/bsdesenv/bsdesenv-financas@';
 const FONTES = { Codigo: 'SERVER_JS', Index: 'HTML', Estilos: 'HTML', App: 'HTML', appsscript: 'JSON' };
 
+/** Os mesmos escopos do instalador/appsscript.json, para simular o consentimento granular. */
+export const ESCOPOS_INSTALADOR = [
+  'https://www.googleapis.com/auth/script.projects',
+  'https://www.googleapis.com/auth/script.deployments',
+  'https://www.googleapis.com/auth/script.external_request',
+  'https://www.googleapis.com/auth/drive.file',
+];
+const URL_AUTORIZAR = 'https://accounts.google.com/autorizar-falso';
+
 /** Monta uma versão publicada: { manifesto, arquivos: { caminho: texto } }. */
 export function criarVersao(versao = '2.7.0', { novidades = ['Instalador'] } = {}) {
   const arquivos = {};
@@ -34,7 +43,7 @@ export function criarVersao(versao = '2.7.0', { novidades = ['Instalador'] } = {
 export const ID_INSTALADOR = 'INSTALADOR' + '0'.repeat(47);
 const MSG_USERSETTINGS = 'User has not enabled the Apps Script API. Enable it by visiting https://script.google.com/home/usersettings then retry.';
 
-export function criarAmbiente({ apiLigada = true, autorizado = true, props = {} } = {}) {
+export function criarAmbiente({ apiLigada = true, autorizado = true, escopos = null, props = {} } = {}) {
   const env = {
     chamadas: [],      // { host, metodo, url, corpo }
     esperas: 0,
@@ -42,7 +51,9 @@ export function criarAmbiente({ apiLigada = true, autorizado = true, props = {} 
     falhas: [],        // { casar(req), codigo, corpo, vezes } — vencem as rotas normais
     projetos: {},      // scriptId -> { title, files, versions, deployments }
     apiLigada,
-    autorizado,        // false: ScriptApp pede autorização (consentimento granular não dado)
+    autorizado,        // false: nenhum escopo concedido (ScriptApp pede autorização)
+    escopos,           // lista: consentimento granular, só estes escopos foram marcados
+    consultasAutorizacao: [], // cada lista de escopos passada a getAuthorizationInfo
     planilhas: [],
     props: { ...props },
   };
@@ -173,10 +184,19 @@ export function criarAmbiente({ apiLigada = true, autorizado = true, props = {} 
       getScriptId: () => ID_INSTALADOR,
       AuthMode: { FULL: 'FULL' },
       AuthorizationStatus: { REQUIRED: 'REQUIRED', NOT_REQUIRED: 'NOT_REQUIRED' },
-      getAuthorizationInfo: () => ({
-        getAuthorizationStatus: () => (env.autorizado ? 'NOT_REQUIRED' : 'REQUIRED'),
-        getAuthorizationUrl: () => 'https://accounts.google.com/autorizar-falso',
-      }),
+      // Como no Google com consentimento granular: só os escopos passados são conferidos, e a
+      // URL existe apenas quando falta algum deles.
+      getAuthorizationInfo: (modo, pedidos) => {
+        const lista = pedidos || ESCOPOS_INSTALADOR;
+        const concedidos = env.escopos || (env.autorizado ? ESCOPOS_INSTALADOR : []);
+        const faltam = lista.some((e) => !concedidos.includes(e));
+        if (pedidos) env.consultasAutorizacao.push([...pedidos]);
+        return {
+          getAuthorizationStatus: () => (faltam ? 'REQUIRED' : 'NOT_REQUIRED'),
+          getAuthorizationUrl: () => (faltam ? URL_AUTORIZAR : null),
+          getAuthorizedScopes: () => lista.filter((e) => concedidos.includes(e)),
+        };
+      },
     },
     Utilities: {
       Charset: { UTF_8: 'UTF_8' },

@@ -1,7 +1,8 @@
 // Testa instalador/Codigo.gs no Node, com o Google e o GitHub falsos (testes/instalador-mock.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { criarAmbiente, criarVersao, plano, sha256 } from './instalador-mock.mjs';
+import fs from 'node:fs';
+import { criarAmbiente, criarVersao, plano, sha256, ESCOPOS_INSTALADOR } from './instalador-mock.mjs';
 
 const ID = 'AAAAAAAAAAAAAAAAAAAAAAAA';       // 24 caracteres: parece ID do Google
 const IMPL_A = 'IMPLANTACAO_A_0000000000';
@@ -176,6 +177,28 @@ test('estado: sem autorização devolve só o link e não faz nenhuma requisiç�
   assert.equal(env.chamadas.length, 0);
 });
 
+test('estado: consentimento granular sem drive.file pede autorização de novo', () => {
+  const semDrive = ESCOPOS_INSTALADOR.filter((e) => !e.endsWith('/drive.file'));
+  const env = ambiente({ escopos: semDrive });
+  const e = c(env, 'estado', ID, IMPL_A);
+  assert.deepEqual(e, { autorizar: 'https://accounts.google.com/autorizar-falso', apiLigada: true, versao: null, alvo: null });
+  assert.equal(env.chamadas.length, 0);
+  // A conferência é feita escopo a escopo, e não pelo status geral, que diria NOT_REQUIRED.
+  assert.deepEqual(env.consultasAutorizacao[0], ESCOPOS_INSTALADOR);
+});
+
+test('estado: com todos os escopos marcados não pede autorização de novo', () => {
+  const env = ambiente({ escopos: ESCOPOS_INSTALADOR });
+  assert.equal(c(env, 'estado', '', '').autorizar, '');
+});
+
+test('escopos: a conferência explícita é exatamente a do manifesto do instalador', () => {
+  const env = ambiente();
+  const manifesto = JSON.parse(fs.readFileSync(new URL('../instalador/appsscript.json', import.meta.url), 'utf8'));
+  assert.deepEqual([...env.ctx.ESCOPOS_NECESSARIOS], manifesto.oauthScopes);
+  assert.deepEqual([...env.ctx.ESCOPOS_NECESSARIOS], ESCOPOS_INSTALADOR);
+});
+
 test('estado: autorizado e API ligada, sem scriptId (404 da sonda conta como ligada)', () => {
   const env = ambiente();
   const e = c(env, 'estado', '', '');
@@ -315,6 +338,14 @@ test('instalar: sem autorização falha antes de baixar ou criar qualquer coisa'
   assert.throws(() => env.ctx.instalar({}), /Falta autorizar o instalador\. Recarregue a página e marque todas as permissões\./);
   assert.equal(env.chamadas.length, 0);
   assert.equal(env.planilhas.length, 0);
+});
+
+test('instalar: permissão desmarcada (sem drive.file) falha antes de criar a planilha', () => {
+  const semDrive = ESCOPOS_INSTALADOR.filter((e) => !e.endsWith('/drive.file'));
+  const env = ambiente({ escopos: semDrive });
+  assert.throws(() => env.ctx.instalar({}), /Falta autorizar o instalador/);
+  assert.equal(env.planilhas.length, 0);
+  assert.equal(env.escritas().length, 0);
 });
 
 test('instalar: com a API desligada manda ligar e não cria nada no Drive', () => {

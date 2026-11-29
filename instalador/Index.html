@@ -462,10 +462,12 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
      a página repete só o que ele afirmou e, sem resposta dele, tenta a lixeira ela mesma. */
   function falhaInstalar(cfg, i, err) {
     var c = cfg.ctx, texto = msg(err);
+    /* Permissão desmarcada na tela do Google não se resolve repetindo a etapa: volta ao passo de autorizar. */
+    var semPermissao = /Falta autorizar|não tem permissão/i.test(texto) && (i < 2 || /Nada ficou no seu Drive/.test(texto));
     var o = {
       etapa: cfg.nomes[i], texto: texto, detalhe: detalheDe(cfg.nomes[i], texto, c.versao),
       /* depois do envio a planilha já foi para a lixeira: a nova tentativa cria outra, sem reconferir o código */
-      repetir: function () { executar(cfg, i >= 2 ? 1 : i); }
+      repetir: semPermissao ? carregar : function () { executar(cfg, i >= 2 ? 1 : i); }
     };
     if (i < 2) {
       o.desfeito = 'Nada. Não havia nada criado no seu Drive.';

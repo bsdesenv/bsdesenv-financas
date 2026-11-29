@@ -128,6 +128,18 @@ await caso('falha em criarPlanilha: nada a desfazer', async () => {
   await p.close();
 });
 
+await caso('falha por permissão: "Tentar de novo" volta ao passo de autorizar', async () => {
+  const p = await ateInstalar('instalar-sem-permissao');
+  await p.click('#instalar');
+  await p.waitForSelector('.erro-bloco', { timeout: 8000 });
+  exige(/Parou em: Criar a planilha/.test(await texto(p)) && /Falta autorizar/.test(await texto(p)), 'etapa e motivo');
+  await p.click('#erro-repetir');
+  await esperarTexto(p, /Autorize o instalador/);
+  exige(/Passo 1 de 4/.test(await texto(p)), 'voltou ao passo 1, sem repetir a etapa que falharia de novo');
+  exige(/^https:\/\//.test(await p.$eval('#acao a', (a) => a.href)), 'link de autorizar presente');
+  await p.close();
+});
+
 await caso('sucesso no PC: QR no canvas com borda de 4 módulos, Copiar endereço, aviso do Google', async () => {
   const p = await ateInstalar('pronto-para-instalar');
   await p.click('#instalar');

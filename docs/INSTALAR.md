@@ -34,6 +34,8 @@ A trilha **Passo n de 4** mostra onde você está: **Autorizar**, **Ligar a API*
 
 **Se der erro.** A tela diz em que etapa parou e o que foi desfeito: a planilha criada vai para a lixeira, e nada fica pela metade. Ela oferece **Tentar de novo**, **Instalar à mão** (o passo a passo mais abaixo) e o detalhe técnico, para copiar se precisar pedir ajuda.
 
+**Se faltou uma permissão.** Se você desmarcou alguma caixa na tela do Google, o instalador percebe antes de criar a planilha: **Tentar de novo** volta ao passo **Autorizar**, que pede só o que falta. Marque todas as permissões e continue.
+
 Guarde o endereço do app: é ele que você vai abrir sempre.
 
 **Tela de sucesso.** No computador, aparecem o QR code do endereço do app e o botão **Copiar endereço**. Para levar o app ao celular, leia o QR com a câmera ou copie o endereço. No celular, ponha o app na tela inicial:

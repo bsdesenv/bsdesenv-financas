@@ -83,8 +83,29 @@ ser default, mas é inofensiva: sem verificação o comportamento é o de antes.
 
 | ID | Suposição | Status | Resolução |
 |---|---|---|---|
-| ASM-001 | O dono do domínio no Search Console é a mesma conta Gmail dona do instalador | aberta | confirmar na fase 2, passo 4 |
-| ASM-002 | O domínio próprio já está publicado e acessível no GitHub Pages | aberta | confirmar antes do passo 3 |
+| ASM-001 | O dono do domínio no Search Console é a mesma conta Gmail dona do instalador | resolvida | 29/11/2026: `bsdesenvmidia@gmail.com` verificou `bsdesenv.com.br` por TXT e é dona do projeto Cloud |
+| ASM-002 | O domínio próprio já está publicado e acessível no GitHub Pages | resolvida | 29/11/2026: subdomínio `financas.bsdesenv.com.br` criado (CNAME na Cloudflare) e HTTPS forçado no Pages |
+
+## Nota datada — fase 2 executada em 29/11/2026
+
+- DNS: CNAME `financas.bsdesenv.com.br` → `bsdesenv.github.io` (DNS only) na Cloudflare; o
+  curinga `*.bsdesenv.com.br` não é tocado. GitHub Pages: domínio salvo, "DNS check
+  successful", certificado emitido e "Enforce HTTPS" ligado. Site: <https://financas.bsdesenv.com.br/> (200 em HTTP→HTTPS e em `privacidade.html`).
+- Search Console: propriedade de domínio `bsdesenv.com.br` verificada por TXT
+  (`google-site-verification=…`), gravado na Cloudflare.
+- Descoberta: o instalador **já usava** um projeto GCP padrão, `bsdesenv-financas` (nº
+  49029789547), criado dias antes com Apps Script API e Drive API ligadas. Nada trocado de
+  projeto; a verificação segue nele. Um projeto `financas-instalador` novo acabou criado por
+  engano nesta sessão e ficou redundante; pode ser apagado depois.
+- Google Auth Platform (projeto `bsdesenv-financas`): marca "Finanças · instalador" com logo
+  `docs/img/icone-192.png`, homepage e política no domínio próprio, domínio autorizado
+  `bsdesenv.com.br`, e-mail de suporte `bsdesenvmidia@gmail.com`. Os 4 escopos do
+  `instalador/appsscript.json` registrados à mão, com justificativa e o vídeo
+  <https://youtu.be/CjSQiuXjh84> (tutorial de instalação). Marca verificada e publicada
+  ("está aparecendo para os usuários"). Questionário respondido: nada de uso pessoal, interno
+  nem de teste; não é plug-in SMTP do WordPress. **Acesso a dados enviado para análise**
+  (resposta esperada em 24–72 h).
+- Commit dos arquivos da fase 1 empurrado junto com o CNAME automático do GitHub.
 
 ## Notas técnicas
 

@@ -143,14 +143,14 @@ async function substituir(p, seletor, texto) {
 }
 /** Valor de um campo mascarado ("R$ 1.500,00", "−50,00") como número. */
 const numDe = (t) => Number(String(t).replace(/[^\d,−-]/g, '').replace(',', '.').replace('−', '-'));
-/** Lê uma linha da composição do herói (versão do computador: "Renda…", "− Já saiu", "− Contas a pagar", "= Disponível"). */
-const compDe = (p, rotulo) => p.$$eval('.heroi-composicao > div', (els, r) => {
+/** Lê uma linha da legenda do herói (linhas "Renda…", "Já saiu", "Reservado", "Disponível"). */
+const compDe = (p, rotulo) => p.$$eval('.heroi-legenda > div', (els, r) => {
   const e = els.find((x) => x.querySelector('span').textContent.includes(r));
   return e ? { rotulo: e.querySelector('span').textContent, valor: e.querySelector('strong').textContent } : null;
 }, rotulo);
 /** Renda do herói: valor, texto do rótulo (traz "recebida X" quando há a receber) e o "A receber" da ponte. */
 const rendaDe = async (p) => {
-  const topo = await p.$eval('.heroi-composicao > div:first-child', (e) => ({ rotulo: e.querySelector('span').textContent, valor: e.querySelector('strong').textContent }));
+  const topo = await p.$eval('.heroi-legenda > div:first-child', (e) => ({ rotulo: e.querySelector('span').textContent, valor: e.querySelector('strong').textContent }));
   const aReceber = await p.$$eval('.heroi-bridge span', (els) => { const e = els.find((x) => x.firstChild && x.firstChild.textContent.startsWith('A receber')); return e ? e.querySelector('strong').textContent : null; });
   return { ...topo, aReceber };
 };
@@ -352,17 +352,17 @@ await caso('topo: anel de composição e barras dos cartões (sem KPIs)', async 
   await p.close();
 });
 
-await caso('composição: celular e 1440 usam a barra; tela larga mantém o anel', async () => {
+await caso('composição: no celular fica a legenda com a barra; o anel aparece a partir do tablet', async () => {
   await irPara(cel, 'inicio');
-  assert.equal(await cel.$eval('.heroi .anel', (e) => getComputedStyle(e).display), 'none', 'no celular o anel some');
-  assert.equal(await cel.$eval('.heroi-barra', (e) => getComputedStyle(e).display), 'flex', 'no celular a barra aparece');
+  assert.equal(await cel.$eval('.heroi .anel', (e) => getComputedStyle(e).display), 'none', 'no celular o anel dá lugar à barra');
+  assert.equal(await cel.$eval('.heroi-barra', (e) => getComputedStyle(e).display), 'flex', 'no celular a barra de composição aparece');
+  assert.notEqual(await cel.$eval('.heroi-legenda', (e) => getComputedStyle(e).display), 'none', 'no celular a legenda fica');
   await irPara(pc, 'inicio');
-  assert.equal(await pc.$eval('.heroi .anel', (e) => getComputedStyle(e).display), 'none', 'em 1440 o anel dá lugar à barra');
-  assert.equal(await pc.$eval('.heroi-barra', (e) => getComputedStyle(e).display), 'flex', 'em 1440 a barra usa a largura');
+  assert.notEqual(await pc.$eval('.heroi .anel', (e) => getComputedStyle(e).display), 'none', 'em 1440 o anel fica');
+  assert.equal(await pc.$eval('.heroi-barra', (e) => getComputedStyle(e).display), 'none', 'em 1440 a barra some');
   const largo = await abrir(amb, { width: 1728, height: 1000 }, montarPagina(amb, 'largo'));
   await pronto(largo);
   assert.notEqual(await largo.$eval('.heroi .anel', (e) => getComputedStyle(e).display), 'none', 'em tela larga o anel fica');
-  assert.equal(await largo.$eval('.heroi-barra', (e) => getComputedStyle(e).display), 'none', 'em tela larga a barra some');
   await largo.close();
 });
 
@@ -459,7 +459,7 @@ await caso('renda com plano: receber parte do previsto não muda o disponível e
   assert.equal((await rendaDe(p)).valor, moeda(10400), 'a renda do mês já inclui o que falta receber');
   const lancar = (v) => p.evaluate((x) => registrar({ t: 'lanc', l: { id: novoId(), ano: S.ano, mes: S.mes, dia: hoje().dia, categoriaId: 'outras-rendas', descricao: 'renda extra', valor: x } }), v);
   await lancar(150); await sincronizado(p);
-  await p.waitForFunction((v) => (document.querySelector('.heroi-composicao > div')?.textContent || '').includes('recebida ' + v), {}, moeda(10150));
+  await p.waitForFunction((v) => (document.querySelector('.heroi-legenda > div:first-child')?.textContent || '').includes('recebida ' + v), {}, moeda(10150));
   assert.equal(await p.$eval('.numero-heroi', (e) => e.textContent), moeda(10300), 'receber 150 dos 400 previstos não muda o disponível');
   const renda1 = await rendaDe(p);
   assert.equal(renda1.valor, moeda(10400), 'a renda do mês continua 10.400');
@@ -622,7 +622,7 @@ await caso('variáveis do mês: resumo no Plano do mês, “Onde foi” e atalho
   const plano = await cartaoDe(p, 'h-planos');
   assert.ok(plano.includes('gasto ' + moeda(1000) + ' de ' + moeda(1300)), 'resumo do gasto e do plano variável: ' + plano);
   assert.ok(plano.includes('Mercado') && plano.includes('Lazer'), 'cada variável do mês aparece no cartão');
-  assert.equal((await compDe(p, 'Ainda nos planos')).valor, moeda(300), 'o que ainda resta nos planos (200 do mercado + 100 do lazer) está na composição do herói');
+  assert.equal((await compDe(p, 'Reservado')).valor, moeda(300), 'o que ainda resta nos planos (200 do mercado + 100 do lazer) está na legenda do herói');
   const onde = await cartaoDe(p, 'h-onde');
   assert.ok(onde.includes('Onde foi') && onde.includes('Mercado') && onde.includes('Lazer'), 'gráfico de participação');
   assert.ok(await p.$('.g-onde .onde-barra'), 'barra do gráfico');
@@ -647,15 +647,15 @@ await caso('avisos: “Ver lançamentos” mostra as contas da categoria', async
   const a = criarAmbiente(abasDoBackup(dados));
   const p = await abrir(a, PC, montarPagina(a, 'aviso-contas'));
   await pronto(p);
-  await p.waitForSelector('.cats-avisos .aviso-detalhe summary');
-  const texto = await p.$eval('.cats-avisos .aviso-item p', (e) => e.textContent);
+  await p.waitForSelector('.g-avisos .aviso-detalhe summary');
+  const texto = await p.$eval('.g-avisos .aviso-item p', (e) => e.textContent);
   assert.match(texto, /Mercado passou/, 'o aviso nomeia a categoria');
-  await p.click('.cats-avisos .aviso-detalhe summary');
-  await p.waitForSelector('.cats-avisos .aviso-detalhe[open] .aviso-conta');
-  const contas = await p.$$eval('.cats-avisos .aviso-conta', (els) => els.map((e) => e.textContent));
+  await p.click('.g-avisos .aviso-detalhe summary');
+  await p.waitForSelector('.g-avisos .aviso-detalhe[open] .aviso-conta');
+  const contas = await p.$$eval('.g-avisos .aviso-conta', (els) => els.map((e) => e.textContent));
   assert.equal(contas.length, 2, 'mostra as duas contas da categoria');
   assert.ok(contas.some((t) => t.includes('Feira')) && contas.some((t) => t.includes('Padaria')), 'descrições das contas');
-  await p.click('.cats-avisos .aviso-conta');
+  await p.click('.g-avisos .aviso-conta');
   await folhaAberta(p);
   await p.keyboard.press('Escape'); await semFolha(p);
   await p.close();
@@ -1479,7 +1479,7 @@ await caso('2.8.0 renda: receber o vale não muda o herói; “Não vem mais” 
   assert.equal(antes, moeda(7900));
   await p.evaluate(() => registrar({ t: 'lanc', l: { id: novoId(), ano: S.ano, mes: S.mes, dia: hoje().dia, categoriaId: 'salario', descricao: 'Vale', valor: 2160 } }));
   await sincronizado(p);
-  await p.waitForFunction(() => (document.querySelector('.heroi-composicao > div')?.textContent || '').includes('recebida'), {}, 0);
+  await p.waitForFunction(() => (document.querySelector('.heroi-legenda > div:first-child')?.textContent || '').includes('recebida'), {}, 0);
   assert.equal(await p.$eval('.numero-heroi', (e) => e.textContent), antes, 'lançar o vale não muda o herói');
   assert.equal((await rendaDe(p)).aReceber, moeda(4740), 'faltam 4.740 a receber');
   assert.ok((await cartaoDe(p, 'h-vencer')).includes('Salário') && (await cartaoDe(p, 'h-vencer')).includes('Não vem'), 'o cartão oferece “Não vem” para o salário');
@@ -1854,9 +1854,9 @@ await caso('3.0.0 Início do mês atual: herói, O que falta pagar, Plano do mê
   const p = await abrir(a, CEL, montarPagina(a, 'v3-inicio'));
   await pronto(p);
   const ids = await p.$$eval('.grade-inicio > section h2', (els) => els.map((e) => e.id));
-  assert.deepEqual(ids, ['h-livre', 'h-vencer', 'h-planos', 'h-onde', 'h-ult'], 'ordem dos cartões');
+  assert.deepEqual(ids, ['h-livre', 'h-vencer', 'h-planos', 'h-avisos', 'h-onde', 'h-ult'], 'ordem dos cartões');
   const titulos = await p.$$eval('.grade-inicio > section h2', (els) => els.map((e) => e.textContent));
-  assert.deepEqual(titulos.slice(1), ['O que falta pagar', 'Plano do mês', 'Onde foi', 'Últimos lançamentos']);
+  assert.deepEqual(titulos.slice(1), ['O que falta pagar', 'Plano do mês', 'Avisos', 'Onde foi', 'Últimos lançamentos']);
   assert.ok(titulos[0].startsWith('Disponível para gastar'), 'o herói vem primeiro');
   assert.equal(await p.$('.kpi'), null, 'sem os quatro números do topo');
   for (const antigo of ['h-ritmo', 'h-cobertura', 'h-meta', 'h-variaveis', 'h-ano']) assert.equal(await p.$('#' + antigo), null, 'saiu do Início: ' + antigo);

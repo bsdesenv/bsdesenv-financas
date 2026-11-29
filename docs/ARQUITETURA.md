@@ -303,6 +303,7 @@ Com `S.exemplo` definido:
 ## Fonte e cores
 
 - **Fonte:** a DM Sans (SIL Open Font License 1.1) está embutida no início de `src/Estilos.html`, num `@font-face` com `src` em `data:font/woff2;base64`. Cobre os pesos 400 a 700, usa `font-display: swap` e tem `unicode-range` no subconjunto latino. As barras `/` do base64 estão escapadas como `\/`, que o CSS lê como `/`. A licença fica em `docs/fontes/DM-Sans-OFL.txt`. A variável `--fonte` usa a DM Sans e, de reserva, a fonte do sistema. O app não consulta o Google Fonts. Os tamanhos de texto usam `rem`, então acompanham a fonte padrão do navegador.
+- **Ícones das categorias:** `mono(c)` em `App.html` desenha o avatar da categoria. O ícone vem de `PALAVRAS_ICONE` (palavra-chave no nome: mercado, luz, saúde, lazer, combustível, casa, telefone, educação, guardar), com a inicial como reserva, sempre `aria-hidden`; o nome acessível vem do texto da linha.
 - **Cores das categorias:** `corCat(id)` devolve um índice de 0 a 7, que vira a classe `.cor-N` em `Estilos.html`, com variantes para o modo escuro. As categorias que não são de renda seguem a ordem da lista (`i % 8`). As de renda começam no índice 3. Um id fora da lista cai num índice pelo nome (`corDe(id) % 8`). O mapa fica no cache de `M()`, que é zerado quando `S.versao` ou o dia muda. Verde, âmbar e vermelho ficam só para situação.
 
 ## Segurança

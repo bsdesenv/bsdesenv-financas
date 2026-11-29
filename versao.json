@@ -28,16 +28,16 @@
       "tipo": "HTML",
       "caminho": "src/Estilos.html",
       "editor": "Estilos.html",
-      "bytes": 171369,
-      "sha256": "bdec06dad7dca76d73d509bef009b46ad22aebffda74aa4173bacc6139cd2895"
+      "bytes": 180516,
+      "sha256": "fa4e5d2887029e620283a34b9e7b9c163e32420673d8140a55d1a1e520fc8ed7"
     },
     {
       "nome": "App",
       "tipo": "HTML",
       "caminho": "src/App.html",
       "editor": "App.html",
-      "bytes": 339172,
-      "sha256": "7c50008b6c503d44197b7fac1db7eb2e1bd82a686dc492fe8f1c70c730546333"
+      "bytes": 345346,
+      "sha256": "7f6c1a35abddc0767cdd2e598423727d2012f74fc19b09688be9e1307c1fad6d"
     },
     {
       "nome": "appsscript",

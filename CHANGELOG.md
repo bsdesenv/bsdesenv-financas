@@ -1,3 +1,15 @@
+## 3.7.0 — 2026-11-29
+
+### Novo
+- **Início com o visual da referência.** Herói em gradiente com o disponível em destaque e "R$" menor; anel de composição em verde, azul e violeta com o percentual disponível no centro; legenda com Renda, Já saiu, Reservado e Disponível; dica que abre a composição.
+- **Categorias com ícone e cor.** Cada categoria ganha um ícone pelo nome (mercado, luz, saúde, lazer, combustível, casa, telefone, educação, guardar), com a inicial como reserva; as barras dos planos e do "Onde foi" seguem a cor da categoria, com laranja só quando passa do plano.
+- **Avisos em cartão próprio.** O Início separa os avisos em um cartão "Avisos", com "Ver todos" para a tela Mês.
+- **Tema no topo e lateral renovada.** Botão de tema claro/escuro ao lado do avatar; lateral com ondas suaves e o rodapé (Salvo, versão e planilha) em moldura escura. O tema claro foi preservado.
+- **Celular compacto.** No celular o herói mostra a legenda e a barra de composição no lugar do anel, e as ações ficam alinhadas; as telas internas (Extrato, Planilha, Mês e Ajustes) seguem o mesmo padrão, com o gráfico do ano consertado no celular e no computador.
+
+### Corrigido
+- **Barras do gráfico do ano na Planilha.** Fora da grade do Início, as barras ficavam com altura zero; agora aparecem em qualquer tela.
+
 # Changelog
 
 ## 3.6.2 — 2026-11-28

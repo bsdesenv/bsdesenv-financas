@@ -1,12 +1,10 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.7.1",
-  "ref": "v3.7.1",
+  "versao": "3.7.2",
+  "ref": "v3.7.2",
   "data": "2026-11-29",
   "novidades": [
-    "Topo do celular",
-    "Links do Plano do mês",
-    "Ícone de Gasolina"
+    "Setas do mês iguais"
   ],
   "arquivos": [
     {
@@ -15,7 +13,7 @@
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
       "bytes": 36079,
-      "sha256": "a7b8d2763a2d2d53be858a41456e658a9bb2d919c58671b675378585d67a9b90"
+      "sha256": "5e64e3b9f4acf287c6a709e7306aed005424bac7d73384c43d3a0176b14fb9f4"
     },
     {
       "nome": "Index",

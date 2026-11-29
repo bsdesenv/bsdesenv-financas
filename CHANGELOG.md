@@ -1,7 +1,12 @@
+## 3.7.2 — 2026-11-29
+
+### Corrigido
+- **Setas do mês iguais.** As duas setas do topo usam o mesmo círculo de superfície, no computador e no celular, e o chip Hoje saiu do topo: o seletor de mês já tem Hoje e marca o mês atual.
+
 ## 3.7.1 — 2026-11-29
 
 ### Corrigido
-- **Topo do celular.** O nome acima do mês saiu (fica em Ajustes › Geral) e os meses longos não quebram mais a linha. O chip Hoje saiu do topo: o seletor de mês já tem Hoje. As duas setas do mês ficaram iguais e o Salvo virou só ícone, com o estado no ícone e na cor.
+- **Topo do celular.** O nome acima do mês saiu (fica em Ajustes › Geral) e os meses longos não quebram mais a linha; em telas de 320 px o chip Hoje dá lugar às setas e o Salvo vira ícone. No celular o Salvo agora é só ícone em qualquer largura, com o estado no ícone e na cor.
 - **Links do Plano do mês.** Com gasto sem plano, a frase fica numa linha e Planejar pela média e Ver todas as categorias dividem a linha de baixo.
 - **Ícone de Gasolina.** Combustível deixou de cair no ícone de gás.
 

@@ -1,3 +1,8 @@
+## 3.7.4 — 2026-11-30
+
+### Mudou
+- **Código do servidor em módulos.** Leitura e gravação das abas, operações, recorrências, cartões, importação e utilitários saíram do arquivo único e ganharam arquivos próprios. Nenhuma tela, operação ou dado muda de comportamento.
+
 ## 3.7.3 — 2026-11-29
 
 ### Corrigido

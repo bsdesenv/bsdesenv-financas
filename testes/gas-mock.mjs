@@ -16,6 +16,9 @@ import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const SRC = path.join(RAIZ, 'src');
 
+/** Arquivos do servidor na mesma ordem em que o projeto Apps Script os carrega. */
+export const ARQUIVOS_SERVIDOR = ['Codigo.gs', 'Dados.gs', 'Operacoes.gs', 'Cadastros.gs', 'Utilidades.gs'];
+
 function comoSheets(v) {
   if (v === null || v === undefined) return '';
   if (typeof v !== 'string') return v;
@@ -117,7 +120,7 @@ function avaliarTemplate(nome, incluir) {
   return html.replace(/<\?!=\s*incluir\('(\w+)'\);?\s*\?>/g, (_, arq) => incluir(arq));
 }
 
-/** Carrega o src/Codigo.gs num contexto isolado, com as APIs falsas. */
+/** Carrega os arquivos do servidor num contexto isolado, com as APIs falsas. */
 export function criarServidor(abasIniciais = {}, opcoes = {}) {
   const planilha = criarPlanilha(abasIniciais);
   const meta = [];
@@ -146,7 +149,8 @@ export function criarServidor(abasIniciais = {}, opcoes = {}) {
     },
   };
   vm.createContext(ctx);
-  vm.runInContext(opcoes.codigo ?? fs.readFileSync(path.join(SRC, 'Codigo.gs'), 'utf8'), ctx, { filename: 'Codigo.gs' });
+  const codigo = opcoes.codigo ?? ARQUIVOS_SERVIDOR.map((nome) => fs.readFileSync(path.join(SRC, nome), 'utf8')).join('\n');
+  vm.runInContext(codigo, ctx, { filename: 'Codigo.gs' });
   return { ctx, planilha, meta, contagem: planilha.contagem, zerarContagem: planilha.zerarContagem };
 }
 

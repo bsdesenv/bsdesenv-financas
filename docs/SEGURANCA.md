@@ -1,4 +1,4 @@
-<!-- cobre: src/Codigo.gs, src/appsscript.json -->
+<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/appsscript.json -->
 # Segurança e privacidade
 
 O Finanças é código aberto (MIT) e roda inteiro na sua conta Google. Esta página explica o que cada parte acessa, o que sai do seu Drive e o que você pode desligar. A versão resumida, publicada para a verificação do Google, está em [privacidade.html](privacidade.html).
@@ -9,6 +9,7 @@ O Finanças é código aberto (MIT) e roda inteiro na sua conta Google. Esta pá
 - **Sem servidor nosso.** Os lançamentos vão do navegador para o Apps Script e daí para a sua planilha. Não há banco de dados, mensalidade ou anúncio.
 - **Sem `ALLOWALL`.** Outros sites não conseguem embutir o app numa página.
 - **Validação no servidor.** Ids, mês, dia, valor, categoria e lote de operações são conferidos antes de qualquer gravação; texto que começaria com `=`, `+`, `-` ou `@` é gravado como texto para não virar fórmula.
+- **Servidor dividido em módulos.** Desde a 3.7.4, `Codigo.gs` é a entrada e a API, e `Dados.gs`, `Operacoes.gs`, `Cadastros.gs` e `Utilidades.gs` cuidam das abas, operações, cadastros e helpers. A divisão não muda escopos, permissões nem o fluxo de autorização; `@OnlyCurrentDoc` e o manifesto continuam iguais.
 - **Texto escapado no navegador.** Tudo o que vem da planilha ou de arquivos públicos passa por escape antes de entrar no HTML.
 - **Extrato lido só no navegador.** O **Importar extrato** (CSV ou OFX, até 2 MB) lê o arquivo no próprio navegador, sem enviá-lo a nenhum serviço. Só os lançamentos que você marca vão para a planilha, pelo mesmo caminho validado dos demais, e as descrições passam por escape.
 

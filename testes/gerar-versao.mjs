@@ -11,6 +11,10 @@ export const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 export const ARQUIVOS = [
   { nome: 'Codigo', tipo: 'SERVER_JS', caminho: 'src/Codigo.gs', editor: 'Código.gs' },
+  { nome: 'Dados', tipo: 'SERVER_JS', caminho: 'src/Dados.gs', editor: 'Dados.gs' },
+  { nome: 'Operacoes', tipo: 'SERVER_JS', caminho: 'src/Operacoes.gs', editor: 'Operacoes.gs' },
+  { nome: 'Cadastros', tipo: 'SERVER_JS', caminho: 'src/Cadastros.gs', editor: 'Cadastros.gs' },
+  { nome: 'Utilidades', tipo: 'SERVER_JS', caminho: 'src/Utilidades.gs', editor: 'Utilidades.gs' },
   { nome: 'Index', tipo: 'HTML', caminho: 'src/Index.html', editor: 'Index.html' },
   { nome: 'Estilos', tipo: 'HTML', caminho: 'src/Estilos.html', editor: 'Estilos.html' },
   { nome: 'App', tipo: 'HTML', caminho: 'src/App.html', editor: 'App.html' },

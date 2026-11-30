@@ -1,4 +1,4 @@
-<!-- cobre: src/Codigo.gs, src/appsscript.json, src/App.html, src/Index.html, src/Estilos.html -->
+<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/appsscript.json, src/App.html, src/Index.html, src/Estilos.html -->
 # Instalar
 
 O resultado é um endereço (termina em `/exec`) que você abre no computador e no celular. Os dados ficam numa planilha do seu Google Drive.
@@ -89,11 +89,15 @@ Os arquivos estão na pasta [`src/`](../src) deste repositório. No editor:
 | No editor do Apps Script | Conteúdo a colar |
 |---|---|
 | `Código.gs` (já existe: apague o que tem, inclusive o `function myFunction`) | [`src/Codigo.gs`](../src/Codigo.gs) |
+| **+ › Script**, nome `Dados` | [`src/Dados.gs`](../src/Dados.gs) |
+| **+ › Script**, nome `Operacoes` | [`src/Operacoes.gs`](../src/Operacoes.gs) |
+| **+ › Script**, nome `Cadastros` | [`src/Cadastros.gs`](../src/Cadastros.gs) |
+| **+ › Script**, nome `Utilidades` | [`src/Utilidades.gs`](../src/Utilidades.gs) |
 | **+ › HTML**, nome `Index` | [`src/Index.html`](../src/Index.html) |
 | **+ › HTML**, nome `Estilos` | [`src/Estilos.html`](../src/Estilos.html) |
 | **+ › HTML**, nome `App` | [`src/App.html`](../src/App.html) |
 
-O **+** fica ao lado da palavra *Arquivos*, na coluna da esquerda do editor. Os nomes precisam ser exatamente `Index`, `Estilos` e `App`, com maiúscula e sem `.html` (o editor acrescenta sozinho). Cada arquivo novo já vem com algumas linhas de exemplo: apague tudo antes de colar. Salve com `Ctrl+S`.
+O **+** fica ao lado da palavra *Arquivos*, na coluna da esquerda do editor. Os nomes precisam ser exatamente os da tabela, com maiúscula e sem `.gs` nem `.html` (o editor acrescenta sozinho). Cada arquivo novo já vem com algumas linhas de exemplo: apague tudo antes de colar. Salve com `Ctrl+S`.
 
 **Opcional, mas recomendado:** em **Configurações do projeto** (engrenagem), marque *Mostrar o arquivo de manifesto "appsscript.json" no editor* e cole nele o [`src/appsscript.json`](../src/appsscript.json). Isso fixa o fuso horário e a permissão mínima.
 

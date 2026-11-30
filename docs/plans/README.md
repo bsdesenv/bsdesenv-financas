@@ -17,3 +17,4 @@ Todo novo plano entra aqui na data em que é escrito.
 | 28/11/2026 | `281126-mascara-campos-de-valor.md` | Máscara de centavos igual à do "+" em todos os campos de valor; multi-valor sem máscara |
 | 29/11/2026 | `291126-validacao-oauth.md` | Verificação OAuth do instalador: acabar com o aviso de app não verificado e o teto de 100 usuários; página de privacidade e passos do console |
 | 29/11/2026 | `291126-visual-dashboard-imagem.md` | Visual do dashboard igual à imagem de referência: herói em gradiente com anel, ícones por categoria, avisos em cartão próprio, tema no topo |
+| 30/11/2026 | `301126-organizacao-e-componentizacao.md` | Organização, componentização e clean code em fases, sem mudar layout, funcionalidade ou regra: módulos do servidor, domínio puro, núcleo, telas, folhas e ações |

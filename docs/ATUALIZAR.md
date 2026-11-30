@@ -1,4 +1,4 @@
-<!-- cobre: src/Codigo.gs, src/App.html -->
+<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/App.html -->
 # Atualizar
 
 ## Da versão 2 em diante
@@ -90,6 +90,10 @@ A 2.8.0 muda as contas do mês, não os dados. Nenhuma aba nem coluna nova.
 | No editor | O que fazer |
 |---|---|
 | `Código.gs` | apague tudo e cole [`src/Codigo.gs`](../src/Codigo.gs) |
+| `Dados` (novo) | **+ › Script**, nome `Dados`, cole [`src/Dados.gs`](../src/Dados.gs) |
+| `Operacoes` (novo) | **+ › Script**, nome `Operacoes`, cole [`src/Operacoes.gs`](../src/Operacoes.gs) |
+| `Cadastros` (novo) | **+ › Script**, nome `Cadastros`, cole [`src/Cadastros.gs`](../src/Cadastros.gs) |
+| `Utilidades` (novo) | **+ › Script**, nome `Utilidades`, cole [`src/Utilidades.gs`](../src/Utilidades.gs) |
 | `Index` | apague tudo e cole [`src/Index.html`](../src/Index.html) |
 | `Estilos` (novo) | **+ › HTML**, nome `Estilos`, cole [`src/Estilos.html`](../src/Estilos.html) |
 | `App` (novo) | **+ › HTML**, nome `App`, cole [`src/App.html`](../src/App.html) |

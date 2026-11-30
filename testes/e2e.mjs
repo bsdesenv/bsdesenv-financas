@@ -495,16 +495,18 @@ await caso('computador: máscara de centavos nos campos de valor — 15 grava 0,
 });
 
 await caso('computador: célula da planilha abre o painel e lança ali mesmo; setas navegam', async () => {
-  await irPara(pc, 'planilha');
-  await pc.click('td.cel[data-cat="mercado"][data-mes="11"]'); await folhaAberta(pc);
-  await pc.type('#fc-valor', '1000');
-  assert.equal(await pc.$eval('#fc-valor', (e) => e.value), '1000', 'o campo multi-valor do painel da célula fica sem máscara');
-  await pc.keyboard.press('Enter'); await sleep(150);
-  await pc.keyboard.press('Escape'); await semFolha(pc); await sincronizado(pc);
+  const p = await abrir(amb, PC, montarPagina(amb, 'planilha-celula'));
+  await pronto(p); await sincronizado(p);
+  await irPara(p, 'planilha');
+  await p.click('td.cel[data-cat="mercado"][data-mes="11"]'); await folhaAberta(p);
+  await p.type('#fc-valor', '1000');
+  assert.equal(await p.$eval('#fc-valor', (e) => e.value), '1000', 'o campo multi-valor do painel da célula fica sem máscara');
+  await p.keyboard.press('Enter'); await sleep(150);
+  await p.keyboard.press('Escape'); await semFolha(p); await sincronizado(p);
   assert.ok(amb.linhas().some((l) => l[6] === 1000 && l[4] === 'mercado' && l[2] === 11), 'lançado na planilha');
-  await pc.focus('td.cel[data-cat="mercado"][data-mes="11"]');
-  await pc.keyboard.press('ArrowRight');
-  const foco = await pc.evaluate(() => document.activeElement.dataset.mes);
+  await p.focus('td.cel[data-cat="mercado"][data-mes="11"]');
+  await p.keyboard.press('ArrowRight');
+  const foco = await p.evaluate(() => document.activeElement.dataset.mes);
   assert.equal(foco, '12');
 });
 

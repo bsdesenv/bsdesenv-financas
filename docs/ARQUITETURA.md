@@ -1,11 +1,15 @@
-<!-- cobre: src/Codigo.gs, src/App.html, src/Index.html, src/Estilos.html -->
+<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/App.html, src/Index.html, src/Estilos.html -->
 # Arquitetura
 
 ## Arquivos
 
 | Arquivo | Papel |
 |---|---|
-| `src/Codigo.gs` | Servidor (Apps Script): serve a página, lê e grava as abas, aplica operações |
+| `src/Codigo.gs` | Servidor: entrada, página e API pública (`doGet`, `carregar`, `sincronizar`) |
+| `src/Dados.gs` | Servidor: leitura e gravação das abas, modelo e conversão para o cliente |
+| `src/Operacoes.gs` | Servidor: aplicação das operações de lançamento, categoria, orçamento, config e fechamento |
+| `src/Cadastros.gs` | Servidor: recorrências, cartões e importação de backup |
+| `src/Utilidades.gs` | Servidor: helpers sem estado (índice, arredondamento, texto, número) |
 | `src/Index.html` | Esqueleto da página; junta `Estilos` e `App` com `incluir()` |
 | `src/Estilos.html` | Visual: tokens de cor (claro e escuro), layout de celular e de computador, fonte DM Sans embutida |
 | `docs/fontes/DM-Sans-OFL.txt` | Licença SIL OFL 1.1 da DM Sans, embutida no `Estilos.html` |
@@ -317,7 +321,7 @@ Com `S.exemplo` definido:
 
 ## Testes
 
-- `testes/gas-mock.mjs` imita `SpreadsheetApp`, `LockService` e `HtmlService`, inclusive o que a planilha faz com texto que parece número ou fórmula. O `Codigo.gs` de verdade roda dentro do Node.
+- `testes/gas-mock.mjs` imita `SpreadsheetApp`, `LockService` e `HtmlService`, inclusive o que a planilha faz com texto que parece número ou fórmula. Os arquivos do servidor rodam dentro do Node na ordem `Codigo`, `Dados`, `Operacoes`, `Cadastros`, `Utilidades`.
 - `testes/servidor.test.mjs` cobre leitura do formato da v1, operações, dois aparelhos, recusas, fórmulas, importação (inclusive o tema, as marcas e as recorrências), data inválida, `onEdit` a página, as marcas `encerrada:`, `pular:` e os fechamentos `fechado:` na `config`, a aba `recorrencias` (que não é criada ao ler e nasce na primeira gravação), `categoriaSobra` e a compatibilidade com o `Codigo.gs` da versão anterior. Da 3.2.0, cobre a aba `cartoes`, as operações `cartao` e `cartao-` e a recusa de apagar cartão com lançamentos.
 - `testes/dominio.test.mjs` roda a seção 1 de `src/App.html` (entre os marcadores `<dominio>`) num `vm`: as regras do disponível, de renda, Guardar, estornos e encerramento, a propriedade "nenhum gasto aumenta o disponível", centavos, pendências, o leitor de valores e a média das sugestões; da 3.1.0, as recorrências e o plano efetivo, os vencimentos, a divisão de parcelas, o transporte de sobra e a leitura de extrato (CSV, OFX, datas, valores, ids e duplicados); da 3.2.0, a fatura (`mesDaFatura`, vencimento, ids `k<cartao>_<id>`, total em centavos), o limite (`limiteUsado`) e os sinais de Diagnósticos (`sinaisDaPlanilha`).
 - `testes/e2e.mjs` abre o app de verdade num Chrome sem janela, ligado ao servidor de verdade. A data é fixa (18/11/2026) para os testes não dependerem do dia. Cobre lançar, editar, apagar e desfazer, dois aparelhos, queda de conexão com recarga, plano, planilha, primeiro acesso, disponível para gastar, meta de economia, cobertura do plano, foco do teclado, transbordo no celular e o aviso de versão nova com a folha de atualização assistida (GitHub simulado). Cobre também os recursos da 2.8.0 (quitar, encerrar no mês, não vem mais, estorno, lançamento rápido em outro mês, `1200x10`, valor fora do normal, aviso único) e da 2.8.1 (avisos fora da folha, repetir até dezembro com confirmação, proteção de grupo e de Guardar, importação com prévia, Desfazer em pilha e acessibilidade). Os cenários da 3.1.0 cobrem recorrências e vencimentos, parcelas, duplicar e repetir, transporte de sobra, importação de extrato (CSV e OFX) e o backup com CSVs.

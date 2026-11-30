@@ -1,10 +1,10 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.7.3",
-  "ref": "v3.7.3",
-  "data": "2026-11-29",
+  "versao": "3.7.4",
+  "ref": "v3.7.4",
+  "data": "2026-11-30",
   "novidades": [
-    "Instalador confere cada permissão"
+    "Código do servidor em módulos"
   ],
   "arquivos": [
     {
@@ -12,8 +12,40 @@
       "tipo": "SERVER_JS",
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
-      "bytes": 36079,
-      "sha256": "cca83c2239c3669fbfdbf75a1b9725f0d04774f742e048832ab5de34cdc93320"
+      "bytes": 4641,
+      "sha256": "38e7aa1557e932b7e9e38f0ea96d6bbe5c9fe3719c5c389936ce4368a1f623ae"
+    },
+    {
+      "nome": "Dados",
+      "tipo": "SERVER_JS",
+      "caminho": "src/Dados.gs",
+      "editor": "Dados.gs",
+      "bytes": 7473,
+      "sha256": "7b247ccf18dbc212c028f95662ca4ab914a54bce929254202241122c3d44812a"
+    },
+    {
+      "nome": "Operacoes",
+      "tipo": "SERVER_JS",
+      "caminho": "src/Operacoes.gs",
+      "editor": "Operacoes.gs",
+      "bytes": 11355,
+      "sha256": "75d2d4b324974904aec2fa1d108f89545ef422097014e45792caebffd2b4af73"
+    },
+    {
+      "nome": "Cadastros",
+      "tipo": "SERVER_JS",
+      "caminho": "src/Cadastros.gs",
+      "editor": "Cadastros.gs",
+      "bytes": 11080,
+      "sha256": "f2497a6244ec9f5b150a5381e0cf0ad457ceea35883c1ff9741ca676ccfaebbd"
+    },
+    {
+      "nome": "Utilidades",
+      "tipo": "SERVER_JS",
+      "caminho": "src/Utilidades.gs",
+      "editor": "Utilidades.gs",
+      "bytes": 1707,
+      "sha256": "052418cadd621096e560a4f6d396b4334b812780fdfa0ef06645c5337f65f230"
     },
     {
       "nome": "Index",

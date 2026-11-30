@@ -1,5 +1,5 @@
 /**
- * Testes do servidor (src/Codigo.gs) rodando sobre a planilha falsa.
+ * Testes do servidor (arquivos de src/ terminados em .gs) rodando sobre a planilha falsa.
  * Rodar:  node --test testes/
  */
 import test from 'node:test';

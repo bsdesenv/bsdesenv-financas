@@ -1,0 +1,752 @@
+<script>
+'use strict';
+/* =====================================================================
+   FolhaCategoria: categoria, recorrência, cartão, fatura e ordenação
+   ===================================================================== */
+/* ---------- Recorrências (3.1.0): o que se repete todo mês ---------- */
+const aaaammDe = (k) => { const d = deChave(k); return d.ano * 100 + d.mes; };
+const chaveDe = (n) => chaveMes(Math.floor(n / 100), n % 100);
+const rotuloAaaamm = (n) => `${MESES_C[(n % 100) - 1]}/${Math.floor(n / 100)}`;
+const tituloRec = (c, edicao) => `${edicao ? 'Editar ' : c.grupo === 'variavel' ? 'Novo ' : 'Nova '}${c.grupo === 'renda' ? 'renda' : c.grupo === 'variavel' ? 'gasto' : 'conta'} que se repete`;
+/** Texto e cor do estado de uma conta do mês (situacaoContas) conforme a fase do mês. */
+function textoConta(s, renda, f) {
+  if (s.pago) return { txt: '', cls: '' };
+  const dia = s.dia; const auto = Boolean(s.r.automatico); const hd = hoje().dia;
+  if (f === 'passado') return { txt: renda ? 'não recebida' : 'não lançada', cls: 'txt-atencao' };
+  if (ausente(dia)) return { txt: 'sem dia definido', cls: '' };
+  if (f === 'atual' && s.atrasada) return { txt: `atrasada desde dia ${dia}`, cls: 'atrasada' };
+  if (f === 'atual' && dia === hd) return { txt: renda ? 'recebe hoje' : auto ? 'sai sozinha hoje' : 'vence hoje', cls: auto || renda ? '' : 'hoje' };
+  if (f === 'atual' && dia < hd) return { txt: renda ? `previsto para dia ${dia}` : `debitada dia ${dia}? Confirme`, cls: '' };
+  return { txt: renda ? `recebe dia ${dia}` : auto ? `sai sozinha dia ${dia}` : `vence dia ${dia}`, cls: '' };
+}
+/** Situação de cada recorrência do mês numa categoria: Map id → { s, quitado }. */
+function situacaoRecs(cid, ano, mes) {
+  const g = recorrentesDoMes(ano, mes).get(cid); const out = new Map();
+  if (!g) return out;
+  const cel = celReal(cid, ano, mes); const f = fase(ano, mes);
+  const sit = situacaoContas(g.itens, cel.cent, f === 'atual' ? hoje().dia : null);
+  let acum = 0;
+  for (const s of sit) { acum += s.cent; out.set(s.r.id, { s, quitado: s.pago ? diaQuitado(cel.itens, acum) : null }); }
+  return out;
+}
+/** As recorrências que a folha da categoria lista: ativas e não terminadas antes do mês. */
+const recsVisiveis = (cid, ano, mes) => recsDaCategoria(cid).filter((r) => r.ativa && (ausente(r.fim) || Number(r.fim) >= ano * 100 + mes)).sort((a, b) => a.inicio - b.inicio || (a.dia ?? 99) - (b.dia ?? 99));
+function htmlRecorrencias(c, ano, mes) {
+  const cid = c.id; const lista = recsVisiveis(cid, ano, mes); const renda = c.grupo === 'renda';
+  const f = fase(ano, mes); const aaaamm = ano * 100 + mes; const sit = situacaoRecs(cid, ano, mes);
+  const itens = lista.map((r) => {
+    const partes = [ausente(r.dia) ? 'sem dia' : `dia ${r.dia}`];
+    if (r.automatico) partes.push('débito automático');
+    if (!ausente(r.fim)) partes.push(`até ${rotuloAaaamm(r.fim)}`);
+    let estado = ''; let cls = ''; let botoes = '';
+    const nome = r.descricao || c.nome;
+    const ini = r.inicio > aaaamm;
+    if (ini) { estado = `começa em ${rotuloAaaamm(r.inicio)}`; }
+    else if (pulada(ano, mes, r.id)) { estado = `não vem em ${Mes(mes)}`; cls = 'txt-atencao'; }
+    else {
+      const x = sit.get(r.id);
+      if (x && x.s.pago) estado = x.quitado ? `${renda ? 'recebida' : 'paga'} dia ${x.quitado}` : renda ? 'recebida' : 'paga';
+      else if (x) { const t = textoConta(x.s, renda, f); estado = t.txt + (x.s.pagoCent > 0 ? ` · faltam ${moeda(x.s.restante / 100)}` : ''); cls = t.cls; }
+    }
+    const rid = `data-rid="${esc(r.id)}"`;
+    botoes = `<button type="button" class="botao pequeno" data-f="rec-editar" ${rid}>Editar</button>`
+      + (ini ? '' : pulada(ano, mes, r.id) ? `<button type="button" class="botao pequeno fantasma" data-f="rec-voltar" ${rid}>Desfazer</button>`
+        : `<button type="button" class="botao pequeno fantasma" data-f="rec-pular" ${rid}>Não vem em ${Mes(mes)}</button>`)
+      + `<button type="button" class="botao pequeno fantasma" data-f="rec-encerrar" ${rid}>Encerrar</button>`;
+    const marca = cls === 'atrasada' ? ic('alerta', 14) : '';
+    return `<div class="rc-item"><div class="rc-txt"><div class="rc-linha"><strong>${esc(nome)}</strong><span class="rc-valor">${moeda(r.valor)}</span></div>`
+      + `<span class="rc-meta">${esc(partes.join(' · '))}</span>${estado ? `<span class="rc-estado ${cls}">${marca}${esc(estado)}</span>` : ''}</div><div class="rc-acoes">${botoes}</div></div>`;
+  }).join('');
+  const rotNova = c.grupo === 'renda' ? 'Nova renda que se repete' : c.grupo === 'variavel' ? 'Novo gasto que se repete' : 'Nova conta que se repete';
+  return `<div class="rotulo" style="margin-bottom:6px">Todo mês</div>${itens ? `<div class="rc-lista">${itens}</div>` : '<p class="sub">Nada se repete nesta categoria. Cadastre o que vem todo mês e o plano de cada mês passa a vir daí.</p>'}`
+    + `<div class="acoes"><button type="button" class="botao" data-f="rec-nova">${ic('repetir', 18)}${rotNova}</button></div>`;
+}
+/** Folha de uma recorrência: nova (rec vazio) ou edição. pre preenche os campos; aoSalvar roda depois de salvar. */
+function abrirRecorrencia(o) {
+  const c = catPorId(o.cid); if (!c) return;
+  const rec = o.rec || null; const pre = o.pre || {}; const base = rec || pre;
+  const h = hoje(); const atual = h.ano * 100 + h.mes;
+  const refMes = Math.max(o.ano * 100 + o.mes, atual);
+  const ehRenda = c.grupo === 'renda';
+  abrirFolha({
+    tipo: 'recorrencia',
+    montar(el) {
+      const iniPadrao = base.inicio || refMes;
+      const mesesIni = [];
+      const k0 = chaveDe(atual);
+      for (let i = 0; i <= 36; i++) mesesIni.push(aaaammDe(k0 + i));
+      if (!mesesIni.includes(iniPadrao)) mesesIni.unshift(iniPadrao);
+      mesesIni.sort((a, b) => a - b);
+      const opcIni = mesesIni.map((n) => `<option value="${n}"${n === iniPadrao ? ' selected' : ''}>${rotuloAaaamm(n)}</option>`).join('');
+      el.innerHTML = topoFolha(tituloRec(c, Boolean(rec)), c.nome)
+        + '<div class="folha-corpo">'
+        + `<label class="campo">Valor<input class="entrada valor" id="rc-valor" inputmode="decimal" autocomplete="off" value="${base.valor ? num(base.valor) : ''}" placeholder="0,00" data-autofoco></label>`
+        + `<label class="campo">Descrição (opcional)<input class="entrada" id="rc-desc" maxlength="300" autocomplete="off" value="${esc(base.descricao || '')}" placeholder="${esc(c.nome)}"></label>`
+        + `<label class="campo">${ehRenda ? 'Dia em que cai' : 'Dia do vencimento'} (opcional)<input class="entrada" id="rc-dia" inputmode="numeric" maxlength="2" autocomplete="off" value="${ausente(base.dia) ? '' : base.dia}" placeholder="1 a 31"></label>`
+        + (ehRenda ? '' : `<label class="marcar"><input type="checkbox" id="rc-auto"${base.automatico ? ' checked' : ''}>Débito automático ou Pix Automático</label>`)
+        + `<label class="campo">A partir de<select class="entrada" id="rc-ini">${opcIni}</select></label>`
+        + '<label class="campo">Até (opcional)<select class="entrada" id="rc-fim"></select></label>'
+        + '<div id="rc-escolha"></div><p class="entendi" id="rc-erro" aria-live="polite"></p></div>'
+        + `<footer class="folha-rodape linha"><button type="button" class="botao primario" data-f="salvar" style="flex:1">${rec ? 'Salvar' : 'Criar'}</button></footer>`;
+      const fimGravado = ausente(base.fim) ? 0 : chaveDe(Number(base.fim));
+      const montarFim = (manter) => {
+        const ini = Number($('#rc-ini', el).value); const k = chaveDe(ini);
+        const alvo = manter === undefined ? ($('#rc-fim', el).value || '') : String(manter ?? '');
+        const ultimo = Math.max(60, fimGravado - k, alvo ? chaveDe(Number(alvo)) - k : 0);
+        let h2 = '<option value="">sem fim</option>';
+        /** Fim escolhido antes do novo começo continua à vista (nada de virar "sem fim" em silêncio); o erro abaixo impede salvar. */
+        if (alvo && chaveDe(Number(alvo)) < k) h2 += `<option value="${alvo}" selected>${rotuloAaaamm(Number(alvo))}</option>`;
+        for (let i = 0; i <= ultimo; i++) { const n = aaaammDe(k + i); h2 += `<option value="${n}"${String(n) === alvo ? ' selected' : ''}>${rotuloAaaamm(n)}</option>`; }
+        $('#rc-fim', el).innerHTML = h2;
+      };
+      montarFim(ausente(base.fim) ? '' : base.fim);
+      const erro = (t) => { const e = $('#rc-erro', el); e.textContent = t; e.className = t ? 'entendi erro' : 'entendi'; };
+      const conferirFim = () => {
+        const fimTxt = $('#rc-fim', el).value;
+        if (fimTxt && Number(fimTxt) < Number($('#rc-ini', el).value)) erro(`O fim (${rotuloAaaamm(Number(fimTxt))}) ficou antes do começo. Escolha um “Até” a partir de ${rotuloAaaamm(Number($('#rc-ini', el).value))} ou “sem fim”.`);
+        else erro('');
+      };
+      $('#rc-ini', el).addEventListener('change', () => { montarFim(); conferirFim(); });
+      $('#rc-fim', el).addEventListener('change', conferirFim);
+      const ler = () => {
+        const valor = paraNumero($('#rc-valor', el).value);
+        if (valor === null || !(valor > 0) || valor >= 1e9) { erro('Digite um valor maior que zero, como 1.200,00.'); return null; }
+        const diaTxt = $('#rc-dia', el).value.trim();
+        const dia = diaTxt ? Number(diaTxt) : null;
+        if (diaTxt && (!Number.isInteger(dia) || dia < 1 || dia > 31)) { erro('O dia vai de 1 a 31. Deixe vazio se não tem dia certo.'); return null; }
+        const inicio = Number($('#rc-ini', el).value); const fimTxt = $('#rc-fim', el).value; const fim = fimTxt ? Number(fimTxt) : null;
+        if (fim !== null && fim < inicio) { erro('O fim não pode ser antes do começo.'); return null; }
+        const auto = $('#rc-auto', el);
+        return { categoriaId: c.id, descricao: $('#rc-desc', el).value.trim(), valor, dia, inicio, fim, automatico: auto ? auto.checked : false };
+      };
+      const terminar = () => { fecharFolha(); if (o.aoSalvar) o.aoSalvar(); };
+      const criar = () => {
+        const n = ler(); if (!n) return;
+        const id = novoIdRec();
+        registrar({ t: 'rec', r: { id, ...n } });
+        aviso(`${c.grupo === 'renda' ? 'Renda' : c.grupo === 'variavel' ? 'Gasto' : 'Conta'} que se repete: ${moeda(n.valor)} todo mês.`, { acao: 'Desfazer', fn: () => registrar({ t: 'rec-', id }) });
+        terminar();
+      };
+      const guardarEdicao = (n) => {
+        const antes = { ...rec };
+        registrar({ t: 'rec', r: { id: rec.id, ...n } });
+        aviso('Alteração salva: vale para todos os meses dessa recorrência.', { acao: 'Desfazer', fn: () => registrar({ t: 'rec', r: antes }) });
+        terminar();
+      };
+      const mostrarEscolha = (n) => {
+        const nm = Mes(o.mes); const nr = Mes(refMes % 100);
+        const soEste = !temGravado(c.id, o.ano, o.mes);
+        $('#rc-escolha', el).innerHTML = `<div class="escolha-inline" role="group" aria-label="Onde vale a mudança"><p class="sub">O valor mudou de ${moeda(rec.valor)} para ${moeda(n.valor)}. Onde vale?</p><div class="acoes">`
+          + (soEste ? `<button type="button" class="botao pequeno" data-f="so-mes">Só em ${nm}</button>` : '')
+          + `<button type="button" class="botao pequeno primario" data-f="em-diante">De ${nr} em diante</button>`
+          + '<button type="button" class="botao pequeno fantasma" data-f="voltar">Voltar</button></div></div>';
+        const b = $('[data-f="em-diante"]', el); if (b) b.focus();
+      };
+      let pendente = null;
+      const salvar = () => {
+        const n = ler(); if (!n) return;
+        if (!rec) { criar(); return; }
+        const ativoNoMes = rec.inicio < o.ano * 100 + o.mes && (ausente(rec.fim) || Number(rec.fim) >= o.ano * 100 + o.mes);
+        if (ativoNoMes && Math.abs(n.valor - rec.valor) > 0.004) { pendente = n; mostrarEscolha(n); return; }
+        guardarEdicao(n);
+      };
+      const soEsteMes = () => {
+        const n = pendente; const g = recorrentesDoMes(o.ano, o.mes).get(c.id);
+        let cent = 0;
+        for (const it of (g ? g.itens : [])) if (!it.pulada) cent += it.r.id === rec.id ? centavos(n.valor) : it.cent;
+        const antes = planoGravado(c.id, o.ano, o.mes);
+        registrar({ t: 'orc', ano: o.ano, categoriaId: c.id, mes: o.mes, valor: cent / 100 });
+        aviso(`${c.nome}: ${moeda(cent / 100)} só em ${Mes(o.mes)}.`, { acao: 'Desfazer', fn: () => registrar({ t: 'orc', ano: o.ano, categoriaId: c.id, mes: o.mes, valor: antes || null }) });
+        terminar();
+      };
+      const emDiante = () => {
+        const n = pendente; const antes = { ...rec }; const id = novoIdRec();
+        const ate = aaaammDe(chaveDe(refMes) - 1);
+        const novoInicio = refMes;
+        const criarNova = n.fim === null || n.fim >= novoInicio;
+        const fimAntigo = ausente(antes.fim) ? ate : Math.min(Number(antes.fim), ate);
+        registrar({ t: 'rec', r: { ...antes, fim: fimAntigo } });
+        if (criarNova) registrar({ t: 'rec', r: { id, ...n, inicio: novoInicio, fim: n.fim } });
+        const txt = criarNova ? `${c.nome}: ${moeda(n.valor)} de ${Mes(refMes % 100)} em diante.` : `${c.nome}: já termina antes de ${Mes(refMes % 100)}; o valor novo não entra.`;
+        aviso(txt, { acao: 'Desfazer', fn: () => { if (criarNova) registrar({ t: 'rec-', id }); registrar({ t: 'rec', r: antes }); } });
+        terminar();
+      };
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-f]'); if (!b) return;
+        const f = b.dataset.f;
+        if (f === 'fechar') fecharFolha();
+        else if (f === 'salvar') salvar();
+        else if (f === 'so-mes') soEsteMes();
+        else if (f === 'em-diante') emDiante();
+        else if (f === 'voltar') { pendente = null; $('#rc-escolha', el).innerHTML = ''; }
+      });
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') { e.preventDefault(); salvar(); }
+      });
+    },
+  });
+}
+/** Encerrar: termina no mês anterior ao de referência; se ainda nem começou, apaga junto com as marcas. */
+function encerrarRec(r, ano, mes) {
+  const c = catPorId(r.categoriaId); const nome = r.descricao || (c ? c.nome : 'Recorrência');
+  const refMes = Math.max(ano * 100 + mes, hoje().ano * 100 + hoje().mes);
+  const antes = { ...r };
+  const marcas = Object.keys(S.dados.marcas || {}).filter((k) => k.startsWith('pular:') && k.endsWith(':' + r.id));
+  if (r.inicio >= refMes) {
+    registrar({ t: 'rec-', id: r.id });
+    aviso(`${nome}: recorrência apagada.`, { acao: 'Desfazer', fn: () => { registrar({ t: 'rec', r: antes }); marcas.forEach((k) => registrar({ t: 'cfg', k, v: '1' })); } });
+    return;
+  }
+  registrar({ t: 'rec', r: { ...r, fim: aaaammDe(chaveDe(refMes) - 1) } });
+  aviso(`${nome}: não vem mais de ${Mes(refMes % 100)} em diante.`, { acao: 'Desfazer', fn: () => registrar({ t: 'rec', r: antes }) });
+}
+function pularRec(r, ano, mes, pular) {
+  const k = chavePular(ano, mes, r.id); const nome = r.descricao || (catPorId(r.categoriaId) || {}).nome || 'Recorrência';
+  registrar({ t: 'cfg', k, v: pular ? '1' : '' });
+  aviso(pular ? `${nome}: não vem em ${Mes(mes)}.` : `${nome}: volta a valer em ${Mes(mes)}.`, { acao: 'Desfazer', fn: () => registrar({ t: 'cfg', k, v: pular ? '' : '1' }) });
+}
+
+/* ---------- Cartões de crédito (3.2.0): cadastro, fatura no Mês ---------- */
+const cartoes = () => (S.dados && S.dados.cartoes) || [];
+const cartaoPorId = (id) => cartoes().find((c) => c.id === id) || null;
+const nomeDoCartao = (id) => { const c = cartaoPorId(id); return c ? c.nome : 'Cartão'; };
+const porNome = (a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR');
+const temLancsCartao = (id) => lancamentosDoCartao(S.dados, id).length > 0;
+/** Texto do limite do cartão para quem olha a fatura: disponível, ou quanto passou. Vazio sem limite. */
+function textoLimite(c) {
+  if (ausente(c.limite)) return { txt: '', acima: false };
+  const h = hoje();
+  const { disponivelCent } = limiteUsado(S.dados, c, { ano: h.ano, mes: h.mes });
+  return disponivelCent < 0 ? { txt: `Acima do limite em ${moeda(-disponivelCent / 100)}`, acima: true } : { txt: `Limite disponível ${moeda(disponivelCent / 100)}`, acima: false };
+}
+/** Seção "Cartões de crédito" de Ajustes: lista, arquivados e o botão de novo cartão. */
+function htmlCartoesCredito() {
+  const todos = cartoes().slice().sort(porNome);
+  const item = (c) => {
+    const partes = [`fecha dia ${c.fechamento}`, `vence dia ${c.vencimento}`];
+    if (!ausente(c.limite)) partes.push(`limite ${moeda(c.limite)}`);
+    const id = `data-id="${esc(c.id)}"`;
+    return `<div class="rc-item"><div class="rc-txt"><div class="rc-linha"><strong>${esc(c.nome)}</strong></div><span class="rc-meta">${esc(partes.join(' · '))}</span></div>`
+      + `<div class="rc-acoes"><button type="button" class="botao pequeno" data-acao="cartao-editar" ${id} data-foco="cc-ed-${esc(c.id)}" aria-label="Editar ${esc(c.nome)}">Editar</button>`
+      + (c.ativo ? '' : `<button type="button" class="botao pequeno fantasma" data-acao="cartao-reativar" ${id} data-foco="cc-re-${esc(c.id)}" aria-label="Reativar ${esc(c.nome)}">Reativar</button>`)
+      + '</div></div>';
+  };
+  const ativos = todos.filter((c) => c.ativo); const arquivados = todos.filter((c) => !c.ativo);
+  return '<section class="cartao" aria-labelledby="h-cartoes-credito"><h2 id="h-cartoes-credito">Cartões de crédito</h2>'
+    + '<p class="sub">Cadastre o cartão para ver, no Mês, quanto vence em cada fatura. A compra entra nos gastos no mês em que a fatura é paga.</p>'
+    + (ativos.length ? `<div class="rc-lista">${ativos.map(item).join('')}</div>` : '<p class="sub">Nenhum cartão cadastrado.</p>')
+    + `<div class="acoes"><button type="button" class="botao" data-acao="cartao-novo" data-foco="cartao-novo">${ic('mais', 18)}Novo cartão</button></div>`
+    + (arquivados.length ? `<div class="rotulo" style="margin:14px 0 6px">Arquivados</div><div class="rc-lista">${arquivados.map(item).join('')}</div>` : '')
+    + '</section>';
+}
+/** Arquiva (ativo falso) ou reativa o cartão, com Desfazer. */
+function mudarAtivoCartao(c, ativo) {
+  const antes = { ...c };
+  registrar({ t: 'cartao', c: { ...c, ativo } });
+  aviso(ativo ? `“${c.nome}” voltou para o seletor.` : `“${c.nome}” arquivado. Some do seletor; a fatura continua no Mês.`, { acao: 'Desfazer', fn: () => registrar({ t: 'cartao', c: antes }) });
+}
+/** Folha de cadastro: novo cartão (sem id) ou edição. */
+function abrirCadastroCartao(o = {}) {
+  const atual = o.id ? cartaoPorId(o.id) : null;
+  if (o.id && !atual) return;
+  abrirFolha({
+    tipo: 'cartao',
+    montar(el) {
+      const tem = atual ? temLancsCartao(atual.id) : false;
+      el.innerHTML = topoFolha(atual ? 'Editar cartão' : 'Novo cartão', 'Cartão de crédito')
+        + '<div class="folha-corpo">'
+        + `<label class="campo">Nome<input class="entrada" id="cc-nome" maxlength="60" autocomplete="off" value="${esc(atual ? atual.nome : '')}" placeholder="Ex.: Cartão Azul" data-autofoco></label>`
+        + '<div class="cc-dias">'
+        + `<label class="campo">Dia em que a fatura fecha<input class="entrada" id="cc-fecha" inputmode="numeric" maxlength="2" autocomplete="off" value="${atual ? atual.fechamento : ''}" placeholder="1 a 31"></label>`
+        + `<label class="campo">Dia do vencimento<input class="entrada" id="cc-vence" inputmode="numeric" maxlength="2" autocomplete="off" value="${atual ? atual.vencimento : ''}" placeholder="1 a 31"></label></div>`
+        + '<p class="sub" style="margin:-4px 0 0">Compras feitas depois do fechamento entram na fatura seguinte.</p>'
+        + `<label class="campo">Limite (opcional)<input class="entrada valor" id="cc-limite" inputmode="decimal" autocomplete="off" value="${atual && !ausente(atual.limite) ? num(atual.limite) : ''}" placeholder="0,00"></label>`
+        + (atual && tem ? '<p class="sub">Este cartão tem lançamentos: não dá para apagar, só arquivar. Arquivado, ele some do seletor e a fatura continua no Mês.</p>' : '')
+        + '<div id="cc-escolha"></div><p class="entendi" id="cc-erro" aria-live="polite"></p></div>'
+        + '<footer class="folha-rodape linha">'
+        + (atual ? (tem ? `<button type="button" class="botao fantasma" data-f="arquivar">Arquivar</button>` : `<button type="button" class="botao perigo" data-f="apagar">${ic('lixeira', 18)}Apagar</button>`) : '')
+        + `<button type="button" class="botao primario" data-f="salvar" style="flex:1">${atual ? 'Salvar' : 'Criar cartão'}</button></footer>`;
+      const erro = (t) => { const e = $('#cc-erro', el); e.textContent = t; e.className = t ? 'entendi erro' : 'entendi'; };
+      const dia = (sel, rotulo) => {
+        const t = $(sel, el).value.trim(); const n = Number(t);
+        if (!t || !Number.isInteger(n) || n < 1 || n > 31) { erro(`${rotulo}: digite um dia de 1 a 31.`); return null; }
+        return n;
+      };
+      const ler = () => {
+        const nome = $('#cc-nome', el).value.trim();
+        if (!nome) { erro('Dê um nome ao cartão, como Cartão Azul.'); return null; }
+        const fechamento = dia('#cc-fecha', 'Fechamento'); if (fechamento === null) return null;
+        const vencimento = dia('#cc-vence', 'Vencimento'); if (vencimento === null) return null;
+        const lt = $('#cc-limite', el).value.trim(); let limite = null;
+        if (lt) {
+          limite = paraNumero(lt);
+          if (limite === null || !(limite > 0) || limite >= 1e9) { erro('Limite inválido. Digite um valor maior que zero, como 2.000,00, ou deixe vazio.'); return null; }
+        }
+        erro('');
+        return { nome, fechamento, vencimento, limite };
+      };
+      const salvar = () => {
+        const n = ler(); if (!n) return;
+        if (!atual) {
+          let id = novoIdCartao(); while (cartaoPorId(id)) id = novoIdCartao();
+          registrar({ t: 'cartao', c: { id, ...n, ativo: true } });
+          aviso(`Cartão “${n.nome}” criado.`, {
+            acao: 'Desfazer',
+            fn: () => {
+              /** Com compras lançadas, o servidor recusa apagar (R-008): arquiva, que some do seletor e mantém a fatura. */
+              const c = cartaoPorId(id);
+              if (c && temLancsCartao(id)) { registrar({ t: 'cartao', c: { ...c, ativo: false } }); aviso(`“${n.nome}” já tem compras: foi arquivado em vez de apagado.`); }
+              else registrar({ t: 'cartao-', id });
+            },
+          });
+        } else {
+          const antes = { ...atual };
+          registrar({ t: 'cartao', c: { ...atual, ...n } });
+          aviso(`Cartão “${n.nome}” salvo.`, { acao: 'Desfazer', fn: () => registrar({ t: 'cartao', c: antes }) });
+        }
+        fecharFolha();
+      };
+      const pedirApagar = () => {
+        $('#cc-escolha', el).innerHTML = `<div class="escolha-inline" role="group" aria-label="Confirmar"><p class="sub">Apagar o cartão “${esc(atual.nome)}”? Ele não tem lançamentos.</p><div class="acoes">`
+          + '<button type="button" class="botao pequeno perigo" data-f="apagar-sim">Apagar</button><button type="button" class="botao pequeno fantasma" data-f="voltar">Voltar</button></div></div>';
+        const b = $('[data-f="voltar"]', el); if (b) b.focus();
+      };
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-f]'); if (!b) return;
+        const f = b.dataset.f;
+        if (f === 'fechar') fecharFolha();
+        else if (f === 'salvar') salvar();
+        else if (f === 'arquivar') { mudarAtivoCartao(atual, false); fecharFolha(); }
+        else if (f === 'apagar') pedirApagar();
+        else if (f === 'voltar') $('#cc-escolha', el).innerHTML = '';
+        else if (f === 'apagar-sim') {
+          const antes = { ...atual };
+          registrar({ t: 'cartao-', id: atual.id });
+          aviso(`Cartão “${atual.nome}” apagado.`, { acao: 'Desfazer', fn: () => registrar({ t: 'cartao', c: antes }) });
+          fecharFolha();
+        }
+      });
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT') { e.preventDefault(); salvar(); }
+      });
+    },
+  });
+}
+/**
+ * Quadro das faturas no Mês: uma linha por cartão ativo ou com compra no mês.
+ * Só agrupa o que já está nos gastos (R-010): nada daqui entra em resumo(), disponível ou médias.
+ */
+function blocoFaturas(ano, mes) {
+  const lista = cartoes().filter((c) => c.ativo || faturaDoCartao(S.dados, c.id, ano, mes).itens.length).sort(porNome);
+  if (!lista.length) return '';
+  const mesNome = MESES[mes - 1];
+  const linhas = lista.map((c) => {
+    const f = faturaDoCartao(S.dados, c.id, ano, mes);
+    const venc = diaDoVencimento(c, ano, mes);
+    const vazio = !f.itens.length;
+    const lim = textoLimite(c);
+    const total = moeda(f.totalCent / 100);
+    const dentro = `<span class="fat-topo"><strong class="fat-nome">${esc(c.nome)}</strong>${vazio ? '' : `<span class="fat-valor">${esc(total)}</span>`}</span>`
+      + `<span class="fat-meta">${vazio ? 'Sem compras nesta fatura' : `Fatura de ${mesNome}`} · vence dia ${venc}${c.ativo ? '' : ' · arquivado'}</span>`
+      + (lim.txt ? `<span class="fat-limite${lim.acima ? ' txt-acima' : ''}">${lim.acima ? ic('alerta', 14) : ''}${esc(lim.txt)}</span>` : '');
+    return `<button type="button" class="linha-fatura" data-acao="fatura-abrir" data-cartao="${esc(c.id)}" data-ano="${ano}" data-mes="${mes}" data-foco="fat-${esc(c.id)}">${dentro}</button>`;
+  }).join('');
+  return '<section class="faturas" aria-labelledby="h-faturas"><h2 class="grupo-titulo" id="h-faturas"><span>Cartões de crédito</span><span></span></h2>'
+    + `<div class="lista">${linhas}</div><p class="sub fat-aviso">A fatura já está contada nos gastos do mês; este quadro só mostra quanto vence.</p></section>`;
+}
+/** Folha de uma fatura: as compras do cartão no mês, o total e o atalho para lançar outra. */
+function abrirFatura(o) {
+  const { cartaoId, ano, mes } = o;
+  if (!cartaoPorId(cartaoId)) return;
+  abrirFolha({
+    tipo: 'fatura',
+    montar(el) {
+      el.innerHTML = topoFolha(`Fatura de ${MESES[mes - 1]} de ${ano}`, (cartaoPorId(cartaoId) || {}).nome || 'Cartão')
+        + '<div class="folha-corpo"><p class="sub" id="ft-meta"></p><div class="lista fc-lista" id="ft-lista"></div>'
+        + `<div class="acoes"><button type="button" class="botao" data-f="lancar">${ic('mais', 18)}Lançar compra neste cartão</button></div></div>`
+        + '<footer class="folha-rodape linha"><span class="rotulo">Total da fatura</span><span class="total-rodape" id="ft-total"></span></footer>';
+      const atualizar = () => {
+        const c = cartaoPorId(cartaoId);
+        if (!c) { fecharFolha(); return; }
+        const f = faturaDoCartao(S.dados, cartaoId, ano, mes);
+        const lim = textoLimite(c);
+        $('#ft-meta', el).textContent = `Vence dia ${diaDoVencimento(c, ano, mes)}${lim.txt ? ' · ' + lim.txt : ''}.`;
+        const mapa = mapaCats();
+        $('#ft-lista', el).innerHTML = f.itens.length ? f.itens.map((l) => linhaLanc(l, ano, mapa, { dia: true, semCartao: true })).join('') : '<p class="sub" style="padding:14px">Sem compras nesta fatura.</p>';
+        $('#ft-total', el).textContent = moeda(f.totalCent / 100);
+      };
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-f]'); if (!b) return;
+        if (b.dataset.f === 'fechar') fecharFolha();
+        else if (b.dataset.f === 'lancar') abrirNovo({ cartaoId });
+      });
+      this.atualizar = atualizar;
+      atualizar();
+    },
+  });
+}
+
+/* ---------- Categoria num mês (o antigo "clicar na célula") ---------- */
+function abrirCategoria(cid, ano, mes) {
+  const c = catPorId(cid);
+  if (!c) return;
+  abrirFolha({
+    tipo: 'categoria',
+    montar(el) {
+      el.innerHTML = topoFolha(c.nome, `${GRUPOS[c.grupo]} · ${Mes(mes)} de ${ano}`)
+        + '<div class="folha-corpo"><div id="fc-resumo"></div><div class="lista fc-lista" id="fc-lista"></div>'
+        + '<div><div class="rotulo" style="margin-bottom:6px">Lançar aqui</div><div class="fc-novo">'
+        + `<label class="sr" for="fc-valor">Valor</label><input class="entrada valor" id="fc-valor" inputmode="decimal" placeholder="Valor" autocomplete="off" data-multi${matchMedia('(pointer: coarse)').matches ? '' : ' data-autofoco'}>`
+        + '<label class="sr" for="fc-desc">Descrição</label><input class="entrada" id="fc-desc" placeholder="Descrição" autocomplete="off" maxlength="300">'
+        + '<label class="sr" for="fc-dia">Dia</label><input class="entrada" id="fc-dia" inputmode="numeric" placeholder="dia" autocomplete="off" maxlength="2">'
+        + `<button type="button" class="botao" data-f="adicionar">${ic('mais', 18)}Adicionar</button></div>`
+        + '<p class="entendi" id="fc-msg" aria-live="polite">Aceita vários valores: “217,93 176,15” ou “36*4”.</p></div>'
+        + `<div class="fc-plano"><label class="campo">Plano de ${MESES[mes - 1]}<input class="entrada valor" id="fc-plano" inputmode="decimal" autocomplete="off"></label>`
+        + `<button type="button" class="botao" data-f="repetir">Repetir até dezembro</button></div><p class="sub" id="fc-plano-dica"></p><div class="fc-rec" id="fc-rec"></div></div>`
+        + '<footer class="folha-rodape linha"><span class="rotulo">Total do mês</span><span class="total-rodape" id="fc-total"></span></footer>';
+      const atualizar = () => {
+        if (!catPorId(cid)) { fecharFolha(); return; }
+        const v = celula(cid, ano, mes);
+        const est = estadoCategoria(c, v, resumo(ano, mes).ritmo);
+        const pct = v.plano > 0 ? (v.real / v.plano) * 100 : v.real > 0 ? 100 : 0;
+        const falta = v.qtd ? v.falta : v.plano;
+        const podeConfirmar = v.fase !== 'futuro' && v.plano > 0 && falta > 0 && !v.encerrada && (v.tipo === 'previsto' || c.grupo !== 'variavel');
+        const rotEncerrar = c.grupo === 'renda' ? `Não vem mais (tira ${moeda(v.falta)})`
+          : `Liberar ${moeda(v.falta)}`;
+        const podeEncerrar = v.fase !== 'futuro' && v.plano > 0 && !ehGuardar(c) && (v.encerrada || (v.falta > 0 && (c.grupo !== 'fixo' || v.real > 0)));
+        const botoes = (podeConfirmar ? `<button type="button" class="botao" data-f="confirmar">${ic('check', 18)}Confirmar ${moeda(falta)} como lançado</button>` : '')
+          + (podeEncerrar ? `<button type="button" class="botao fantasma" data-f="${v.encerrada ? 'reabrir' : 'encerrar'}">${v.encerrada ? (c.grupo === 'renda' ? 'Reabrir no mês' : 'Voltar a reservar') : rotEncerrar}</button>` : '');
+        const conf = botoes ? `<div class="acoes">${botoes}</div>` + (podeEncerrar && !v.encerrada && c.grupo !== 'renda' ? `<p class="sub" style="margin-top:6px">O plano fecha no que você gastou: ${moeda(v.real)}.</p>` : '') : '';
+        $('#fc-resumo', el).innerHTML = `<div class="legenda-barra" style="margin-top:0"><span><strong style="font-size:16px;color:var(--tinta)">${moeda(v.real)}</strong> lançados</span><span>${v.plano ? 'plano ' + moeda(v.plano) + (v.recorrente ? ' (todo mês)' : '') : 'sem plano'}</span></div>`
+          + barra({ pct, ritmo: v.fase === 'atual' && c.grupo === 'variavel' && v.plano ? resumo(ano, mes).ritmo : null, estado: est === 'acima' ? 'acima' : est === 'atencao' ? 'atencao' : 'ok', alta: true })
+          + `<p class="lc-nota ${est === 'acima' ? 'txt-acima' : ''}" style="margin-top:6px">${esc(notaCategoria(c, v, est, ano, mes))}</p>${conf}`;
+        const itens = celReal(cid, ano, mes).itens.slice().sort((a, b) => (a.dia ?? 99) - (b.dia ?? 99));
+        const mapa = mapaCats();
+        $('#fc-lista', el).innerHTML = itens.length ? itens.map((l) => linhaLanc(l, ano, mapa)).join('') : '<p class="sub" style="padding:14px">Nada lançado ainda.</p>';
+        $('#fc-total', el).textContent = moeda(v.real);
+        const inp = $('#fc-plano', el);
+        const grav = planoGravado(cid, ano, mes);
+        if (document.activeElement !== inp) inp.value = grav ? num(grav) : '';
+        const med = media3(cid, ano, mes);
+        inp.placeholder = v.recorrente ? num(v.plano) : '0,00';
+        $('#fc-rec', el).innerHTML = htmlRecorrencias(c, ano, mes);
+        $('#fc-plano-dica', el).innerHTML = (med ? `Sugestão: a média dos 3 meses anteriores é ${moeda(med)}. <button type="button" class="link" data-f="sugestao">Usar sugestão</button> ` : '') + 'Campo vazio significa sem valor previsto nas contas. A sugestão não entra nas contas até você usá-la.'
+          + (grav > 0 ? ' <button type="button" class="link" data-f="apagar-plano">Apagar plano</button>' : '');
+      };
+      let confirmadoAlto = null;
+      let confirmaRepetir = null;
+      const estadoFechado = { fechado: null };
+      const adicionar = () => {
+        const msg = $('#fc-msg', el);
+        const txtValor = $('#fc-valor', el).value;
+        const vs = paraNumeros(txtValor);
+        if (!vs || !vs.length) {
+          msg.textContent = pareceVezes(txtValor) ? 'Para repetir um valor, use *, por exemplo 36*4.' : 'Digite um valor válido, como 32,90 ou 1.500.';
+          msg.className = 'entendi erro'; $('#fc-valor', el).focus(); return;
+        }
+        const soma = vs.reduce((a, b) => a + b, 0);
+        if (foraDoNormal(cid, soma) && confirmadoAlto !== soma) {
+          confirmadoAlto = soma;
+          msg.textContent = `${moeda(soma)} é bem mais do que o habitual em ${c.nome}. Confira e toque em Adicionar de novo para lançar.`;
+          msg.className = 'entendi erro'; return;
+        }
+        const paraFechado = pedirConfirmacaoFechado([{ ano, mes }], estadoFechado);
+        if (paraFechado) { msg.textContent = paraFechado; msg.className = 'entendi erro'; return; }
+        confirmadoAlto = null;
+        const diaTxt = $('#fc-dia', el).value.trim();
+        const dia = diaTxt ? Number(diaTxt) : (fase(ano, mes) === 'atual' ? hoje().dia : null);
+        if (diaTxt && (!Number.isInteger(dia) || dia < 1 || dia > diasNoMes(ano, mes))) { msg.textContent = 'Dia inválido para este mês.'; msg.className = 'entendi erro'; return; }
+        const desc = $('#fc-desc', el).value.trim();
+        const ids = vs.map((v) => { const id = novoId(); registrar({ t: 'lanc', l: { id, ano, mes, dia, categoriaId: cid, descricao: desc, valor: v } }); return id; });
+        estadoFechado.fechado = null;
+        atualizarFechamento(ano, mes);
+        $('#fc-valor', el).value = ''; $('#fc-desc', el).value = '';
+        msg.textContent = `${ids.length > 1 ? ids.length + ' lançamentos adicionados' : 'Adicionado'}: ${moeda(vs.reduce((a, b) => a + b, 0))}.`; msg.className = 'entendi';
+        aviso(`Lançado em ${c.nome}: ${moeda(vs.reduce((a, b) => a + b, 0))}`, { acao: 'Desfazer', fn: () => { ids.forEach((id) => registrar({ t: 'lanc-', id })); atualizarFechamento(ano, mes); } });
+        $('#fc-valor', el).focus();
+      };
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-f]');
+        if (!b) return;
+        const f = b.dataset.f;
+        if (f === 'fechar') fecharFolha();
+        else if (f === 'adicionar') adicionar();
+        else if (f === 'confirmar') confirmarPrevisto(cid, ano, mes);
+        else if (f === 'rec-nova') abrirRecorrencia({ cid, ano, mes });
+        else if (f.startsWith('rec-') && b.dataset.rid) {
+          const r = recsDaCategoria(cid).find((x) => x.id === b.dataset.rid);
+          if (!r) return;
+          if (f === 'rec-editar') abrirRecorrencia({ cid, ano, mes, rec: r });
+          else if (f === 'rec-pular') pularRec(r, ano, mes, true);
+          else if (f === 'rec-voltar') pularRec(r, ano, mes, false);
+          else if (f === 'rec-encerrar') encerrarRec(r, ano, mes);
+          atualizar();
+        }
+        else if (f === 'encerrar' || f === 'reabrir') { encerrarCategoria(cid, ano, mes, f === 'encerrar'); atualizar(); }
+        else if (f === 'sugestao') {
+          const med = media3(cid, ano, mes);
+          if (!med) return;
+          const antes = planoGravado(cid, ano, mes);
+          registrar({ t: 'orc', ano, categoriaId: cid, mes, valor: med });
+          aviso(`Plano de ${c.nome}: ${moeda(med)}.`, { acao: 'Desfazer', fn: () => registrar({ t: 'orc', ano, categoriaId: cid, mes, valor: antes || null }) });
+          atualizar();
+        }
+        else if (f === 'apagar-plano') {
+          const antes = planoGravado(cid, ano, mes);
+          if (!antes) return;
+          registrar({ t: 'orc', ano, categoriaId: cid, mes, valor: null });
+          aviso(planoExp(cid, ano, mes) > 0 ? `Voltou ao valor que se repete todo mês: ${moeda(planoExp(cid, ano, mes))}.` : 'Plano removido. Isso não cancela a despesa; ela só deixa de ser reservada no disponível.', { acao: 'Desfazer', fn: () => registrar({ t: 'orc', ano, categoriaId: cid, mes, valor: antes }) });
+          atualizar();
+        }
+        else if (f === 'repetir') {
+          const v = paraNumero($('#fc-plano', el).value);
+          if (!v || v < 0) { aviso('Digite o valor do plano antes de repetir.'); return; }
+          const antes = [];
+          for (let m = mes; m <= 12; m++) antes.push({ m, v: planoGravado(cid, ano, m), e: planoExp(cid, ano, m) });
+          const trocados = antes.filter((x) => x.v && Math.abs(x.v - v) > 0.004);
+          const daRec = antes.filter((x) => !x.v && x.e > 0 && Math.abs(x.e - v) > 0.004);
+          if (daRec.length && !trocados.length && confirmaRepetir !== v) {
+            confirmaRepetir = v;
+            b.textContent = 'Usar o valor mesmo assim? Toque de novo';
+            $('#fc-plano-dica', el).textContent = `Em ${daRec.map((x) => MESES_C[x.m - 1]).join(', ')}, o valor que se repete todo mês dá lugar ao valor copiado nestes meses. Toque de novo para aplicar.`;
+            return;
+          }
+          if (trocados.length && confirmaRepetir !== v) {
+            confirmaRepetir = v;
+            b.textContent = `Substituir ${trocados.length} plano${trocados.length > 1 ? 's' : ''}? Toque de novo`;
+            $('#fc-plano-dica', el).textContent = `Já há plano diferente em ${trocados.map((x) => MESES_C[x.m - 1]).join(', ')}. Toque de novo para substituir.`;
+            return;
+          }
+          confirmaRepetir = null; b.textContent = 'Repetir até dezembro';
+          antes.forEach((x) => registrar({ t: 'orc', ano, categoriaId: cid, mes: x.m, valor: v }));
+          aviso(`Plano de ${moeda(v)} aplicado de ${MESES[mes - 1]} a dezembro${trocados.length ? ` (${trocados.length} substituído${trocados.length > 1 ? 's' : ''})` : ''}.`, {
+            acao: 'Desfazer', fn: () => antes.forEach((x) => registrar({ t: 'orc', ano, categoriaId: cid, mes: x.m, valor: x.v || null })),
+          });
+        }
+      });
+      $('#fc-plano', el).addEventListener('change', (e) => {
+        const txt = e.target.value.trim();
+        const v = txt ? paraNumero(txt) : null;
+        if (txt && (v === null || v < 0)) { aviso('Valor de plano inválido.', { tipo: 'erro' }); return; }
+        const antes = planoGravado(cid, ano, mes);
+        registrar({ t: 'orc', ano, categoriaId: cid, mes, valor: v || null });
+        if (!v && antes > 0) {
+          aviso(planoExp(cid, ano, mes) > 0 ? `Voltou ao valor que se repete todo mês: ${moeda(planoExp(cid, ano, mes))}.` : 'Plano removido. Isso não cancela a despesa; ela só deixa de ser reservada no disponível.', {
+            acao: 'Desfazer',
+            fn: () => registrar({ t: 'orc', ano, categoriaId: cid, mes, valor: antes }),
+          });
+        }
+      });
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.isComposing && ['fc-valor', 'fc-desc', 'fc-dia'].includes(e.target.id)) { e.preventDefault(); adicionar(); }
+      });
+      this.atualizar = atualizar;
+      atualizar();
+    },
+  });
+}
+/** Primeira conta em aberto da categoria no mês (recorrências por ordem de dia), ou null. */
+function primeiraAberta(cid, ano, mes) {
+  for (const x of situacaoRecs(cid, ano, mes).values()) if (!x.s.pago) return x;
+  return null;
+}
+/** Todas as contas em aberto da categoria são de débito automático (e vêm só das recorrências)? */
+function soAutomaticas(cid, ano, mes) {
+  if (temGravado(cid, ano, mes)) return false;
+  const abertas = [...situacaoRecs(cid, ano, mes).values()].filter((x) => !x.s.pago);
+  return abertas.length > 0 && abertas.every((x) => x.s.r.automatico);
+}
+/**
+ * Lança o que falta do plano da categoria no mês. Plano das recorrências: um lançamento por conta em
+ * aberto, no dia dela. Plano gravado: um só, com o que falta. Devolve { ids, total } ou null.
+ */
+function lancarPrevisto(cid, ano, mes) {
+  const c = catPorId(cid);
+  if (!c) return null;
+  const v = celula(cid, ano, mes);
+  if (!v.plano) return null;
+  const diaHoje = fase(ano, mes) === 'atual' ? hoje().dia : null;
+  const lancs = [];
+  if (!temGravado(cid, ano, mes) && recorrentesDoMes(ano, mes).get(cid)) {
+    for (const x of situacaoRecs(cid, ano, mes).values()) {
+      if (!x.s.pago) lancs.push({ dia: ausente(x.s.dia) ? diaHoje : x.s.dia, descricao: x.s.r.descricao || '', valor: x.s.restante / 100 });
+    }
+  } else {
+    const valor = v.qtd ? v.falta : v.plano;
+    const x = primeiraAberta(cid, ano, mes);
+    if (valor > 0) lancs.push({ dia: x && !ausente(x.s.dia) ? x.s.dia : diaHoje, descricao: '', valor });
+  }
+  if (!lancs.length) return null;
+  const ids = lancs.map((l) => { const id = novoId(); registrar({ t: 'lanc', l: { id, ano, mes, dia: l.dia, categoriaId: cid, descricao: l.descricao, valor: l.valor } }); return id; });
+  return { ids, total: lancs.reduce((a, l) => a + centavos(l.valor), 0) / 100 };
+}
+function confirmarPrevisto(cid, ano, mes) {
+  const c = catPorId(cid);
+  const r = c ? lancarPrevisto(cid, ano, mes) : null;
+  if (!r) return;
+  const qtd = r.ids.length > 1 ? ` (${r.ids.length} contas)` : '';
+  aviso(ehGuardar(c) ? `${moeda(r.total)} guardado.` : `${c.nome}: ${moeda(r.total)} lançado${qtd}.`, { acao: 'Desfazer', fn: () => r.ids.forEach((id) => registrar({ t: 'lanc-', id })) });
+}
+/** Id fixo do lançamento que leva a sobra de um mês para o seguinte: "s", o ano e o mês de origem. */
+
+/* Ações de categoria, ordenação, grupo, arraste e exclusão. */
+async function moverCategoria(cid, dir) {
+  const c = catPorId(cid); if (!c) return;
+  const lista = catsDoGrupo(c.grupo);
+  const i = lista.findIndex((x) => x.id === cid); const j = i + dir;
+  if (j < 0 || j >= lista.length) return;
+  const a = lista[i]; const b = lista[j];
+  registrar({ t: 'cat', c: { ...a, ordem: b.ordem } });
+  registrar({ t: 'cat', c: { ...b, ordem: a.ordem } });
+}
+/** Troca o grupo da categoria; recusa (com aviso) o que quebraria uma regra e devolve se a troca valeu. */
+function trocarGrupoCategoria(cid, novo) {
+  const c = catPorId(cid);
+  if (!c || novo === c.grupo) return false;
+  const antigo = c.grupo;
+  const cruzaRenda = (novo === 'renda') !== (antigo === 'renda');
+  const n = contagemPorCategoria()[c.id] || 0;
+  if (ehSobra(c) && novo !== 'renda') { aviso(`“${c.nome}” leva a sobra de um mês para o outro e precisa continuar sendo renda.`, { tipo: 'erro' }); return false; }
+  if (ehGuardar(c) && novo === 'renda') { aviso(`“${c.nome}” é a categoria de economia e não pode virar renda.`, { tipo: 'erro' }); return false; }
+  if (cruzaRenda && n) {
+    aviso(`“${c.nome}” tem ${n} lançamento${n > 1 ? 's' : ''}: mudar entre renda e gasto inverteria o sinal do histórico. Crie outra categoria.`, { tipo: 'erro' });
+    return false;
+  }
+  registrar({ t: 'cat', c: { ...c, grupo: novo } });
+  aviso(`“${c.nome}” agora está em ${GRUPOS[novo]}.${cruzaRenda ? '' : ' O que já foi lançado não muda.'}`, { acao: 'Desfazer', fn: () => registrar({ t: 'cat', c: { ...c, grupo: antigo } }) });
+  return true;
+}
+function apagarCategoria(cid) {
+  const c = catPorId(cid); if (!c) return;
+  const planos = [];
+  for (const [ano, b] of Object.entries(S.dados.anos)) for (const [m, v] of Object.entries(b.orcamento[c.id] || {})) planos.push({ ano: Number(ano), mes: Number(m), valor: v });
+  const recs = recsDaCategoria(c.id).map((r) => ({ ...r }));
+  const marcas = Object.keys(S.dados.marcas || {}).filter((k) => k.startsWith('pular:') && recs.some((r) => k.endsWith(':' + r.id)));
+  const apagar = () => {
+    registrar({ t: 'cat-', id: c.id });
+    aviso(`Categoria “${c.nome}” apagada${recs.length ? ` (e ${recs.length} recorrência${recs.length > 1 ? 's' : ''})` : ''}.`, { acao: 'Desfazer', fn: () => {
+      registrar({ t: 'cat', c });
+      planos.forEach((p) => registrar({ t: 'orc', ano: p.ano, categoriaId: c.id, mes: p.mes, valor: p.valor }));
+      recs.forEach((r) => registrar({ t: 'rec', r }));
+      marcas.forEach((k) => registrar({ t: 'cfg', k, v: '1' }));
+    } });
+  };
+  if (recs.length) { aviso(`“${c.nome}” tem ${recs.length} recorrência${recs.length > 1 ? 's' : ''} (o que se repete todo mês), que ${recs.length > 1 ? 'vão' : 'vai'} junto.`, { acao: 'Apagar mesmo', fn: apagar, tempo: 12000 }); return; }
+  apagar();
+}
+/** Folha de categoria: com `id` edita (nome, grupo, apagar); com `grupo` cria uma nova nesse grupo. */
+function abrirFolhaCategoria(o = {}) {
+  const atual = o.id ? catPorId(o.id) : null;
+  if (o.id && !atual) return;
+  const st = { grupo: atual ? atual.grupo : (o.grupo || 'variavel') };
+  abrirFolha({
+    tipo: 'categoria', classe: 'folha-cat',
+    montar(el) {
+      const seg = ORDEM_GRUPOS.map((g) => `<button type="button" data-f="grupo" data-v="${g}" aria-pressed="${g === st.grupo}">${GRUPOS[g]}</button>`).join('');
+      el.innerHTML = topoFolha(atual ? atual.nome : 'Nova categoria', atual ? 'Categoria' : '')
+        + '<div class="folha-corpo">'
+        + (atual ? '<p class="sub" id="fc-resumo"></p>' : '')
+        + '<div class="campo"><label for="fc-nome">Nome</label>'
+        + `<input class="entrada" id="fc-nome" maxlength="60" autocomplete="off"${atual ? ` data-mudar="cat-nome" data-cat="${esc(atual.id)}" value="${esc(atual.nome)}"` : ' placeholder="Ex.: Academia" data-autofoco'}></div>`
+        + `<div class="campo"><span class="rotulo" id="fc-grupo-rot">Grupo</span><div class="segmentado" role="group" aria-labelledby="fc-grupo-rot">${seg}</div></div>`
+        + (atual ? '<div class="fc-apagar"><button type="button" class="botao perigo" data-f="apagar" id="fc-apagar" aria-describedby="fc-motivo">' + ic('lixeira', 18) + 'Apagar categoria</button><p class="sub" id="fc-motivo"></p></div>' : '')
+        + '</div>'
+        + (atual ? '' : `<footer class="folha-rodape"><button type="button" class="botao primario grande" data-f="criar">${ic('mais', 18)}Adicionar</button></footer>`);
+      const pintar = () => {
+        const c = atual && catPorId(atual.id);
+        if (atual && !c) { fecharFolha(); return; }
+        if (c) st.grupo = c.grupo;
+        el.querySelectorAll('[data-f="grupo"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === st.grupo)));
+        if (!c) return;
+        const n = contagemPorCategoria()[c.id] || 0; const motivo = motivoNaoApagar(c, n);
+        el.querySelector('h2').textContent = c.nome;
+        el.querySelector('#fc-resumo').textContent = `${GRUPOS[c.grupo]} · ${n} lançamento${n === 1 ? '' : 's'}`;
+        el.querySelector('#fc-apagar').disabled = Boolean(motivo);
+        el.querySelector('#fc-motivo').textContent = motivo;
+      };
+      pintar();
+      this.atualizar = pintar;
+      const criar = () => {
+        const campo = el.querySelector('#fc-nome'); const nome = campo.value.trim();
+        if (!nome) { campo.focus(); return; }
+        const ordem = Math.max(0, ...S.dados.categorias.map((c) => c.ordem)) + 1;
+        registrar({ t: 'cat', c: { id: idUnico(nome), nome, grupo: st.grupo, ordem } });
+        fecharFolha();
+        aviso(`Categoria “${nome}” criada em ${GRUPOS[st.grupo]}.`);
+      };
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-f]');
+        if (!b) return;
+        const f = b.dataset.f;
+        if (f === 'fechar') fecharFolha();
+        else if (f === 'grupo') { if (atual) { if (trocarGrupoCategoria(atual.id, b.dataset.v)) pintar(); } else { st.grupo = b.dataset.v; pintar(); } }
+        else if (f === 'apagar') { apagarCategoria(atual.id); fecharFolha(); }
+        else if (f === 'criar') criar();
+      });
+      el.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || e.target.id !== 'fc-nome') return;
+        e.preventDefault();
+        if (atual) e.target.blur(); else criar();
+      });
+    },
+  });
+}
+/** Arraste da alça (Pointer Events) no modo Ordenar: as outras linhas deslizam por transform e o DOM só muda quando a ordem é gravada. */
+let arraste = null;
+function limparArraste() {
+  if (!arraste) return;
+  for (const li of arraste.ul.children) { li.style.transform = ''; li.classList.remove('arrastando', 'desliza'); }
+  document.removeEventListener('keydown', teclaArraste, true);
+  arraste = null;
+}
+function teclaArraste(e) {
+  if (e.key !== 'Escape') return;
+  e.preventDefault(); e.stopPropagation();
+  limparArraste();
+}
+function moverArraste(y) {
+  const a = arraste;
+  if (!a.li.isConnected) { limparArraste(); return; }
+  const min = a.tops[0] - a.tops[a.i]; const max = a.tops[a.tops.length - 1] - a.tops[a.i];
+  const dy = Math.min(max, Math.max(min, y + window.scrollY - a.inicioY));
+  const centro = a.tops[a.i] + dy + a.alturas[a.i] / 2;
+  let novo = 0;
+  a.tops.forEach((t, j) => { if (j !== a.i && t + a.alturas[j] / 2 <= centro) novo++; });
+  if (dy >= max) novo = a.tops.length - 1; else if (dy <= min) novo = 0;
+  a.novo = novo;
+  [...a.ul.children].forEach((li, j) => {
+    if (j === a.i) { li.style.transform = `translateY(${dy}px)`; return; }
+    const desloca = j > a.i && j <= novo ? -a.passo : j < a.i && j >= novo ? a.passo : 0;
+    li.style.transform = desloca ? `translateY(${desloca}px)` : '';
+  });
+}
+function soltarArraste() {
+  const a = arraste; if (!a) return;
+  const { ul, i, novo } = a; const ids = a.ids.slice();
+  limparArraste();
+  if (novo === i) return;
+  ids.splice(novo, 0, ids.splice(i, 1)[0]);
+  const ords = catsDoGrupo(ul.dataset.grupo).map((c) => c.ordem);
+  if (ords.length !== ids.length) return;
+  ids.forEach((id, k) => { const c = catPorId(id); if (c && c.ordem !== ords[k]) registrar({ t: 'cat', c: { ...c, ordem: ords[k] } }); });
+  render();
+}
+document.addEventListener('pointerdown', (e) => {
+  const alca = e.target.closest && e.target.closest('.alca');
+  if (!alca || arraste || e.button > 0) return;
+  const li = alca.closest('li[data-cat]'); const ul = li && li.parentElement;
+  if (!ul) return;
+  e.preventDefault();
+  const itens = [...ul.children]; const rs = itens.map((x) => x.getBoundingClientRect());
+  arraste = {
+    ul, li, pid: e.pointerId, i: itens.indexOf(li), novo: itens.indexOf(li), ids: itens.map((x) => x.dataset.cat),
+    tops: rs.map((r) => r.top + window.scrollY), alturas: rs.map((r) => r.height), passo: rs.length > 1 ? rs[1].top - rs[0].top : rs[0].height, inicioY: e.clientY + window.scrollY,
+  };
+  itens.forEach((x) => x.classList.add('desliza')); li.classList.remove('desliza'); li.classList.add('arrastando');
+  try { alca.setPointerCapture(e.pointerId); } catch (erro) { /* sem captura: os eventos seguem no documento */ }
+  document.addEventListener('keydown', teclaArraste, true);
+});
+document.addEventListener('pointermove', (e) => { if (arraste && e.pointerId === arraste.pid) moverArraste(e.clientY); });
+document.addEventListener('pointerup', (e) => { if (arraste && e.pointerId === arraste.pid) soltarArraste(); });
+document.addEventListener('pointercancel', (e) => { if (arraste && e.pointerId === arraste.pid) limparArraste(); });
+</script>

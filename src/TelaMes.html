@@ -187,4 +187,44 @@ function telaPlanejar() {
     + `<button type="button" class="botao" data-acao="plano-media" data-foco="plano-media">${rotMedia}</button>`
     + `<button type="button" class="botao fantasma" data-acao="plano-limpar" data-foco="plano-limpar">${rotLimpar}</button></div>` + escolha + (notaRec ? `<p class="nota" role="status">${esc(notaRec.trim())}</p>` : '') + blocos;
 }
+
+/* Ações de planejamento e guardar. */
+function definirGuardar(valor) {
+  const ano = S.ano; const mes = S.mes;
+  const existente = catGuardar();
+  const antes = existente ? planoGravado(existente.id, ano, mes) : 0;
+  const gid = existente ? existente.id : (catPorId('guardar') ? idUnico('Guardar') : 'guardar');
+  const criada = !existente;
+  if (criada) {
+    const fixos = catsDoGrupo('fixo');
+    const ordem = (fixos.length ? Math.min(...fixos.map((c) => c.ordem)) : Math.min(...cats().map((c) => c.ordem), 1)) - 1;
+    registrar({ t: 'cat', c: { id: gid, nome: 'Guardar', grupo: 'fixo', ordem } });
+  }
+  if (valor > 0) registrar({ t: 'orc', ano, categoriaId: gid, mes, valor });
+  const desfazer = () => {
+    if (criada) registrar({ t: 'cat-', id: gid });
+    else registrar({ t: 'orc', ano, categoriaId: gid, mes, valor: antes || null });
+  };
+  if (criada) aviso(`Categoria “Guardar” criada${valor > 0 ? ` com meta de ${moeda(valor)}` : ''}.`, { acao: 'Desfazer', fn: desfazer });
+  else if (valor > 0) aviso(`Meta de economia: ${moeda(valor)}.`, { acao: 'Desfazer', fn: desfazer });
+}
+function planejarSemPlano() {
+  const ano = S.ano; const mes = S.mes; const gid = (catGuardar() || {}).id || null;
+  const criados = []; let total = 0;
+  for (const c of cats()) {
+    if (c.grupo === 'renda' || c.id === gid) continue;
+    if (planoExp(c.id, ano, mes) !== 0) continue;
+    const real = celReal(c.id, ano, mes).soma;
+    if (!(real > 0)) continue;
+    const med = media3(c.id, ano, mes);
+    const valor = med > 0 ? med : real;
+    registrar({ t: 'orc', ano, categoriaId: c.id, mes, valor });
+    criados.push(c.id); total += valor;
+  }
+  if (!criados.length) { aviso('Nenhuma categoria de consumo sem plano para planejar.'); return; }
+  aviso(`Plano criado para ${criados.length} categoria${criados.length > 1 ? 's' : ''}: ${moeda(total)}. O que faltar desses planos fica reservado no disponível.`, {
+    acao: 'Desfazer',
+    fn: () => criados.forEach((id) => registrar({ t: 'orc', ano, categoriaId: id, mes, valor: null })),
+  });
+}
 </script>

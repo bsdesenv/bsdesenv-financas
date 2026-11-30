@@ -470,3 +470,15 @@ introduzido contrato novo. As fases 6 e 7 são independentes e podem ser reverti
 - **Release 3.7.7 preparado.** `CHANGELOG.md`, `package.json`, `Codigo.gs`, `versao.json`,
   `docs/ARQUITETURA.md`, `INSTALAR.md`, `ATUALIZAR.md` e a feature atualizados. Ainda sem commit,
   tag ou push.
+- **Fase 5 executada.** Nasceram `Folhas.html` (65 linhas), `FolhaLancamento.html` (508),
+  `FolhaCategoria.html` (752), `FolhaMes.html` (245) e `FolhaDados.html` (401). `TelaMes` (230) e
+  `TelaPlanilhaAjustes` (612) receberam as ações de planejamento e de atualização; `App.html`
+  ficou com 580 linhas. `versao.json` lista os 20 arquivos do editor.
+- **Metas da fase 5.** `App.html` abaixo de 800, `Codigo.gs` com 127 linhas e nenhum módulo acima
+  de 900. A conferência de símbolos antes/depois manteve os 361 nomes.
+- **Prova da fase 5.** `npm test` 205/205, `npm run test:e2e` 130/130 e portão verdes.
+- **Release 3.7.8 preparado.** `CHANGELOG.md`, `package.json`, `Codigo.gs`, `versao.json`,
+  `docs/ARQUITETURA.md`, `INSTALAR.md`, `ATUALIZAR.md` e a feature atualizados. Ainda sem commit,
+  tag ou push.
+- **Pendente.** Decidir as fases 6 (clean code interno) e 7 (índice do CSS), opcionais, depois da
+  fase 5 verde.

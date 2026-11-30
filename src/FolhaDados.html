@@ -1,0 +1,401 @@
+<script>
+'use strict';
+/* =====================================================================
+   FolhaDados: importar e exportar
+   ===================================================================== */
+/* ---------- Importar backup ---------- */
+/** O que a importação vai aceitar e ignorar, pelas mesmas regras do servidor, para mostrar antes de importar. */
+function previaImportacao(d, modo) {
+  const RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,59}$/;
+  const motivos = [];
+  const anotar = (t) => { if (motivos.length < 5) motivos.push(t); };
+  const ids = new Set(modo === 'mesclar' && S.dados ? S.dados.categorias.map((c) => c.id) : []);
+  let catOk = 0; let catNao = 0;
+  for (const c of d.categorias) {
+    const nome = String((c && c.nome) ?? '').trim();
+    if (c && RE.test(String(c.id)) && nome && ORDEM_GRUPOS.includes(String(c.grupo))) { catOk++; ids.add(String(c.id)); }
+    else { catNao++; anotar(`categoria ${String((c && (c.nome || c.id)) ?? '?')}: sem nome, identificador ou grupo válido`); }
+  }
+  let lOk = 0; let lNao = 0;
+  for (const [a, b] of Object.entries(d.anos || {})) {
+    for (const l of (b && b.lancamentos) || []) {
+      const ano = Number(a); const mes = Number(l && l.mes);
+      const dia = !l || l.dia === null || l.dia === undefined || l.dia === '' ? null : Number(l.dia);
+      const v = Number(l && l.valor);
+      const motivo = !(Number.isInteger(ano) && ano >= 1900 && ano <= 2200) ? 'ano inválido'
+        : !(Number.isInteger(mes) && mes >= 1 && mes <= 12) ? 'mês inválido'
+          : dia !== null && !(Number.isInteger(dia) && dia >= 1 && dia <= diasNoMes(ano, mes)) ? `dia inválido para o mês: ${dia}`
+            : !ids.has(String(l && l.categoriaId)) ? `categoria inexistente: ${l && l.categoriaId}`
+              : !Number.isFinite(v) || v === 0 || Math.abs(v) >= 1e9 ? 'valor inválido' : '';
+      if (motivo) { lNao++; anotar(`lançamento ${(l && l.id) || ''} (${a}): ${motivo}`); } else lOk++;
+    }
+  }
+  const aaaamm = (x) => Number.isInteger(x) && x >= 190001 && x <= 220012 && x % 100 >= 1 && x % 100 <= 12;
+  let rOk = 0; let rNao = 0;
+  for (const r of Array.isArray(d.recorrencias) ? d.recorrencias : []) {
+    const v = Number(r && r.valor); const ini = Number(r && r.inicio);
+    const fim = !r || r.fim === null || r.fim === undefined || r.fim === '' ? null : Number(r.fim);
+    const dia = !r || r.dia === null || r.dia === undefined || r.dia === '' ? null : Number(r.dia);
+    const motivo = !r || !RE.test(String(r.id)) ? 'identificador inválido'
+      : !ids.has(String(r.categoriaId)) ? `categoria inexistente: ${r.categoriaId}`
+        : !Number.isFinite(v) || v <= 0 || v >= 1e9 ? 'valor inválido'
+          : !aaaamm(ini) || (fim !== null && (!aaaamm(fim) || fim < ini)) ? 'período inválido'
+            : dia !== null && !(Number.isInteger(dia) && dia >= 1 && dia <= 31) ? 'dia inválido' : '';
+    if (motivo) { rNao++; anotar(`recorrência ${(r && r.id) || ''}: ${motivo}`); } else rOk++;
+  }
+  let cOk = 0; let cNao = 0;
+  for (const c of Array.isArray(d.cartoes) ? d.cartoes : []) {
+    const f = Number(c && c.fechamento); const v = Number(c && c.vencimento);
+    const lim = !c || c.limite === null || c.limite === undefined || c.limite === '' ? null : Number(c.limite);
+    const motivo = !c || !/^k[a-z0-9]{10}$/.test(String(c.id)) ? 'identificador inválido'
+      : !String(c.nome ?? '').trim() ? 'sem nome'
+        : !(Number.isInteger(f) && f >= 1 && f <= 31) || !(Number.isInteger(v) && v >= 1 && v <= 31) ? 'dia de fechamento ou de vencimento inválido'
+          : lim !== null && !(Number.isFinite(lim) && lim > 0 && lim < 1e10) ? 'limite inválido' : '';
+    if (motivo) { cNao++; anotar(`cartão ${(c && (c.nome || c.id)) || ''}: ${motivo}`); } else cOk++;
+  }
+  return { catOk, catNao, lOk, lNao, rOk, rNao, cOk, cNao, motivos };
+}
+function abrirImportar() {
+  abrirFolha({
+    tipo: 'importar',
+    montar(el) {
+      el.innerHTML = topoFolha('Importar backup')
+        + '<div class="folha-corpo"><p class="sub">Arquivo JSON baixado em Ajustes › Baixar backup (formatos 1, 2 e 3).</p>'
+        + '<label class="campo">Arquivo<input type="file" id="im-arquivo" accept=".json,application/json" data-autofoco></label><div id="im-previa"></div></div>'
+        + '<footer class="folha-rodape"><button type="button" class="botao primario grande" data-f="importar" id="im-botao" disabled>Importar</button></footer>';
+      let dados = null;
+      const modo = () => ($('input[name="im-modo"]:checked', el) || {}).value || 'mesclar';
+      // Mostra o que entra e o que fica de fora; "Substituir" só libera depois de digitar a palavra.
+      const atualizarPrevia = () => {
+        if (!dados) return;
+        const pv = previaImportacao(dados, modo());
+        const ignorados = pv.catNao + pv.lNao + pv.rNao + pv.cNao;
+        const subst = modo() === 'substituir';
+        const partes = [`${pv.lOk} lançamento${pv.lOk === 1 ? '' : 's'}`];
+        if (Array.isArray(dados.recorrencias)) partes.push(`${pv.rOk} recorrência${pv.rOk === 1 ? '' : 's'}`);
+        if (Array.isArray(dados.cartoes)) partes.push(`${pv.cOk} cartão${pv.cOk === 1 ? '' : 'es'}`);
+        $('#im-aceitos', el).innerHTML = `Vão entrar ${pv.catOk} categoria${pv.catOk === 1 ? '' : 's'}${partes.length > 1 ? ',' : ' e'} ${partes.slice(0, -1).join(', ')}${partes.length > 1 ? ' e ' : ''}${partes[partes.length - 1]}.`
+          + (ignorados ? ` <strong>${ignorados} ite${ignorados === 1 ? 'm fica' : 'ns ficam'} de fora:</strong> ${esc(pv.motivos.join('; '))}${ignorados > pv.motivos.length ? '…' : ''}` : '')
+          + (subst ? ' <strong>Substituir:</strong> as recorrências, as marcas "Não vem em" e os cartões de crédito atuais são trocados pelos do arquivo.' : '');
+        $('#im-substituir', el).hidden = !subst;
+        const ok = !subst || normal($('#im-confirma', el).value).trim() === 'substituir';
+        $('#im-botao', el).disabled = !ok || !(pv.catOk > 0);
+        $('#im-botao', el).textContent = subst ? 'Substituir tudo' : 'Importar';
+      };
+      $('#im-arquivo', el).addEventListener('change', async (e) => {
+        const arq = e.target.files[0];
+        const prev = $('#im-previa', el);
+        dados = null; $('#im-botao', el).disabled = true;
+        if (!arq) { prev.innerHTML = ''; return; }
+        try {
+          const d = JSON.parse(await arq.text());
+          if (!d || !Array.isArray(d.categorias) || !d.anos) throw new Error('não parece um backup deste app');
+          let n = 0; for (const b of Object.values(d.anos)) n += (b.lancamentos || []).length;
+          dados = d;
+          prev.innerHTML = `<div class="previa"><div><span class="sub">Categorias</span><strong>${d.categorias.length}</strong></div><div><span class="sub">Lançamentos</span><strong>${n}</strong></div>${Array.isArray(d.recorrencias) ? `<div><span class="sub">Recorrências</span><strong>${d.recorrencias.length}</strong></div>` : ''}${Array.isArray(d.cartoes) ? `<div><span class="sub">Cartões</span><strong>${d.cartoes.length}</strong></div>` : ''}<div><span class="sub">Anos</span><strong>${esc(Object.keys(d.anos).join(', ') || '—')}</strong></div></div>`
+            + '<p class="sub" id="im-aceitos" aria-live="polite" style="margin-top:10px"></p>'
+            + '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">'
+            + '<label class="opcao"><input type="radio" name="im-modo" value="mesclar" checked><span><strong>Juntar com o que já existe</strong>Itens com o mesmo identificador são atualizados; o resto é acrescentado.</span></label>'
+            + '<label class="opcao"><input type="radio" name="im-modo" value="substituir"><span><strong>Substituir tudo</strong>Apaga o que está na planilha e coloca o conteúdo do arquivo. O Google guarda versões antigas em Arquivo › Histórico de versões.</span></label></div>'
+            + '<div id="im-substituir" hidden style="margin-top:12px">'
+            + `<div class="acoes"><button type="button" class="botao" data-f="backup">${ic('baixar', 18)}Baixar backup agora</button></div>`
+            + '<label class="campo" style="margin-top:10px">Para substituir tudo, digite SUBSTITUIR<input class="entrada" id="im-confirma" autocomplete="off" spellcheck="false"></label></div>';
+          $$('input[name="im-modo"]', el).forEach((r) => r.addEventListener('change', atualizarPrevia));
+          $('#im-confirma', el).addEventListener('input', atualizarPrevia);
+          atualizarPrevia();
+        } catch (err) {
+          prev.innerHTML = `<p class="entendi erro">Não consegui ler esse arquivo: ${esc(err.message)}.</p>`;
+        }
+      });
+      el.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-f]');
+        if (!b) return;
+        if (b.dataset.f === 'fechar') { fecharFolha(); return; }
+        if (b.dataset.f === 'backup') { if (S.dados) exportarJSON(); return; }
+        if (b.dataset.f !== 'importar' || !dados || b.disabled) return;
+        if (S.exemplo) { aviso('No modo exemplo nada é gravado. Toque em Começar do zero para importar de verdade.', { tipo: 'erro' }); return; }
+        const m = modo();
+        b.disabled = true; b.textContent = 'Importando…';
+        try {
+          await esvaziarFila();
+          const r = JSON.parse(await chamar('sincronizar', S.dados.revisao, JSON.stringify([{ t: 'importar', dados, modo: m, confirmado: true }])));
+          if (r.rejeitadas && r.rejeitadas.length) throw new Error(r.rejeitadas[0].motivo);
+          S.dados = JSON.parse(r.dados); S.versao++;
+          salvarCache(); persistirFila();
+          let n = 0; for (const x of Object.values(S.dados.anos)) n += x.lancamentos.length;
+          fecharFolha();
+          if (!S.montado) montarApp(); else render();
+          const im = r.importacao;
+          const ign = im ? (im.categorias.ignoradas || 0) + (im.lancamentos.ignorados || 0) + (im.planos.ignorados || 0) + ((im.recorrencias && im.recorrencias.ignoradas) || 0) + ((im.cartoes && im.cartoes.ignoradas) || 0) : 0;
+          aviso(`Importação concluída. A planilha tem agora ${n} lançamento${n === 1 ? '' : 's'}.`
+            + (ign ? ` ${ign} ite${ign === 1 ? 'm ficou' : 'ns ficaram'} de fora: ${(im.motivos || []).slice(0, 2).join('; ')}.` : ''), { tipo: ign ? 'erro' : 'info', tempo: ign ? 15000 : undefined });
+        } catch (err) {
+          aviso('Não deu para importar: ' + err.message, { tipo: 'erro' });
+          b.disabled = false; b.textContent = m === 'substituir' ? 'Substituir tudo' : 'Importar';
+        }
+      });
+    },
+  });
+}
+
+/* ---------- Importar extrato (CSV e OFX) ---------- */
+const LIMITE_EXTRATO = 2 * 1024 * 1024;
+const MAX_LINHAS_EXTRATO = 2000;
+const SITUACOES_EXTRATO = { 'ja-importada': 'Já importada antes', 'duplicada-arquivo': 'Repetida no arquivo' };
+/** Folha para trazer lançamentos de um extrato do banco: arquivo, colunas (CSV), prévia editável e confirmação. */
+function abrirImportarExtrato() {
+  abrirFolha({
+    tipo: 'importar-extrato',
+    montar(el) {
+      el.innerHTML = topoFolha('Importar extrato', 'CSV ou OFX')
+        + '<div class="folha-corpo"><p class="sub">Extrato em OFX ou QFX (a maioria dos bancos oferece), ou CSV com data, descrição e valor. Nada é gravado antes de você confirmar.</p>'
+        + '<label class="campo">Arquivo (até 2 MB)<input type="file" id="ie-arquivo" accept=".ofx,.qfx,.csv,.txt" data-autofoco></label>'
+        + '<p class="entendi" id="ie-msg" aria-live="polite"></p>'
+        + '<div id="ie-csv" hidden><h3 class="grupo-titulo"><span>Colunas do arquivo</span><span></span></h3><div class="ie-amostra" id="ie-amostra"></div>'
+        + '<label class="opcao"><input type="checkbox" id="ie-cab"><span><strong>A primeira linha é cabeçalho</strong></span></label>'
+        + '<div class="ie-colunas"><label class="campo">Data<select class="entrada" id="ie-col-data"></select></label>'
+        + '<label class="campo">Descrição<select class="entrada" id="ie-col-desc"></select></label>'
+        + '<label class="campo">Valor<select class="entrada" id="ie-col-valor"></select></label></div>'
+        + '<label class="campo">Conta ou cartão (opcional)<input class="entrada" id="ie-conta" maxlength="40" placeholder="Ex.: Nubank" autocomplete="off"></label></div>'
+        + '<div id="ie-config" hidden><label class="opcao"><input type="checkbox" id="ie-fatura"><span><strong>Fatura de cartão (compras com valor positivo)</strong>Inverte o sinal: o que vem positivo vira saída.</span></label>'
+        + '<div class="ie-colunas"><label class="campo">Categoria padrão das saídas<select class="entrada" id="ie-cat-gasto"></select></label>'
+        + '<label class="campo">Categoria padrão das rendas<select class="entrada" id="ie-cat-renda"></select></label></div>'
+        + '<p class="sub">A categoria sugerida vem dos seus lançamentos com a mesma descrição; sem pista, vale a padrão. Dá para trocar linha a linha.</p></div>'
+        + '<div id="ie-previa" hidden><p class="ie-resumo" id="ie-resumo" aria-live="polite"></p>'
+        + '<div class="acoes"><button type="button" class="botao pequeno fantasma" data-f="marcar-todas">Marcar todas</button><button type="button" class="botao pequeno fantasma" data-f="desmarcar-todas">Desmarcar todas</button></div>'
+        + '<div class="ie-lista" id="ie-lista"></div></div></div>'
+        + '<footer class="folha-rodape"><p class="entendi erro" id="ie-fechado" role="alert" hidden></p>'
+        + '<button type="button" class="botao primario grande" data-f="importar" id="ie-botao" disabled>Importar</button>'
+        + `<button type="button" class="botao fantasma" data-f="backup">${ic('baixar', 18)}Baixar backup antes</button></footer>`;
+      const st = { tipo: '', ofx: null, csv: null, mapa: null, linhas: [], truncado: 0 };
+      const estadoFechado = {};
+      const hist = [];
+      const existentes = [];
+      for (const [a, b] of Object.entries(S.dados.anos)) {
+        for (const l of b.lancamentos) {
+          hist.push({ descricao: l.descricao, categoriaId: l.categoriaId });
+          existentes.push({ id: l.id, ano: Number(a), mes: l.mes, dia: l.dia, valor: l.valor, descricao: l.descricao });
+        }
+      }
+      const opcao = (c) => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`;
+      const opcoesGrupos = ORDEM_GRUPOS.map((g) => (catsDoGrupo(g).length ? `<optgroup label="${esc(GRUPOS[g])}">${catsDoGrupo(g).map(opcao).join('')}</optgroup>` : '')).join('');
+      const marcavel = (l) => l.status === 'nova' || l.status === 'possivel-duplicada';
+      const selecionada = (l) => marcavel(l) && l.marcado && Boolean(l.cat);
+      const msg = (t) => { $('#ie-msg', el).textContent = t; };
+      const padrao = (renda) => {
+        const lista = categoriasPorUso(renda).filter((c) => !ehGuardar(c) && !ehSobra(c));
+        return lista.length ? lista[0].id : '';
+      };
+      const preencherPadroes = () => {
+        $('#ie-cat-gasto', el).innerHTML = categoriasPorUso(false).map(opcao).join('');
+        $('#ie-cat-renda', el).innerHTML = categoriasPorUso(true).map(opcao).join('');
+        $('#ie-cat-gasto', el).value = padrao(false);
+        $('#ie-cat-renda', el).value = padrao(true);
+      };
+      const aplicarPadrao = () => {
+        const pg = $('#ie-cat-gasto', el).value; const pr = $('#ie-cat-renda', el).value;
+        for (const l of st.linhas) if (!l.manual) l.cat = l.sug || (l.valor > 0 ? pr : pg) || null;
+      };
+      const linhaHtml = (l, i) => {
+        const ativa = marcavel(l);
+        const data = l.data ? `${dois(l.data.dia)}/${dois(l.data.mes)}/${l.data.ano}` : 'sem data';
+        const sit = l.status === 'invalida' ? `Inválida: ${l.motivo}` : l.status === 'possivel-duplicada' ? 'Parece repetida: já há um lançamento igual neste dia' : SITUACOES_EXTRATO[l.status] || '';
+        const opts = (l.cat ? '' : '<option value="" selected>Escolher…</option>') + (l.cat ? opcoesGrupos.replace(`value="${l.cat}"`, `value="${l.cat}" selected`) : opcoesGrupos);
+        return `<div class="ie-linha ${l.status}">`
+          + (ativa ? `<label class="ie-sel"><input type="checkbox" data-ie="marcar" data-i="${i}"${l.marcado ? ' checked' : ''}><span class="sr">Importar esta linha</span></label>` : '<span class="ie-sel"></span>')
+          + `<div class="ie-desc"><span class="ie-data">${esc(data)}</span><strong>${esc(l.descricao || 'Sem descrição')}</strong></div>`
+          + `<strong class="ie-valor${l.valor > 0 ? ' txt-ok' : ''}">${l.valor === null ? '—' : esc(moeda(l.valor))}</strong>`
+          + (ativa ? `<select class="entrada ie-cat" data-ie="cat" data-i="${i}" aria-label="Categoria de ${esc(l.descricao || 'esta linha')}">${opts}</select>` : '')
+          + (sit ? `<span class="ie-sit${ativa ? ' atencao' : ''}">${esc(sit)}</span>` : '') + '</div>';
+      };
+      const desenharLista = () => {
+        const corpo = $('.folha-corpo', el); const topo = corpo.scrollTop;
+        $('#ie-lista', el).innerHTML = st.linhas.map(linhaHtml).join('');
+        corpo.scrollTop = topo;
+      };
+      const atualizarResumo = () => {
+        const L = st.linhas; const sel = L.filter(selecionada);
+        const n = (fn) => L.filter(fn).length;
+        const partes = [
+          [n((l) => l.status === 'ja-importada'), 'já importadas antes'], [n((l) => l.status === 'duplicada-arquivo'), 'repetidas no arquivo'],
+          [n((l) => l.status === 'invalida'), 'inválidas (sem data ou valor)'], [n((l) => marcavel(l) && !l.marcado), 'desmarcadas'],
+          [n((l) => marcavel(l) && l.marcado && !l.cat), 'sem categoria'],
+        ].filter((x) => x[0]).map((x) => `${x[0]} ${x[1]}`);
+        let saidas = 0; let rendas = 0;
+        for (const l of sel) { const c = catPorId(l.cat); const v = valorDoExtrato(l.valor, c.grupo === 'renda'); if (c.grupo === 'renda') rendas += v; else saidas += v; }
+        const ign = L.length - sel.length;
+        $('#ie-resumo', el).innerHTML = `<strong>${sel.length} para importar · ${ign} ignorada${ign === 1 ? '' : 's'}</strong>`
+          + (partes.length ? `<span class="sub"> (${esc(partes.join('; '))})</span>` : '')
+          + (sel.length ? `<span class="sub"> Saídas ${esc(moeda(saidas))} · rendas ${esc(moeda(rendas))}.</span>` : '')
+          + (st.truncado ? `<span class="sub"> O arquivo tem mais de ${MAX_LINHAS_EXTRATO.toLocaleString('pt-BR')} linhas: só as primeiras foram lidas.</span>` : '');
+        const b = $('#ie-botao', el);
+        b.disabled = !sel.length;
+        b.textContent = sel.length ? `Importar ${sel.length} lançamento${sel.length === 1 ? '' : 's'}` : 'Importar';
+        $('#ie-fechado', el).hidden = true;
+      };
+      const montarLinhas = () => {
+        let base = st.tipo === 'ofx' ? st.ofx.itens.map((i) => ({ ...i, valor: i.valor === 0 ? null : i.valor })) : extratoDeCSV(st.csv.linhas, st.mapa);
+        if ($('#ie-fatura', el).checked) base = inverterSinal(base);
+        st.truncado = base.length > MAX_LINHAS_EXTRATO ? base.length - MAX_LINHAS_EXTRATO : 0;
+        const conta = st.tipo === 'ofx' ? st.ofx.conta : normDesc($('#ie-conta', el).value);
+        const memo = new Map();
+        st.linhas = classificarExtrato(base.slice(0, MAX_LINHAS_EXTRATO), existentes, conta).map((l) => {
+          const k = normDesc(l.descricao);
+          if (!memo.has(k)) { const sg = sugerirCategoria(l.descricao, hist); memo.set(k, sg && catPorId(sg) ? sg : null); }
+          return { ...l, sug: memo.get(k), cat: null, manual: false, marcado: l.status === 'nova' };
+        });
+        aplicarPadrao(); desenharLista(); atualizarResumo();
+        $('#ie-previa', el).hidden = false;
+      };
+      const preencherColunas = () => {
+        const nomes = st.mapa.cabecalho ? st.csv.linhas[0] : [];
+        const n = Math.max(...st.csv.linhas.map((l) => l.length));
+        const cols = Array.from({ length: n }, (_, j) => `<option value="${j}">Coluna ${j + 1}${nomes[j] ? ' · ' + esc(String(nomes[j]).slice(0, 24)) : ''}</option>`).join('');
+        $('#ie-col-data', el).innerHTML = cols;
+        $('#ie-col-valor', el).innerHTML = cols;
+        $('#ie-col-desc', el).innerHTML = '<option value="-1">Nenhuma</option>' + cols;
+        $('#ie-col-data', el).value = String(st.mapa.data);
+        $('#ie-col-desc', el).value = String(st.mapa.descricao);
+        $('#ie-col-valor', el).value = String(st.mapa.valor);
+        $('#ie-cab', el).checked = st.mapa.cabecalho;
+        $('#ie-amostra', el).innerHTML = st.csv.linhas.slice(0, 5).map((l, i) => `<div class="ie-amostra-l${st.mapa.cabecalho && i === 0 ? ' cab' : ''}">${esc(l.join(' · '))}</div>`).join('');
+      };
+      const ler = async (arq) => {
+        msg('');
+        st.linhas = []; st.tipo = '';
+        for (const id of ['#ie-csv', '#ie-config', '#ie-previa']) $(id, el).hidden = true;
+        $('#ie-botao', el).disabled = true;
+        if (!arq) return;
+        if (arq.size > LIMITE_EXTRATO) { msg('Esse arquivo passa de 2 MB. Exporte um período menor no banco.'); return; }
+        let texto;
+        try { texto = decodificarTexto(await arq.arrayBuffer()); } catch (e) { msg('Não consegui ler esse arquivo.'); return; }
+        const ehOfx = /<STMTTRN>/i.test(texto) || /^\s*OFXHEADER/i.test(texto) || /\.(ofx|qfx)$/i.test(arq.name);
+        if (ehOfx) {
+          st.ofx = lerOFX(texto);
+          if (!st.ofx.itens.length) { msg('Não encontrei lançamentos nesse arquivo OFX.'); return; }
+          st.tipo = 'ofx';
+        } else {
+          st.csv = lerCSV(texto);
+          if (!st.csv.linhas.length || Math.max(...st.csv.linhas.map((l) => l.length)) < 2) { msg('Não consegui separar as colunas desse arquivo. Ele é um CSV com data, descrição e valor?'); return; }
+          st.tipo = 'csv';
+          st.mapa = adivinharColunasCSV(st.csv.linhas);
+          preencherColunas();
+          $('#ie-csv', el).hidden = false;
+        }
+        preencherPadroes();
+        $('#ie-config', el).hidden = false;
+        montarLinhas();
+      };
+      $('#ie-arquivo', el).addEventListener('change', (e) => ler(e.target.files[0]));
+      const recomecar = () => { if (st.tipo) montarLinhas(); };
+      $('#ie-cab', el).addEventListener('change', (e) => { st.mapa.cabecalho = e.target.checked; preencherColunas(); recomecar(); });
+      for (const [id, chave] of [['#ie-col-data', 'data'], ['#ie-col-desc', 'descricao'], ['#ie-col-valor', 'valor']]) {
+        $(id, el).addEventListener('change', (e) => { st.mapa[chave] = Number(e.target.value); recomecar(); });
+      }
+      $('#ie-conta', el).addEventListener('change', recomecar);
+      $('#ie-fatura', el).addEventListener('change', recomecar);
+      for (const id of ['#ie-cat-gasto', '#ie-cat-renda']) $(id, el).addEventListener('change', () => { aplicarPadrao(); desenharLista(); atualizarResumo(); });
+      $('#ie-lista', el).addEventListener('change', (e) => {
+        const alvo = e.target.closest('[data-ie]');
+        if (!alvo) return;
+        const l = st.linhas[Number(alvo.dataset.i)];
+        if (!l) return;
+        if (alvo.dataset.ie === 'marcar') l.marcado = alvo.checked;
+        else { l.cat = alvo.value || null; l.manual = true; }
+        atualizarResumo();
+      });
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-f]');
+        if (!b) return;
+        const f = b.dataset.f;
+        if (f === 'fechar') fecharFolha();
+        else if (f === 'backup') { if (S.dados) exportarJSON(); }
+        else if (f === 'marcar-todas' || f === 'desmarcar-todas') {
+          for (const l of st.linhas) if (marcavel(l)) l.marcado = f === 'marcar-todas';
+          desenharLista(); atualizarResumo();
+        } else if (f === 'importar') {
+          const sel = st.linhas.filter(selecionada);
+          if (!sel.length) return;
+          const meses = sel.map((l) => ({ ano: l.data.ano, mes: l.data.mes }));
+          const pedido = pedirConfirmacaoFechado(meses, estadoFechado);
+          if (pedido) { const av = $('#ie-fechado', el); av.textContent = pedido; av.hidden = false; return; }
+          const ops = sel.map((l) => ({
+            t: 'lanc',
+            l: { id: l.id, ano: l.data.ano, mes: l.data.mes, dia: l.data.dia, categoriaId: l.cat, descricao: String(l.descricao || '').slice(0, 300), valor: valorDoExtrato(l.valor, catPorId(l.cat).grupo === 'renda') },
+          }));
+          const reajustar = () => meses.forEach((x, i, a) => { if (a.findIndex((y) => y.ano === x.ano && y.mes === x.mes) === i) atualizarFechamento(x.ano, x.mes); });
+          registrarLote(ops);
+          reajustar();
+          fecharFolha();
+          aviso(`${ops.length} lançamento${ops.length === 1 ? '' : 's'} importado${ops.length === 1 ? '' : 's'}.`, { acao: 'Desfazer', fn: () => { registrarLote(ops.map((o) => ({ t: 'lanc-', id: o.l.id }))); reajustar(); } });
+        }
+      });
+    },
+  });
+}
+
+/* ---------- Exportar ---------- */
+function baixar(nome, conteudo, tipo) {
+  const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
+  const a = document.createElement('a');
+  a.href = url; a.download = nome; a.target = '_self'; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+const hojeIso = () => { const h = hoje(); return isoData(h.ano, h.mes, h.dia); };
+/** Texto de "Último backup" em Ajustes: a data fica só neste aparelho. */
+function textoUltimoBackup() {
+  const v = LS.ler('ultimo-backup');
+  const d = v ? new Date(v) : null;
+  if (!d || Number.isNaN(d.getTime())) return 'Último backup: nenhum neste aparelho.';
+  return `Último backup: ${dois(d.getDate())}/${dois(d.getMonth() + 1)}/${d.getFullYear()} às ${dois(d.getHours())}:${dois(d.getMinutes())}.`;
+}
+function exportarJSON() {
+  const dd = S.dados;
+  const d = {
+    versao: 3, app: 'bsdesenv-financas', nome: dd.nome, exportadoEm: new Date().toISOString(),
+    config: { tema: dd.tema || 'auto', marcas: dd.marcas || {}, fechados: dd.fechados || {}, categoriaGuardar: dd.categoriaGuardar || '', categoriaSobra: dd.categoriaSobra || '' },
+    categorias: dd.categorias, anos: dd.anos, recorrencias: dd.recorrencias || [], cartoes: dd.cartoes || [],
+  };
+  baixar(`financas-backup-${hojeIso()}.json`, JSON.stringify(d, null, 1), 'application/json');
+  LS.gravar('ultimo-backup', d.exportadoEm);
+  const rotulo = $('#aj-backup');
+  if (rotulo) rotulo.textContent = textoUltimoBackup();
+}
+/** Texto CSV (separador ponto e vírgula, BOM, texto que parece fórmula protegido) a partir de uma lista de linhas. */
+function textoCSV(linhas) {
+  return '\ufeff' + linhas.map((l) => l.map((x) => {
+    let s = String(x);
+    if (/^[=+\-@]/.test(s) && !/^-?\d/.test(s)) s = "'" + s;
+    return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }).join(';')).join('\r\n');
+}
+const reaisCSV = (v) => arred(v).toFixed(2).replace('.', ',');
+/** Tabela do ano: uma linha por categoria, o lançado de cada mês e o total; no fim, saídas, renda e sobra (sem a sobra transportada). */
+function linhasTabelaAno(ano) {
+  const meses = Array.from({ length: 12 }, (_, i) => i + 1);
+  const linhas = [['Grupo', 'Categoria', ...meses.map(Mes), 'Total']];
+  for (const g of ORDEM_GRUPOS) {
+    for (const c of catsDoGrupo(g)) {
+      const reais = meses.map((m) => celReal(c.id, ano, m));
+      linhas.push([GRUPOS[g], c.nome, ...reais.map((r) => (r.qtd ? reaisCSV(r.soma) : '')), reaisCSV(reais.reduce((a, r) => a + r.soma, 0))]);
+    }
+  }
+  const res = meses.map((m) => resumo(ano, m));
+  const rodape = (nome, f) => { const v = res.map(f); return ['', nome, ...v.map(reaisCSV), reaisCSV(v.reduce((a, x) => a + x, 0))]; };
+  linhas.push(rodape('Total de saídas', (r) => r.jaSaiu), rodape('Renda', (r) => r.recebida - r.transporte), rodape('Sobra', (r) => r.resultado));
+  return linhas;
+}
+function exportarCSV(escopo = 'lancamentos') {
+  if (escopo === 'ano') { baixar(`financas-tabela-${S.ano}.csv`, textoCSV(linhasTabelaAno(S.ano)), 'text/csv;charset=utf-8'); return; }
+  const mapa = mapaCats();
+  const linhas = [['Ano', 'Mês', 'Dia', 'Grupo', 'Categoria', 'Descrição', 'Valor']];
+  for (const ano of Object.keys(S.dados.anos).sort()) {
+    for (const l of S.dados.anos[ano].lancamentos) {
+      const c = mapa[l.categoriaId];
+      linhas.push([ano, Mes(l.mes), l.dia ?? '', c ? GRUPOS[c.grupo] : '', c ? c.nome : l.categoriaId, l.descricao || '', String(l.valor).replace('.', ',')]);
+    }
+  }
+  baixar(`financas-lancamentos-${hojeIso()}.csv`, textoCSV(linhas), 'text/csv;charset=utf-8');
+}
+</script>

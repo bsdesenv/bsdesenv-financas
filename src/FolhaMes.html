@@ -1,0 +1,245 @@
+<script>
+'use strict';
+/* =====================================================================
+   FolhaMes: detalhe, fechamento, sobra e reserva
+   ===================================================================== */
+const idSobra = (ano, mes) => `s${ano}${dois(mes)}`;
+/** O que mudaria no mês seguinte ao fechar com esta sobra: null quando nada muda (sem sobra e sem lançamento antigo, ou igual). */
+function planoSobra(ano, mes, sobra) {
+  const prox = deChave(chaveMes(ano, mes) + 1);
+  const id = idSobra(ano, mes);
+  const achado = acharLanc(id);
+  const antes = achado ? { ...achado.l, ano: achado.ano } : null;
+  const valor = sobra > 0 ? arred(sobra) : 0;
+  if (!valor && !antes) return null;
+  if (antes && valor && centavos(antes.valor) === centavos(valor) && antes.ano === prox.ano && antes.mes === prox.mes) return null;
+  return { prox, id, antes, valor };
+}
+/** Grava (ou atualiza, ou tira) a sobra transportada no mês seguinte. Devolve { valor, prox, desfazer } ou null. */
+function levarSobra(ano, mes, sobra) {
+  const ps = planoSobra(ano, mes, sobra);
+  if (!ps) return null;
+  const { prox, id, antes, valor } = ps;
+  let cid = S.dados.categoriaSobra;
+  const existe = Boolean(cid && catPorId(cid) && catPorId(cid).grupo === 'renda');
+  const ops = []; const volta = [];
+  if (valor) {
+    if (!existe) {
+      cid = idUnico('Sobra do mês anterior');
+      const ordem = Math.max(0, ...S.dados.categorias.map((c) => c.ordem)) + 1;
+      ops.push({ t: 'cat', c: { id: cid, nome: 'Sobra do mês anterior', grupo: 'renda', ordem } }, { t: 'cfg', k: 'categoriaSobra', v: cid });
+    }
+    ops.push({ t: 'lanc', l: { id, ano: prox.ano, mes: prox.mes, dia: 1, categoriaId: cid, descricao: `Sobra de ${MESES[mes - 1]}`, valor } });
+    volta.push(antes ? { t: 'lanc', l: antes } : { t: 'lanc-', id });
+    if (!existe) volta.push({ t: 'cfg', k: 'categoriaSobra', v: '' }, { t: 'cat-', id: cid });
+  } else {
+    ops.push({ t: 'lanc-', id });
+    volta.push({ t: 'lanc', l: antes });
+  }
+  registrarLote(ops);
+  atualizarFechamento(prox.ano, prox.mes);
+  return { valor, prox, desfazer: () => { registrarLote(volta); atualizarFechamento(prox.ano, prox.mes); } };
+}
+/** Fechamento do mês: resolve cada plano sem lançamento, grava a sobra realizada e oferece levá-la ao mês seguinte. */
+function abrirFechamento(ano, mes) {
+  const nm = MESES[mes - 1];
+  const adiadas = new Set();
+  abrirFolha({
+    tipo: 'fechamento',
+    montar(el) {
+      el.innerHTML = topoFolha(`Fechar ${nm} de ${ano}`, 'Fechamento do mês')
+        + '<div class="folha-corpo"><p class="sub">Aqui ficam as contas que faltam pagar e os planos sem nenhum lançamento. Plano com gasto já fecha no que você gastou.</p>'
+        + '<div class="fech-lista" id="fech-lista"></div>'
+        + '<label class="opcao" id="fech-levar" hidden><input type="checkbox" id="fech-levar-cb" checked><span><strong id="fech-levar-t"></strong>'
+        + '<span id="fech-levar-n">Entra no dia 1 como renda “Sobra do mês anterior”. Não conta como renda nova nos totais do ano.</span></span></label></div>'
+        + '<footer class="folha-rodape linha"><span class="fech-sobra" id="fech-sobra"></span>'
+        + `<button type="button" class="botao primario" data-f="fechar-mes" id="fech-ok">Fechar ${esc(nm)}</button></footer>`;
+      const atualizar = () => {
+        const r = resumo(ano, mes);
+        const itens = r.pendencias.itens;
+        const visiveis = itens.filter((it) => !adiadas.has(it.c.id));
+        const qAdiadas = itens.length - visiveis.length;
+        const aviso0 = qAdiadas ? `<p class="sub">${qAdiadas === 1 ? 'Uma pendência ficou para depois' : qAdiadas + ' pendências ficaram para depois'}. <button type="button" class="link" data-f="mostrar">Mostrar de novo</button></p>` : '';
+        const autos = visiveis.filter((it) => !it.renda && soAutomaticas(it.c.id, ano, mes));
+        const btnAutos = autos.length > 1 ? `<button type="button" class="botao pequeno" data-f="todas-auto">${ic('check', 16)}Confirmar todas as automáticas (${autos.length})</button>` : '';
+        const demais = visiveis.filter((it) => it.renda || !soAutomaticas(it.c.id, ano, mes));
+        const btnNao = demais.length > 1 ? `<button type="button" class="botao pequeno fantasma" data-f="nao-todas">Não aconteceu ${autos.length ? 'nas demais' : 'em todas'} (${demais.length})</button>` : '';
+        const lote = btnAutos || btnNao ? `<div class="acoes">${btnAutos}${btnNao}</div>` : '';
+        $('#fech-lista', el).innerHTML = lote + (visiveis.length ? visiveis.map((it) => {
+          const dados = `data-cat="${esc(it.c.id)}"`;
+          return `<div class="fech-item">${mono(it.c, true)}<div class="fech-txt"><strong>${esc(it.c.nome)}</strong><span>${it.renda ? 'a receber' : 'previsto'} ${esc(moeda(it.valor))}${soAutomaticas(it.c.id, ano, mes) ? ' · débito automático' : ''}</span></div>`
+            + `<div class="fech-botoes"><button type="button" class="botao pequeno" data-f="feito" ${dados}>${it.renda ? 'Foi recebido' : 'Foi pago'}</button>`
+            + `<button type="button" class="botao pequeno fantasma" data-f="nao" ${dados}>Não aconteceu</button>`
+            + `<button type="button" class="botao pequeno fantasma" data-f="depois" ${dados}>Depois</button></div></div>`;
+        }).join('') : itens.length ? '' : '<p class="sub">Nenhuma pendência. Dá para fechar o mês.</p>') + aviso0;
+        $('#fech-sobra', el).textContent = `Sobra realizada: ${moeda(r.sobraRealizada)}`;
+        $('#fech-ok', el).disabled = itens.length > 0;
+        const ps = planoSobra(ano, mes, r.sobraRealizada);
+        $('#fech-levar', el).hidden = !ps;
+        if (ps) {
+          const pm = Mes(ps.prox.mes);
+          $('#fech-levar-t', el).textContent = !ps.valor ? `Tirar de ${pm} a sobra levada (${moeda(ps.antes.valor)})`
+            : ps.antes ? `Atualizar a sobra levada para ${pm}: ${moeda(ps.valor)}` : `Levar ${moeda(ps.valor)} para ${pm}`;
+        }
+      };
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-f]');
+        if (!b) return;
+        const f = b.dataset.f; const cid = b.dataset.cat;
+        if (f === 'fechar') fecharFolha();
+        else if (f === 'feito') {
+          const it = resumo(ano, mes).pendencias.itens.find((x) => x.c.id === cid);
+          if (!it) return;
+          const lr = lancarPrevisto(cid, ano, mes);
+          if (!lr) return;
+          aviso(`${it.c.nome}: ${moeda(lr.total)} lançado em ${nm}.`, { acao: 'Desfazer', fn: () => { lr.ids.forEach((id) => registrar({ t: 'lanc-', id })); if (el.isConnected) atualizar(); } });
+          atualizar();
+        } else if (f === 'todas-auto') {
+          const alvo = resumo(ano, mes).pendencias.itens.filter((x) => !x.renda && soAutomaticas(x.c.id, ano, mes));
+          const ids = []; let total = 0;
+          for (const x of alvo) { const lr = lancarPrevisto(x.c.id, ano, mes); if (lr) { ids.push(...lr.ids); total += lr.total; } }
+          if (!ids.length) return;
+          aviso(`${alvo.length} conta${alvo.length > 1 ? 's' : ''} automática${alvo.length > 1 ? 's' : ''} confirmada${alvo.length > 1 ? 's' : ''}: ${moeda(total)} lançado em ${nm}.`, { acao: 'Desfazer', fn: () => { ids.forEach((id) => registrar({ t: 'lanc-', id })); if (el.isConnected) atualizar(); } });
+          atualizar();
+        } else if (f === 'nao-todas') {
+          const alvo = resumo(ano, mes).pendencias.itens.filter((x) => !adiadas.has(x.c.id) && (x.renda || !soAutomaticas(x.c.id, ano, mes)));
+          if (!alvo.length) return;
+          const chaves = alvo.map((x) => chaveEncerrada(ano, mes, x.c.id));
+          registrarLote(chaves.map((k) => ({ t: 'cfg', k, v: '1' })));
+          aviso(`${alvo.length} pendência${alvo.length > 1 ? 's' : ''} marcada${alvo.length > 1 ? 's' : ''} como “Não aconteceu” em ${nm}.`, { acao: 'Desfazer', fn: () => { registrarLote(chaves.map((k) => ({ t: 'cfg', k, v: '' }))); if (el.isConnected) atualizar(); } });
+          atualizar();
+        } else if (f === 'nao') { encerrarCategoria(cid, ano, mes, true); atualizar(); }
+        else if (f === 'depois') { adiadas.add(cid); atualizar(); }
+        else if (f === 'mostrar') { adiadas.clear(); atualizar(); }
+        else if (f === 'fechar-mes') {
+          if (resumo(ano, mes).pendencias.qtd) return;
+          const k = 'fechado:' + chaveFechado(ano, mes);
+          const antes = fechamentoDe(ano, mes);
+          const sobra = resumo(ano, mes).sobraRealizada;
+          registrar({ t: 'cfg', k, v: sobra.toFixed(2) });
+          const caixa = $('#fech-levar', el);
+          const lv = !caixa.hidden && $('#fech-levar-cb', el).checked ? levarSobra(ano, mes, sobra) : null;
+          fecharFolha();
+          const dito = !lv ? '' : lv.valor ? ` e ${moeda(lv.valor)} levados para ${Mes(lv.prox.mes)}` : ` e a sobra levada saiu de ${Mes(lv.prox.mes)}`;
+          aviso(`${Mes(mes)} fechado: sobra realizada ${moeda(sobra)}${dito}.`, { acao: 'Desfazer', fn: () => { registrar({ t: 'cfg', k, v: antes === null ? '' : antes.toFixed(2) }); if (lv) lv.desfazer(); } });
+        }
+      });
+      atualizar();
+    },
+  });
+}
+/** Encerra (ou reabre) uma categoria no mês: o que falta do plano deixa de ser reservado. O plano fica gravado. */
+function encerrarCategoria(cid, ano, mes, fechar = true) {
+  const c = catPorId(cid);
+  if (!c) return;
+  const v = celula(cid, ano, mes);
+  const k = chaveEncerrada(ano, mes, cid);
+  registrar({ t: 'cfg', k, v: fechar ? '1' : '' });
+  const nomeMes = MESES[mes - 1];
+  const msg = !fechar ? `${c.nome}: o plano de ${nomeMes} volta a reservar o que falta.`
+    : c.grupo === 'renda' ? `${c.nome}: ${moeda(v.falta)} a receber saíram das contas de ${nomeMes}.`
+      : `${c.nome}: ${moeda(v.falta)} liberados em ${nomeMes}. O plano fechou em ${moeda(v.real)}.`;
+  aviso(msg, { acao: 'Desfazer', fn: () => registrar({ t: 'cfg', k, v: fechar ? '' : '1' }) });
+}
+
+/* ---------- De onde vem o disponível ---------- */
+function abrirDetalheReserva(foco = '') {
+  const ano = S.ano; const mes = S.mes;
+  abrirFolha({
+    tipo: 'reserva',
+    montar(el) {
+      const pintar = () => {
+        const r = resumo(ano, mes);
+        const ordem = (a, b) => b.v.falta - a.v.falta;
+        const daCat = (fn) => r.porCat.filter(({ c, v }) => fn(c, v));
+        const aReceber = daCat((c, v) => c.grupo === 'renda' && v.falta > 0).sort(ordem);
+        const contas = daCat((c, v) => c.grupo === 'fixo' && !ehGuardar(c) && v.falta > 0).sort(ordem);
+        const guardar = daCat((c, v) => ehGuardar(c) && v.falta > 0);
+        const planos = daCat((c, v) => c.grupo === 'variavel' && !ehGuardar(c) && v.falta > 0).sort(ordem);
+        const acima = daCat((c, v) => c.grupo !== 'renda' && !ehGuardar(c) && v.plano > 0 && v.real > v.plano + 0.004)
+          .sort((a, b) => (b.v.real - b.v.plano) - (a.v.real - a.v.plano));
+        const encerradas = daCat((c, v) => v.encerrada);
+        const totalAcima = acima.reduce((a, { v }) => a + (v.real - v.plano), 0);
+        const linha = (c, detalhe, valor, classe = '', liberar = false) => `<div class="reserva-linha"><button type="button" class="reserva-abrir" data-f="abrir" data-cat="${esc(c.id)}">${mono(c)}<span class="reserva-txt"><strong>${esc(c.nome)}</strong><span>${esc(detalhe)}</span></span><strong class="reserva-valor${classe ? ' ' + classe : ''}">${valor}</strong></button>${liberar ? `<button type="button" class="botao pequeno fantasma reserva-liberar" data-f="liberar" data-cat="${esc(c.id)}">Liberar</button>` : ''}</div>`;
+        const linhas = [
+          `<div><span>Renda do mês${r.aReceber > 0 ? ` (recebida ${moeda(r.recebida)} · a receber ${moeda(r.aReceber)})` : ''}</span><strong>${moeda(r.renda)}</strong></div>`,
+          `<div><span>− ${r.fase === 'futuro' ? 'Já lançado' : 'Já saiu'}</span><strong>${moeda(r.jaSaiu)}</strong></div>`,
+          r.contasAPagar > 0 ? `<div><span>− Contas a pagar</span><strong>${moeda(r.contasAPagar)}</strong></div>` : '',
+          r.faltaGuardar > 0 ? `<div><span>− Falta guardar</span><strong>${moeda(r.faltaGuardar)}</strong></div>` : '',
+          r.nosPlanos > 0 ? `<div><span>− Ainda nos planos</span><strong>${moeda(r.nosPlanos)}</strong></div>` : '',
+          `<div class="total"><span>= Disponível</span><strong>${moeda(r.disponivel)}</strong></div>`,
+        ].join('');
+        const bloco = (titulo, total, texto, itens, fmt, extra = '', id = '') => !itens.length ? ''
+          : `<section${id ? ` id="${id}"` : ''}><h3 class="grupo-titulo"><span>${titulo}</span><span>${moeda(total)}</span></h3><p class="sub">${texto}</p>${extra}<div class="lista">${itens.map(fmt).join('')}</div></section>`;
+        el.innerHTML = topoFolha('Como o disponível é calculado', `${Mes(mes)} de ${ano}`)
+          + '<div class="folha-corpo">'
+          + '<p class="sub">O disponível é a renda do mês menos o que já saiu e menos o que ainda está reservado: as contas a pagar, o que falta guardar e o que ainda resta nos planos. Gastar dentro de um plano não muda o disponível; gastar fora dele, ou além dele, reduz na mesma medida. Não é o saldo do banco.</p>'
+          + `<div class="conta-heroi" style="margin-top:0">${linhas}</div>`
+          + bloco('A receber', r.aReceber, 'Rendas previstas que ainda não entraram por completo. Se alguma não vier, toque nela e use "Não vem mais".', aReceber,
+            ({ c, v }) => linha(c, `previsto ${moeda(v.plano)} · recebido ${moeda(v.real)}`, moeda(v.falta)))
+          + bloco('Contas a pagar', r.contasAPagar, 'O que falta das contas fixas do mês. Se uma conta veio mais barata, use "Liberar": o que faltava volta ao disponível.', contas,
+            ({ c, v }) => linha(c, v.real ? `plano ${moeda(v.plano)} · pago ${moeda(v.real)}` : `plano ${moeda(v.plano)}`, moeda(v.falta), '', true))
+          + bloco('Falta guardar', r.faltaGuardar, 'O que falta para a meta de economia do mês.', guardar,
+            ({ c, v }) => linha(c, `meta ${moeda(v.plano)} · guardado ${moeda(v.real)}`, moeda(v.falta)))
+          + bloco('Ainda nos planos', r.nosPlanos, 'O que resta dos planos das categorias variáveis. Se você não vai gastar mais numa delas neste mês, use "Liberar": o plano fecha no que você gastou.', planos,
+            ({ c, v }) => linha(c, `plano ${moeda(v.plano)} · gasto ${moeda(v.real)}`, moeda(v.falta), '', true),
+            planos.length > 1 ? `<div class="acoes" style="margin-bottom:8px"><button type="button" class="botao pequeno" data-f="liberar-todos">Liberar todos (${moeda(r.nosPlanos)})</button></div>` : '',
+            'reserva-planos')
+          + bloco('Acima do plano', totalAcima, 'Categorias em que você gastou mais do que o plano. O excesso já está em "já saiu".', acima,
+            ({ c, v }) => linha(c, `plano ${moeda(v.plano)} · gasto ${moeda(v.real)}`, moeda(v.real - v.plano), 'acima'))
+          + bloco('Liberadas no mês', 0, 'O que faltava delas voltou ao disponível. O plano continua gravado.', encerradas,
+            ({ c, v }) => linha(c, `plano ${moeda(v.plano)} · lançado ${moeda(v.real)}`, c.grupo === 'renda' ? 'não vem' : 'liberada'))
+          + '<div class="acoes"><button type="button" class="botao" data-f="ajustar">Ajustar planos</button></div>'
+          + '</div>';
+      };
+      pintar();
+      this.atualizar = pintar;
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-f]');
+        if (!b) return;
+        if (b.dataset.f === 'fechar') fecharFolha();
+        else if (b.dataset.f === 'abrir') { const cid = b.dataset.cat; fecharFolha(); abrirCategoria(cid, ano, mes); }
+        else if (b.dataset.f === 'liberar') { encerrarCategoria(b.dataset.cat, ano, mes, true); render(); }
+        else if (b.dataset.f === 'liberar-todos') {
+          const r = resumo(ano, mes);
+          const alvo = r.porCat.filter(({ c, v }) => c.grupo === 'variavel' && !ehGuardar(c) && v.falta > 0);
+          const total = alvo.reduce((s, { v }) => s + v.falta, 0);
+          const chaves = alvo.map(({ c }) => chaveEncerrada(ano, mes, c.id));
+          chaves.forEach((k) => registrar({ t: 'cfg', k, v: '1' }));
+          aviso(`${alvo.length} planos liberados: ${moeda(total)} voltaram ao disponível.`, { acao: 'Desfazer', fn: () => chaves.forEach((k) => registrar({ t: 'cfg', k, v: '' })) });
+          render();
+        }
+        else if (b.dataset.f === 'ajustar') {
+          fecharFolha();
+          S.modoMes = 'planejar';
+          if (S.tela !== 'mes') irPara('mes'); else render();
+        }
+      });
+      if (foco === 'planos') requestAnimationFrame(() => { const s = el.querySelector('#reserva-planos'); if (s) s.scrollIntoView({ block: 'start' }); });
+    },
+  });
+}
+
+/* ---------- Como funciona ---------- */
+function abrirComoFunciona() {
+  abrirFolha({
+    tipo: 'ajuda',
+    montar(el) {
+      el.innerHTML = topoFolha('Como funciona o plano', `${Mes(S.mes)} de ${S.ano}`)
+        + '<div class="folha-corpo">'
+        + '<p class="sub">O disponível é a renda do mês menos o que já saiu e menos o que ainda está reservado: as contas a pagar, o que falta guardar e o que ainda resta nos planos. Gastar dentro de um plano não muda o disponível; gastar fora dele, ou além dele, reduz na mesma medida. Quando uma conta veio mais barata, ou você não vai gastar mais numa categoria neste mês, use Liberar na lista de reservas ou na própria categoria: o que faltava volta ao disponível. Numa renda, Não vem mais tira o que faltava receber.</p>'
+        + '<section><h3 class="grupo-titulo"><span>Meta de economia</span></h3><p class="sub">Separe um valor antes de gastar. O que falta para a meta fica reservado no disponível até você guardar. A meta é uma categoria “Guardar” com plano no mês.</p></section>'
+        + '<section><h3 class="grupo-titulo"><span>Ritmo do plano</span></h3><p class="sub">A barra compara o gasto com o plano de consumo; a marca vertical mostra o dia de hoje. O plano de consumo é a soma dos planos das categorias de consumo, sem a categoria “Guardar”.</p></section>'
+        + '<section><h3 class="grupo-titulo"><span>Avisos</span></h3><p class="sub">Os avisos mostram categorias acima do plano e projeções para categorias de gasto frequente. Projeções são estimativas e não alteram os valores.</p></section>'
+        + '<div class="acoes"><button type="button" class="botao" data-f="reserva">Ver composição do disponível</button></div>'
+        + '</div>';
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-f]');
+        if (!b) return;
+        if (b.dataset.f === 'fechar') fecharFolha();
+        else if (b.dataset.f === 'reserva') { fecharFolha(); setTimeout(abrirDetalheReserva, 260); }
+      });
+    },
+  });
+}
+</script>

@@ -1,4 +1,4 @@
-<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/appsscript.json, src/Dominio.html, src/Nucleo.html, src/Componentes.html, src/TelaInicio.html, src/TelaMes.html, src/TelaPlanilhaAjustes.html, src/App.html, src/Index.html, src/Estilos.html -->
+<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/appsscript.json, src/Dominio.html, src/Nucleo.html, src/Componentes.html, src/Folhas.html, src/TelaInicio.html, src/TelaMes.html, src/TelaPlanilhaAjustes.html, src/FolhaLancamento.html, src/FolhaCategoria.html, src/FolhaMes.html, src/FolhaDados.html, src/App.html, src/Index.html, src/Estilos.html -->
 # Instalar
 
 O resultado é um endereço (termina em `/exec`) que você abre no computador e no celular. Os dados ficam numa planilha do seu Google Drive.
@@ -98,9 +98,14 @@ Os arquivos estão na pasta [`src/`](../src) deste repositório. No editor:
 | **+ › HTML**, nome `Dominio` | [`src/Dominio.html`](../src/Dominio.html) |
 | **+ › HTML**, nome `Nucleo` | [`src/Nucleo.html`](../src/Nucleo.html) |
 | **+ › HTML**, nome `Componentes` | [`src/Componentes.html`](../src/Componentes.html) |
+| **+ › HTML**, nome `Folhas` | [`src/Folhas.html`](../src/Folhas.html) |
 | **+ › HTML**, nome `TelaInicio` | [`src/TelaInicio.html`](../src/TelaInicio.html) |
 | **+ › HTML**, nome `TelaMes` | [`src/TelaMes.html`](../src/TelaMes.html) |
 | **+ › HTML**, nome `TelaPlanilhaAjustes` | [`src/TelaPlanilhaAjustes.html`](../src/TelaPlanilhaAjustes.html) |
+| **+ › HTML**, nome `FolhaLancamento` | [`src/FolhaLancamento.html`](../src/FolhaLancamento.html) |
+| **+ › HTML**, nome `FolhaCategoria` | [`src/FolhaCategoria.html`](../src/FolhaCategoria.html) |
+| **+ › HTML**, nome `FolhaMes` | [`src/FolhaMes.html`](../src/FolhaMes.html) |
+| **+ › HTML**, nome `FolhaDados` | [`src/FolhaDados.html`](../src/FolhaDados.html) |
 | **+ › HTML**, nome `App` | [`src/App.html`](../src/App.html) |
 
 O **+** fica ao lado da palavra *Arquivos*, na coluna da esquerda do editor. Os nomes precisam ser exatamente os da tabela, com maiúscula e sem `.gs` nem `.html` (o editor acrescenta sozinho). Cada arquivo novo já vem com algumas linhas de exemplo: apague tudo antes de colar. Salve com `Ctrl+S`.

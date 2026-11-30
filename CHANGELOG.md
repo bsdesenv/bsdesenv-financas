@@ -1,3 +1,8 @@
+## 3.7.8 — 2026-11-30
+
+### Mudou
+- **Folhas, dados e partida em módulos.** Lançamento, categoria, recorrência, cartão, mês, importação e exportação ganharam arquivos próprios; `App.html` ficou com a casca, as ações, o teclado, o histórico e a partida. Nenhum fluxo, texto ou regra muda.
+
 ## 3.7.7 — 2026-11-30
 
 ### Mudou

@@ -1,0 +1,65 @@
+<script>
+'use strict';
+/* =====================================================================
+   Folhas: infraestrutura comum das folhas
+   ===================================================================== */
+/* =====================================================================
+   9. Folhas: painel de baixo no celular, painel lateral no computador
+   ===================================================================== */
+const pilha = [];
+function atualizarVeu() {
+  let veu = $('#camada .veu');
+  if (pilha.length && !veu) {
+    veu = document.createElement('div'); veu.className = 'veu';
+    veu.addEventListener('click', () => fecharFolha());
+    $('#camada').prepend(veu);
+    requestAnimationFrame(() => veu.classList.add('visivel'));
+  } else if (!pilha.length && veu) {
+    veu.classList.remove('visivel'); setTimeout(() => veu.remove(), 200);
+  }
+}
+function abrirFolha(f) {
+  const el = document.createElement('section');
+  el.className = 'folha ' + (f.classe || '');
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.tabIndex = -1;
+  f.el = el;
+  f.origem = document.activeElement;
+  pilha.push(f);
+  document.documentElement.classList.add('com-folha');
+  if ($('#app')) $('#app').inert = true;
+  $('#camada').appendChild(el);
+  f.montar(el);
+  const t = el.querySelector('h2');
+  if (t) { t.id = t.id || 'folha-titulo-' + pilha.length; el.setAttribute('aria-labelledby', t.id); }
+  atualizarVeu();
+  requestAnimationFrame(() => {
+    el.classList.add('aberta');
+    const alvo = el.querySelector('[data-autofoco]') || el;
+    alvo.focus({ preventScroll: true });
+  });
+  hist.push(estadoHist(pilha.length));
+}
+function fecharFolha(porHistorico = false) {
+  const f = pilha.pop();
+  if (!f) return;
+  f.el.classList.remove('aberta');
+  setTimeout(() => f.el.remove(), 260);
+  atualizarVeu();
+  if (!pilha.length) {
+    document.documentElement.classList.remove('com-folha');
+    if ($('#app')) $('#app').inert = false;
+  }
+  if (f.aoFechar) f.aoFechar();
+  /* A tela de trás pode ter sido redesenhada com a folha aberta: acha o mesmo controle pelo data-foco. */
+  let volta = f.origem;
+  if (volta && !document.contains(volta) && volta.dataset && volta.dataset.foco) volta = document.querySelector(`[data-foco="${CSS.escape(volta.dataset.foco)}"]`);
+  if (volta && document.contains(volta) && volta.focus) volta.focus({ preventScroll: true });
+  if (!porHistorico) agendarRender();
+}
+function topoFolha(titulo, rotulo = '') {
+  return `<header class="folha-topo"><div class="titulos">${rotulo ? `<div class="rotulo">${esc(rotulo)}</div>` : ''}<h2>${esc(titulo)}</h2></div>`
+    + `<button type="button" class="icone" data-f="fechar" aria-label="Fechar">${ic('fechar')}</button></header>`;
+}
+</script>

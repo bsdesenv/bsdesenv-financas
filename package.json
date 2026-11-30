@@ -1,6 +1,6 @@
 {
   "name": "bsdesenv-financas",
-  "version": "3.7.7",
+  "version": "3.7.8",
   "private": true,
   "description": "Controle financeiro pessoal no Google Sheets + Apps Script",
   "license": "MIT",

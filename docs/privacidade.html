@@ -104,6 +104,9 @@ footer a { margin-right: 14px; }
     <p><b>Nenhum.</b> Não existe servidor nosso, banco de dados, conta, mensalidade ou anúncio.
     Os lançamentos vão do seu navegador para a sua planilha, dentro da sua conta Google.
     Ninguém além de você acessa essa planilha.</p>
+    <p>Não coletamos dados brutos nem dados agregados ou anonimizados. O instalador usa as APIs
+    do Google apenas para criar os arquivos descritos abaixo, na sua conta, e não lê o conteúdo
+    da sua planilha nem de outros arquivos seus.</p>
 
     <h2 id="permissoes">Permissões pedidas</h2>
     <p>O Google mostra cada permissão antes de você autorizar. São estas, e só estas:</p>
@@ -146,6 +149,33 @@ footer a { margin-right: 14px; }
       <li>Os seus dados financeiros não são lidos, copiados ou enviados por ninguém.</li>
       <li>Nada é vendido, compartilhado ou usado para publicidade.</li>
       <li>Não há rastreadores, cookies de terceiros nem telemetria.</li>
+      <li>Nenhum dado é usado para treinar ou melhorar modelos de IA/ML, nem enviado a serviços
+      de IA de terceiros.</li>
+    </ul>
+
+    <h2 id="seguranca">Segurança</h2>
+    <ul>
+      <li>O Finanças não tem servidor nem banco de dados próprios: os seus lançamentos ficam só
+      na sua planilha do Google Drive, protegidos pela segurança da sua Conta do Google.</li>
+      <li>A conversa entre o navegador e o Apps Script usa HTTPS.</li>
+      <li>O instalador baixa apenas arquivos públicos de código do GitHub (ou do jsDelivr, como
+      reserva) e confere o SHA-256 de cada arquivo antes de gravar. Nenhum dado seu entra nesse
+      download.</li>
+      <li>O código é aberto (MIT) e pode ser conferido linha a linha no
+      <a href="https://github.com/bsdesenv/bsdesenv-financas">repositório do projeto</a>.</li>
+    </ul>
+
+    <h2 id="retencao">Retenção e exclusão</h2>
+    <ul>
+      <li>O instalador não guarda cópia dos seus dados. Nada é retido por nós fora da sua Conta
+      do Google.</li>
+      <li>Os lançamentos ficam na sua planilha pelo tempo que você quiser. Para excluir, apague
+      as linhas, as abas ou a própria planilha no Google Drive.</li>
+      <li>Revogar a permissão em
+      <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>
+      impede novos acessos, mas não apaga a planilha nem os dados que já estão nela.</li>
+      <li>Backups em JSON são criados só quando você pede, ficam onde você salvar e podem ser
+      apagados por você a qualquer momento.</li>
     </ul>
 
     <h2 id="google">O papel do Google</h2>
@@ -165,7 +195,7 @@ footer a { margin-right: 14px; }
     <p>Dúvidas sobre esta política ou sobre o app:
     <a href="https://github.com/bsdesenv/bsdesenv-financas/issues">abra uma issue no GitHub</a>.</p>
     <p>Se esta política mudar, a mudança entra nesta página com a nova data.</p>
-    <p class="nota">Última atualização: 29 de novembro de 2026.</p>
+    <p class="nota">Última atualização: 30 de novembro de 2026.</p>
   </div>
 </main>
 <footer>

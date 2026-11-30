@@ -1,7 +1,7 @@
 # Feature: Organização e componentização sem mudança de comportamento
 
 > status: em-implementacao
-> Nota: fases 1 (servidor) e 2 (domínio e componentes) concluídas em 30/11/2026; fases 3 a 5 pendentes.
+> Nota: fases 1 (servidor), 2 (domínio e componentes) e 3 (núcleo) concluídas em 30/11/2026; fases 4 e 5 pendentes.
 
 ## Contexto
 

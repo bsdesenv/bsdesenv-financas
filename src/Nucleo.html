@@ -1,0 +1,411 @@
+<script>
+'use strict';
+/* =====================================================================
+   Nucleo: ponte, estado, operações, sincronização e cálculos
+   ===================================================================== */
+/* =====================================================================
+   2. Ponte com o servidor (google.script.run)
+   ===================================================================== */
+const PONTE = typeof google !== 'undefined' && google.script && google.script.run;
+function chamar(fn, ...args) {
+  return new Promise((ok, falha) => {
+    if (!PONTE) { falha(new Error('Abra o app pelo endereço publicado no Apps Script.')); return; }
+    let feito = false;
+    const t = setTimeout(() => { if (!feito) { feito = true; falha(new Error('A planilha demorou demais para responder.')); } }, 45000);
+    google.script.run
+      .withSuccessHandler((r) => { if (feito) return; feito = true; clearTimeout(t); ok(r); })
+      .withFailureHandler((e) => { if (feito) return; feito = true; clearTimeout(t); falha(new Error((e && e.message) || String(e))); })[fn](...args);
+  });
+}
+
+/* =====================================================================
+   3. Estado e armazenamento local
+   ===================================================================== */
+const S = {
+  dados: null, fila: [], enviando: false, falhas: 0, offline: false, atualizando: false, ultimaSync: 0, versao: 0,
+  recusadas: [], duracaoEnvio: 0, operacoesUltimoEnvio: 0,
+  atualizacao: null, verificandoAtu: null,
+  exemplo: null, montado: false, tela: 'inicio', ano: hoje().ano, mes: hoje().mes,
+  planoSalvo: null, planoPrevia: null, busca: '', buscaNoAno: true, filtro: 'tudo', filtroCat: '', cartaoNovo: '', modoMes: 'acompanhar', calor: true, rolarPlanilha: true, quick: '', ajSecao: null, ordenando: false,
+};
+/* O armazenamento do navegador dentro do Apps Script pode ser apagado pelo
+   navegador: é só um reforço. A garantia é a planilha.
+   O Apps Script compartilha o localStorage entre todos os apps do mesmo
+   script.google.com; por isso a chave inclui a implantação (ou o caminho
+   local). Sem isso, um app de exemplo poderia mostrar categorias e filas
+   de outro projeto. */
+const ESCOPO = (() => {
+  try {
+    const m = String(location.pathname || '').match(/\/s\/([^/]+)/);
+    if (m) return m[1];
+    return location.protocol === 'file:' ? 'arquivo:' + location.pathname : location.hostname + ':' + location.pathname;
+  } catch (e) { return 'app'; }
+})();
+const LS = {
+  ler(k) { try { return JSON.parse(localStorage.getItem('bf:' + ESCOPO + ':' + k)); } catch (e) { return null; } },
+  gravar(k, v) { if (S.exemplo) return; try { localStorage.setItem('bf:' + ESCOPO + ':' + k, JSON.stringify(v)); } catch (e) { /* cheio ou bloqueado */ } },
+  lerAntigo(k) { try { return JSON.parse(localStorage.getItem('bf:' + k)); } catch (e) { return null; } },
+  apagarAntigo(k) { try { localStorage.removeItem('bf:' + k); } catch (e) { /* bloqueado */ } },
+};
+function persistirFila() { if (S.exemplo) return; LS.gravar('fila', { planilha: S.dados && S.dados.planilha ? S.dados.planilha.id : null, ops: S.fila }); }
+let tCache = 0;
+function salvarCache() { if (S.exemplo) return; clearTimeout(tCache); tCache = setTimeout(() => LS.gravar('cache', S.dados), 300); }
+
+const cats = () => (S.dados ? S.dados.categorias.slice().sort((a, b) => a.ordem - b.ordem) : []);
+const catsDoGrupo = (g) => cats().filter((c) => c.grupo === g);
+function mapaCats() { const m = {}; for (const c of S.dados.categorias) m[c.id] = c; return m; }
+const catPorId = (id) => S.dados.categorias.find((c) => c.id === id);
+/** Cor da categoria pela posição dela na lista: estável, sem repetir vizinhas e fora dos tons de situação. */
+function corCat(id) {
+  const m = M();
+  if (!m.cores) {
+    m.cores = new Map();
+    cats().filter((c) => c.grupo !== 'renda').forEach((c, i) => m.cores.set(c.id, i % 8));
+    catsDoGrupo('renda').forEach((c, i) => m.cores.set(c.id, (i + 3) % 8));
+  }
+  return m.cores.has(id) ? m.cores.get(id) : corDe(id) % 8;
+}
+function catGuardar() {
+  if (!S.dados) return null;
+  const fixa = S.dados.categoriaGuardar && S.dados.categorias.find((c) => c.id === S.dados.categoriaGuardar && c.grupo !== 'renda');
+  if (fixa) return fixa;
+  const porId = S.dados.categorias.find((c) => c.id === 'guardar' && c.grupo !== 'renda');
+  if (porId) return porId;
+  return cats().find((c) => c.grupo !== 'renda' && normal(c.nome).trim().startsWith('guardar')) || null;
+}
+const ehGuardar = (c) => { const g = catGuardar(); return Boolean(g && c && g.id === c.id); };
+const ehSobra = (c) => Boolean(c && S.dados && S.dados.categoriaSobra && S.dados.categoriaSobra === c.id);
+/** Grava na config o id da categoria de economia (uma vez), para ela não depender do nome. */
+function fixarGuardar() {
+  if (!S.dados || S.dados.categoriaGuardar) return;
+  const g = catGuardar();
+  if (g) registrar({ t: 'cfg', k: 'categoriaGuardar', v: g.id });
+}
+
+/* =====================================================================
+   4. Operações — espelho do que o servidor faz, para a tela responder na hora
+   ===================================================================== */
+function blocoAno(d, ano) { return d.anos[ano] || (d.anos[ano] = { lancamentos: [], orcamento: {} }); }
+function tirarLanc(d, id) {
+  for (const b of Object.values(d.anos)) {
+    const i = b.lancamentos.findIndex((x) => x.id === id);
+    if (i >= 0) { b.lancamentos.splice(i, 1); return; }
+  }
+}
+function tirarRec(d, id) {
+  d.recorrencias = (d.recorrencias || []).filter((x) => x.id !== id);
+  for (const k of Object.keys(d.marcas || {})) if (k.startsWith('pular:') && k.endsWith(':' + id)) delete d.marcas[k];
+}
+function aplicarOp(d, op) {
+  switch (op.t) {
+    case 'lanc': {
+      const l = op.l;
+      tirarLanc(d, l.id);
+      blocoAno(d, String(l.ano)).lancamentos.push({ id: l.id, mes: l.mes, dia: l.dia, categoriaId: l.categoriaId, descricao: l.descricao, valor: l.valor });
+      break;
+    }
+    case 'lanc-': tirarLanc(d, op.id); break;
+    case 'cat': {
+      const i = d.categorias.findIndex((c) => c.id === op.c.id);
+      if (i >= 0) d.categorias[i] = { ...op.c }; else d.categorias.push({ ...op.c });
+      break;
+    }
+    case 'cat-':
+      d.categorias = d.categorias.filter((c) => c.id !== op.id);
+      for (const b of Object.values(d.anos)) delete b.orcamento[op.id];
+      for (const r of (d.recorrencias || []).filter((x) => x.categoriaId === op.id)) tirarRec(d, r.id);
+      break;
+    case 'rec': {
+      const r = op.r; d.recorrencias = d.recorrencias || [];
+      const n = {
+        id: r.id, categoriaId: r.categoriaId, descricao: r.descricao || '', valor: Number(r.valor),
+        dia: ausente(r.dia) ? null : Number(r.dia), inicio: Number(r.inicio), fim: ausente(r.fim) ? null : Number(r.fim),
+        ativa: true, automatico: Boolean(r.automatico),
+      };
+      const i = d.recorrencias.findIndex((x) => x.id === r.id);
+      if (i >= 0) d.recorrencias[i] = n; else d.recorrencias.push(n);
+      break;
+    }
+    case 'rec-': tirarRec(d, op.id); break;
+    case 'cartao': {
+      const c = op.c; d.cartoes = d.cartoes || [];
+      const n = {
+        id: c.id, nome: String(c.nome ?? ''), fechamento: Number(c.fechamento), vencimento: Number(c.vencimento),
+        limite: ausente(c.limite) ? null : Number(c.limite), ativo: c.ativo === undefined ? true : Boolean(c.ativo),
+      };
+      const i = d.cartoes.findIndex((x) => x.id === c.id);
+      if (i >= 0) d.cartoes[i] = n; else d.cartoes.push(n);
+      break;
+    }
+    case 'cartao-': d.cartoes = (d.cartoes || []).filter((x) => x.id !== op.id); break;
+    case 'orc': {
+      const o = blocoAno(d, String(op.ano)).orcamento;
+      if (!op.valor) {
+        if (o[op.categoriaId]) { delete o[op.categoriaId][op.mes]; if (!Object.keys(o[op.categoriaId]).length) delete o[op.categoriaId]; }
+      } else {
+        (o[op.categoriaId] = o[op.categoriaId] || {})[op.mes] = op.valor;
+      }
+      break;
+    }
+    case 'cfg':
+      if (String(op.k).startsWith('encerrada:') || String(op.k).startsWith('pular:')) {
+        d.marcas = d.marcas || {};
+        if (op.v) d.marcas[op.k] = '1'; else delete d.marcas[op.k];
+      } else if (String(op.k).startsWith('fechado:')) {
+        d.fechados = d.fechados || {};
+        if (op.v) d.fechados[String(op.k).slice(8)] = String(op.v); else delete d.fechados[String(op.k).slice(8)];
+      } else d[op.k] = op.v;
+      break;
+    default: break;
+  }
+}
+
+/* =====================================================================
+   5. Sincronização: fila de operações, reenvio e realinhamento
+   ===================================================================== */
+let tEnvio = 0;
+let tRetentativa = 0;
+/** Várias operações de uma vez: aplica todas, grava a fila e o cache uma só vez. */
+function registrarLote(ops) {
+  if (!ops.length) return;
+  for (const op of ops) aplicarOp(S.dados, op);
+  S.versao++;
+  if (S.exemplo) { agendarRender(); return; }
+  S.fila.push(...ops);
+  persistirFila();
+  salvarCache();
+  agendarEnvio();
+  agendarRender();
+}
+function registrar(op) {
+  aplicarOp(S.dados, op);
+  S.versao++;
+  if (S.exemplo) { agendarRender(); return; }
+  S.fila.push(op);
+  persistirFila();
+  salvarCache();
+  agendarEnvio();
+  agendarRender();
+}
+function agendarEnvio(ms = 500) { clearTimeout(tEnvio); tEnvio = setTimeout(enviar, ms); }
+async function enviar() {
+  if (S.exemplo || S.enviando || !S.fila.length || !S.dados) return;
+  S.enviando = true;
+  renderSinc();
+  const lote = S.fila.slice(0, 200);
+  const t0 = Date.now();
+  try {
+    const r = JSON.parse(await chamar('sincronizar', S.dados.revisao, JSON.stringify(lote)));
+    S.duracaoEnvio = Date.now() - t0; S.operacoesUltimoEnvio = lote.length;
+    S.fila.splice(0, lote.length);
+    S.falhas = 0; S.offline = false; S.ultimaSync = Date.now();
+    if (r.dados) {
+      const novo = JSON.parse(r.dados);
+      for (const op of S.fila) aplicarOp(novo, op);
+      S.dados = novo;
+    } else {
+      S.dados.revisao = r.revisao;
+    }
+    S.versao++;
+    if (r.rejeitadas && r.rejeitadas.length) {
+      for (const item of r.rejeitadas) S.recusadas.push({ em: Date.now(), motivo: String(item.motivo) });
+      S.recusadas = S.recusadas.slice(-20);
+      aviso(`A planilha recusou ${r.rejeitadas.length === 1 ? 'uma alteração' : r.rejeitadas.length + ' alterações'}: ${r.rejeitadas[0].motivo}.`, { tipo: 'erro' });
+    }
+    persistirFila(); salvarCache(); agendarRender();
+  } catch (e) {
+    S.falhas++; S.offline = true;
+    clearTimeout(tRetentativa);
+    tRetentativa = setTimeout(enviar, [2, 5, 10, 30, 60][Math.min(S.falhas - 1, 4)] * 1000);
+  } finally {
+    S.enviando = false;
+    renderSinc();
+    if (S.fila.length && !S.offline) agendarEnvio(200);
+  }
+}
+
+let ultimaVerificacao = 0;
+async function verificarNovidades(forcar = false) {
+  if (!S.dados || S.exemplo || S.enviando) return;
+  if (!forcar && Date.now() - ultimaVerificacao < 20000) return;
+  ultimaVerificacao = Date.now();
+  if (S.fila.length) { enviar(); return; }
+  try {
+    const r = await chamar('estado');
+    S.offline = false; S.falhas = 0;
+    if (r.revisao !== S.dados.revisao && !S.fila.length) await carregarDoServidor();
+    else { S.ultimaSync = Date.now(); renderSinc(); }
+  } catch (e) {
+    S.offline = true; renderSinc();
+  }
+}
+
+/* =====================================================================
+   6. Cálculos: realizado, plano, previsto e ritmo
+   ===================================================================== */
+let memo = { v: -1 };
+function M() {
+  const h = hoje(); const dia = h.ano * 10000 + h.mes * 100 + h.dia;
+  if (memo.v !== S.versao || memo.dia !== dia) memo = { v: S.versao, dia, anos: new Map(), resumos: new Map(), rec: new Map(), inicio: null, uso: null };
+  return memo;
+}
+function idxAno(ano) {
+  const m = M(); const k = String(ano);
+  if (!m.anos.has(k)) m.anos.set(k, indexarAno(S.dados.anos[k]));
+  return m.anos.get(k);
+}
+const celReal = (cid, ano, mes) => idxAno(ano).cel.get(cid + '|' + mes) || VAZIA;
+/** Plano gravado (aba orçamento) de uma categoria num mês; 0 quando não há. É o que se grava e se desfaz. */
+function planoGravado(cid, ano, mes) { const o = idxAno(ano).orc[cid]; return o ? Number(o[mes]) || 0 : 0; }
+const temGravado = (cid, ano, mes) => { const o = idxAno(ano).orc[cid]; return Boolean(o) && !ausente(o[mes]); };
+/** Plano em vigor: o gravado, se houver; senão o das recorrências do mês. */
+function planoExp(cid, ano, mes) {
+  if (temGravado(cid, ano, mes)) return planoGravado(cid, ano, mes);
+  const g = recorrentesDoMes(ano, mes).get(cid);
+  return g ? g.cent / 100 : 0;
+}
+const chavePular = (ano, mes, recId) => `pular:${ano}-${dois(mes)}:${recId}`;
+function pulada(ano, mes, recId) { const mk = S.dados && S.dados.marcas; return Boolean(mk && mk[chavePular(ano, mes, recId)]); }
+const novoIdRec = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+/** Recorrências do mês (recorrenciasDoMes), guardadas até a próxima alteração. */
+function recorrentesDoMes(ano, mes) {
+  const m = M(); const k = ano + '-' + mes;
+  if (!m.rec.has(k)) m.rec.set(k, recorrenciasDoMes((S.dados && S.dados.recorrencias) || [], ano, mes, (id) => pulada(ano, mes, id)));
+  return m.rec.get(k);
+}
+const recsDaCategoria = (cid) => ((S.dados && S.dados.recorrencias) || []).filter((r) => r.categoriaId === cid);
+function inicioDados() {
+  const m = M();
+  if (m.inicio !== null) return m.inicio;
+  let min = Infinity;
+  for (const [a, b] of Object.entries(S.dados.anos)) for (const l of b.lancamentos) min = Math.min(min, chaveMes(Number(a), l.mes));
+  m.inicio = min;
+  return min;
+}
+/** O realizado; se nada foi lançado, o plano. É o que "Copiar de" grava (docs/USAR.md). */
+function valorFechado(cid, ano, mes) { const c = celReal(cid, ano, mes); return c.qtd ? c.soma : planoExp(cid, ano, mes); }
+/** Marca "encerrada" de uma categoria num mês (aba config): o que falta do plano deixa de ser reservado. */
+const chaveEncerrada = (ano, mes, cid) => `encerrada:${ano}-${dois(mes)}:${cid}`;
+function encerrada(ano, mes, cid) { const mk = S.dados && S.dados.marcas; return Boolean(mk && mk[chaveEncerrada(ano, mes, cid)]); }
+/** Fechamento do mês (aba config, chave fechado:AAAA-MM): a sobra realizada guardada ao fechar, ou null. */
+const chaveFechado = (ano, mes) => `${ano}-${dois(mes)}`;
+function fechamentoDe(ano, mes) {
+  const f = S.dados && S.dados.fechados; const v = f ? f[chaveFechado(ano, mes)] : undefined;
+  if (v === undefined || v === null || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+function mesFechado(ano, mes) { return fechamentoDe(ano, mes) !== null; }
+/** Depois de uma mudança confirmada num mês fechado: regrava a marca com a sobra realizada nova. */
+function atualizarFechamento(ano, mes) {
+  if (!mesFechado(ano, mes)) return;
+  const nova = resumo(ano, mes).sobraRealizada.toFixed(2);
+  if (Number(nova) !== fechamentoDe(ano, mes)) registrar({ t: 'cfg', k: 'fechado:' + chaveFechado(ano, mes), v: nova });
+}
+/** Primeiro toque num mês fechado: avisa e pede o segundo. Devolve true quando deve parar. */
+function pedirConfirmacaoFechado(meses, estado) {
+  const alvo = meses.filter((x, i, a) => mesFechado(x.ano, x.mes) && a.findIndex((y) => y.ano === x.ano && y.mes === x.mes) === i);
+  if (!alvo.length) { estado.fechado = null; return null; }
+  const chave = alvo.map((x) => chaveFechado(x.ano, x.mes)).join(',');
+  if (estado.fechado === chave) return null;
+  estado.fechado = chave;
+  return `${alvo.map((x) => Mes(x.mes)).join(' e ')} ${alvo.length > 1 ? 'estão fechados' : 'está fechado'}. Toque de novo para alterar; a sobra registrada será atualizada.`;
+}
+/** Média do lançado nos 3 meses fechados antes do mês. Só sugestão: nunca entra nas contas sem você gravar como plano. */
+function media3(cid, ano, mes) {
+  if (ehSobra(catPorId(cid))) return 0;
+  const h = hoje();
+  return mediaRealizada({ somaDe: (a, m) => celReal(cid, a, m).soma, alvo: chaveMes(ano, mes), atual: chaveMes(h.ano, h.mes), inicio: inicioDados() });
+}
+/** Contas do mês (contasDoMes, na seção 1), guardadas até a próxima alteração ou a virada do dia. */
+function resumo(ano, mes) {
+  const m = M(); const k = ano + '-' + mes;
+  if (!m.resumos.has(k)) {
+    m.resumos.set(k, contasDoMes({
+      cats: cats(), idx: idxAno(ano), ano, mes, hoje: hoje(), gid: (catGuardar() || {}).id || null,
+      encerrada: (cid) => encerrada(ano, mes, cid),
+      recorrentes: recorrentesDoMes(ano, mes), sid: (S.dados && S.dados.categoriaSobra) || null,
+    }));
+  }
+  return m.resumos.get(k);
+}
+/** Uma categoria num mês: lançado, plano, o que falta do plano e se foi encerrada. */
+function celula(cid, ano, mes) {
+  const x = resumo(ano, mes).porCat.find((p) => p.c.id === cid);
+  if (x) return x.v;
+  const c = celReal(cid, ano, mes); const p = planoExp(cid, ano, mes);
+  return { valor: c.qtd ? c.soma : p, real: c.soma, qtd: c.qtd, plano: p, tipo: c.qtd ? 'real' : p ? 'previsto' : 'vazio', fase: fase(ano, mes), falta: 0, encerrada: false };
+}
+function estadoCategoria(c, v, ritmo) {
+  if (c.grupo === 'renda') return 'neutro';
+  if (ehGuardar(c)) return 'ok';
+  if (!v.plano) return 'neutro';
+  if (v.real > v.plano + 0.004) return 'acima';
+  if (c.grupo === 'variavel' && v.fase === 'atual' && v.real / v.plano > ritmo + 0.12) return 'atencao';
+  return 'ok';
+}
+function usoCategorias() {
+  const m = M();
+  if (m.uso) return m.uso;
+  const h = hoje(); const alvo = chaveMes(h.ano, h.mes); const uso = {};
+  for (const [a, b] of Object.entries(S.dados.anos)) {
+    for (const l of b.lancamentos) {
+      const dist = alvo - chaveMes(Number(a), l.mes);
+      if (dist >= 0 && dist <= 3) uso[l.categoriaId] = (uso[l.categoriaId] || 0) + 1;
+    }
+  }
+  m.uso = uso;
+  return uso;
+}
+function categoriasPorUso(renda) {
+  const uso = usoCategorias();
+  return cats().filter((c) => (c.grupo === 'renda') === renda).sort((a, b) => (uso[b.id] || 0) - (uso[a.id] || 0) || a.ordem - b.ordem);
+}
+function todasPorUso() {
+  const uso = usoCategorias();
+  return cats().slice().sort((a, b) => (uso[b.id] || 0) - (uso[a.id] || 0) || a.ordem - b.ordem);
+}
+function sugestoes(cid, n = 4) {
+  const cont = new Map();
+  for (const b of Object.values(S.dados.anos)) for (const l of b.lancamentos) {
+    if (l.categoriaId === cid && l.descricao) { const k = l.descricao.trim(); cont.set(k, (cont.get(k) || 0) + 1); }
+  }
+  return [...cont.entries()].sort((x, y) => y[1] - x[1]).slice(0, n).map((x) => x[0]);
+}
+function acharLanc(id) {
+  for (const [ano, b] of Object.entries(S.dados.anos)) {
+    const l = b.lancamentos.find((x) => x.id === id);
+    if (l) return { l, ano: Number(ano) };
+  }
+  return null;
+}
+/** "32,90 mercado padaria" → valor(es), categoria e descrição. */
+function interpretarLinha(txt, renda) {
+  const tokens = String(txt).trim().split(/\s+/).filter(Boolean);
+  const valores = [];
+  while (tokens.length) {
+    const vs = paraNumeros(tokens[0]);
+    if (!vs || !vs.length) break;
+    valores.push(...vs); tokens.shift();
+  }
+  let categoriaId = null;
+  if (tokens.length) {
+    const w = normal(tokens[0]);
+    if (w.length >= 2) {
+      const achar = (lista) => lista.find((x) => normal(x.nome).split(/[^a-z0-9]+/).some((p) => p.startsWith(w)));
+      // Procura no grupo escolhido e, se não achar, no outro. Assim “200 outras rendas”
+      // encontra Outras Rendas mesmo quando o formulário está em Gasto.
+      const c = achar(categoriasPorUso(renda)) || achar(categoriasPorUso(!renda));
+      if (c) { categoriaId = c.id; tokens.shift(); }
+    }
+  }
+  return { valores, categoriaId, descricao: tokens.join(' '), invalido: !valores.length && String(txt).trim().length > 0 && /^[\d.,R$]/i.test(String(txt).trim()) };
+}
+
+/** Valor muito acima do habitual: mais de 10× a média de 3 meses da categoria (e acima de R$ 5.000) ou, sem histórico, acima de R$ 100.000. */
+function foraDoNormal(cid, total) {
+  const v = Math.abs(Number(total) || 0);
+  const med = cid ? media3(cid, S.ano, S.mes) : 0;
+  return med > 0 ? v > Math.max(med * 10, 5000) : v > 100000;
+}
+</script>

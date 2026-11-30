@@ -18,6 +18,7 @@ export const ARQUIVOS = [
   { nome: 'Index', tipo: 'HTML', caminho: 'src/Index.html', editor: 'Index.html' },
   { nome: 'Estilos', tipo: 'HTML', caminho: 'src/Estilos.html', editor: 'Estilos.html' },
   { nome: 'Dominio', tipo: 'HTML', caminho: 'src/Dominio.html', editor: 'Dominio.html' },
+  { nome: 'Nucleo', tipo: 'HTML', caminho: 'src/Nucleo.html', editor: 'Nucleo.html' },
   { nome: 'Componentes', tipo: 'HTML', caminho: 'src/Componentes.html', editor: 'Componentes.html' },
   { nome: 'App', tipo: 'HTML', caminho: 'src/App.html', editor: 'App.html' },
   { nome: 'appsscript', tipo: 'JSON', caminho: 'src/appsscript.json', editor: 'appsscript.json' },

@@ -1,4 +1,4 @@
-<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/appsscript.json, src/Dominio.html, src/Componentes.html, src/App.html, src/Index.html, src/Estilos.html -->
+<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/appsscript.json, src/Dominio.html, src/Nucleo.html, src/Componentes.html, src/App.html, src/Index.html, src/Estilos.html -->
 # Instalar
 
 O resultado é um endereço (termina em `/exec`) que você abre no computador e no celular. Os dados ficam numa planilha do seu Google Drive.
@@ -96,6 +96,7 @@ Os arquivos estão na pasta [`src/`](../src) deste repositório. No editor:
 | **+ › HTML**, nome `Index` | [`src/Index.html`](../src/Index.html) |
 | **+ › HTML**, nome `Estilos` | [`src/Estilos.html`](../src/Estilos.html) |
 | **+ › HTML**, nome `Dominio` | [`src/Dominio.html`](../src/Dominio.html) |
+| **+ › HTML**, nome `Nucleo` | [`src/Nucleo.html`](../src/Nucleo.html) |
 | **+ › HTML**, nome `Componentes` | [`src/Componentes.html`](../src/Componentes.html) |
 | **+ › HTML**, nome `App` | [`src/App.html`](../src/App.html) |
 

@@ -1,4 +1,4 @@
-<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/Dominio.html, src/Componentes.html, src/App.html -->
+<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/Dominio.html, src/Nucleo.html, src/Componentes.html, src/App.html -->
 # Atualizar
 
 ## Da versão 2 em diante
@@ -97,6 +97,7 @@ A 2.8.0 muda as contas do mês, não os dados. Nenhuma aba nem coluna nova.
 | `Index` | apague tudo e cole [`src/Index.html`](../src/Index.html) |
 | `Estilos` (novo) | **+ › HTML**, nome `Estilos`, cole [`src/Estilos.html`](../src/Estilos.html) |
 | `Dominio` (novo) | **+ › HTML**, nome `Dominio`, cole [`src/Dominio.html`](../src/Dominio.html) |
+| `Nucleo` (novo) | **+ › HTML**, nome `Nucleo`, cole [`src/Nucleo.html`](../src/Nucleo.html) |
 | `Componentes` (novo) | **+ › HTML**, nome `Componentes`, cole [`src/Componentes.html`](../src/Componentes.html) |
 | `App` (novo) | **+ › HTML**, nome `App`, cole [`src/App.html`](../src/App.html) |
 

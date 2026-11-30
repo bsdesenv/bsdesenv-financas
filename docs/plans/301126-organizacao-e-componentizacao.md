@@ -451,3 +451,11 @@ introduzido contrato novo. As fases 6 e 7 são independentes e podem ser reverti
 - **Release 3.7.5 preparado.** `CHANGELOG.md`, `package.json`, `Codigo.gs`, `versao.json`,
   `docs/ARQUITETURA.md`, `INSTALAR.md`, `ATUALIZAR.md` e a feature atualizados. Ainda sem commit,
   tag ou push.
+- **Fase 3 executada.** `Nucleo.html` (411 linhas) recebeu a ponte, o estado, as operações, a fila,
+  a sincronização e os cálculos do app. `lancarRapido()` e `esvaziarFila()` ficaram em `App.html`
+  (3.846 linhas), junto das ações, porque orquestram tela e núcleo. `Index` inclui
+  `Dominio`, `Nucleo`, `Componentes` e `App`.
+- **Prova da fase 3.** `npm test` 205/205, `npm run test:e2e` 130/130 e `versao.json` com 12
+  arquivos na ordem de carga; a conferência de símbolos antes/depois não achou função perdida.
+- **Release 3.7.6 preparado.** Mesmos documentos e `versao.json` atualizados para 12 arquivos.
+  Ainda sem commit, tag ou push.

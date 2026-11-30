@@ -1,3 +1,8 @@
+## 3.7.6 — 2026-11-30
+
+### Mudou
+- **Núcleo do front em módulo.** Ponte com o servidor, estado local, operações, fila, sincronização e cálculos do app saíram para `Nucleo.html`. Telas, folhas, ações e partida continuam em `App.html`; nenhuma tela, texto ou regra muda.
+
 ## 3.7.5 — 2026-11-30
 
 ### Mudou

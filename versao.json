@@ -1,10 +1,10 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.7.5",
-  "ref": "v3.7.5",
+  "versao": "3.7.6",
+  "ref": "v3.7.6",
   "data": "2026-11-30",
   "novidades": [
-    "Domínio e componentes em módulos"
+    "Núcleo do front em módulo"
   ],
   "arquivos": [
     {
@@ -13,7 +13,7 @@
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
       "bytes": 4641,
-      "sha256": "b725c9fd60df16ca523bb23becb93a8a4b6290495f68bdc8b7f8ebf0df5967c2"
+      "sha256": "e10e4a46530acba72d990e26cb375c14670672b2a2ac07a9432cfd2168c382e8"
     },
     {
       "nome": "Dados",
@@ -52,8 +52,8 @@
       "tipo": "HTML",
       "caminho": "src/Index.html",
       "editor": "Index.html",
-      "bytes": 1224,
-      "sha256": "d06d6533efe826f653c047bc56098344878d931567404b5d41f5bb0030c24437"
+      "bytes": 1251,
+      "sha256": "0aea91db2e39559110510f4391799e66a98e067fe069a31c28b9be6a61e52480"
     },
     {
       "nome": "Estilos",
@@ -72,6 +72,14 @@
       "sha256": "5ba2c302c87f6d192743cddeffc4e333bdc5ae435d16669562567a24084b2ec7"
     },
     {
+      "nome": "Nucleo",
+      "tipo": "HTML",
+      "caminho": "src/Nucleo.html",
+      "editor": "Nucleo.html",
+      "bytes": 20152,
+      "sha256": "8511618204e304d97344f6578859a3a2d18aa3858650fd4556eb4784d53c7bca"
+    },
+    {
       "nome": "Componentes",
       "tipo": "HTML",
       "caminho": "src/Componentes.html",
@@ -84,8 +92,8 @@
       "tipo": "HTML",
       "caminho": "src/App.html",
       "editor": "App.html",
-      "bytes": 294346,
-      "sha256": "c89ec1cc9d38440a151d6083393e030cf0476a8920f60603759c863b8d5bde16"
+      "bytes": 274503,
+      "sha256": "675c64d0ef2b2266c4d624e4fd378dd69f0bace929ea9a1b83d0ac3fa1fadc72"
     },
     {
       "nome": "appsscript",

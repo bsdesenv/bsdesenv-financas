@@ -9,8 +9,8 @@
 
 O projeto tem pouca camada de utilitários compartilhados porque é pequeno, mas ainda assim:
 
-- `src/Codigo.gs` já contém funções de leitura/gravação do modelo (`lerModelo_`, `gravarModelo_`), conversão (`paraCliente_`) e aplicação de operações (`aplicarOp_`).
-- `src/App.html` contém os utilitários de front (formatação de moeda, datas, estado da UI).
+- O servidor é dividido por assunto: `src/Codigo.gs` é a entrada e a API; `src/Dados.gs` lê/grava o modelo e converte (`lerModelo_`, `gravarModelo_`, `paraCliente_`); `src/Operacoes.gs` aplica operações (`aplicarOp_`); `src/Cadastros.gs` cobre recorrências, cartões e importação; `src/Utilidades.gs` tem os helpers puros.
+- O front é dividido por camada: `src/Dominio.html` tem as regras puras e a formatação; `src/Nucleo.html` tem a ponte, o estado, a fila e os cálculos do app; `src/Componentes.html` tem DOM, ícones, peças de HTML e avisos; `src/Tela*.html` e `src/Folha*.html` têm as telas e as folhas; `src/App.html` é a casca, as ações, o teclado, o histórico e a partida.
 - `src/Estilos.html` é a única fonte de estilo; não crie CSS inline sem motivo.
 
 **Nunca duplicar:** formatação de moeda/data, validação de ID (`RE_ID`), leitura de config (`lerConfig_`), aplicação de operação.
@@ -18,7 +18,7 @@ O projeto tem pouca camada de utilitários compartilhados porque é pequeno, mas
 **Templates de referência:**
 
 - Nova função de API do servidor: `src/Codigo.gs`, padrão `function nomeDoMetodo() { ... }`.
-- Nova tela: `src/App.html`, seguindo a estrutura de seção + roteador interno.
+- Nova tela: `src/Tela*.html`; nova folha: `src/Folha*.html`; siga a estrutura de seção + roteador interno.
 - Novo teste de domínio: `testes/dominio.test.mjs`.
 - Nova feature com grafo: `spec/_fontes/feature.md`.
 
@@ -26,10 +26,10 @@ O projeto tem pouca camada de utilitários compartilhados porque é pequeno, mas
 
 ## Frontend
 
-O front é uma SPA escrita em JavaScript vanilla, servida pelo `HtmlService`. O `Index.html` é o ponto de entrada; `App.html` contém a lógica; `Estilos.html` contém o CSS.
+O front é uma SPA escrita em JavaScript vanilla, servida pelo `HtmlService`. O `Index.html` é o ponto de entrada e inclui os módulos; a lógica está em `Dominio`, `Nucleo`, `Componentes`, `Tela*` e `Folha*`; `App.html` é a casca; `Estilos.html` contém o CSS.
 
 - O HTML usa templates `<template id="...">` e o JS os clona.
-- O roteador interno troca seções por `data-route`; não há roteador de URL real.
+- O roteador interno troca seções por `data-tela`; não há roteador de URL real.
 - Folha aberta no celular trava a rolagem do fundo: enquanto a folha está aberta, `html.com-folha` fica no `<html>` (com `overflow: hidden` até 1023,98 px). Quem abre folha no celular não põe rolagem própria no fundo.
 - Impressão: `@media print` em `src/Estilos.html` deixa o Mês em cores claras e esconde menus, avisos, folha e botões. Não há PDF próprio.
 - Estado global vive em um objeto curto; persistência vai para o servidor via `google.script.run`.
@@ -42,7 +42,7 @@ O front é uma SPA escrita em JavaScript vanilla, servida pelo `HtmlService`. O 
 ## Backend
 
 - Funções expostas ao front são declaradas no escopo global de `src/Codigo.gs` (ex.: `carregar`, `sincronizar`).
-- Funções privadas terminam com `_` (ex.: `lerModelo_`).
+- Funções privadas terminam com `_` e ficam no módulo do assunto (`Dados`, `Operacoes`, `Cadastros` ou `Utilidades`; ex.: `lerModelo_`).
 - Constantes globais usam `UPPER_SNAKE_CASE` (ex.: `CABECALHOS`, `MAX_OPS`).
 - A validação de formato (tipo, tamanho) vem antes da validação de negócio (revisão desatualizada, categoria inexistente).
 - Respostas para o front são JSON stringificado quando necessário; erros lançam `Error` e o front trata.

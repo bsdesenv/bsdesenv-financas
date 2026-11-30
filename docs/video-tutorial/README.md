@@ -28,8 +28,9 @@ a playlist não listados (como a série do SIG); o manifesto e os links estão e
 
 ## O cenário
 
-O app é Google Apps Script, mas o servidor de verdade (`src/Codigo.gs`) roda no Node sobre a planilha falsa de
-`testes/gas-mock.mjs`. O `servidor.mjs` serve o app de verdade (`src/Index.html`, `Estilos.html`, `App.html`) e troca a ponte
+O app é Google Apps Script, mas o servidor de verdade (`src/Codigo.gs` + `Dados.gs`, `Operacoes.gs`,
+`Cadastros.gs` e `Utilidades.gs`) roda no Node sobre a planilha falsa de `testes/gas-mock.mjs`. O
+`servidor.mjs` serve o app de verdade (`src/Index.html` com os módulos do front) e troca a ponte
 `google.script.run` por HTTP; cada requisição escolhe a base pelo cabeçalho `X-Video-Base`, por `base/atual` ou, sem nada
 ligado, por `base/dev.json`.
 

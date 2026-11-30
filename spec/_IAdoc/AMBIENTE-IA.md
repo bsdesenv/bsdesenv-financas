@@ -101,7 +101,7 @@ Nenhum. O projeto roda no Google Apps Script; não há servidor local para ferra
 | Trava | O que faz | Como testar |
 |---|---|---|
 | `pre-commit` | Bloqueia commit de `.claude/`, `.opencode/`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, `opencode.json` e dos backups reais `dados-financeiro*`; permite `spec/` e `.claude/skills/video-tutorial/` | `sh spec/_fontes/hooks/pre-commit` |
-| `commit-msg` → `spec-acompanha` | Exige que mudança em `src/Codigo.gs`, `src/App.html`, `src/appsscript.json` etc. traga `spec/` junto ou tenha `Spec-OK: <motivo>` | `sh spec/_fontes/hooks/spec-acompanha <arquivo>` |
+| `commit-msg` → `spec-acompanha` | Exige que mudança em `src/*.gs`, `src/*.html` ou `src/appsscript.json` traga `spec/` junto ou tenha `Spec-OK: <motivo>` | `sh spec/_fontes/hooks/spec-acompanha <arquivo>` |
 | `safety-net.sh` | Pede confirmação antes de comandos destrutivos (rm, drop, truncate, etc.) | `sh .claude/hooks/safety-net.test.sh` |
 
 ---

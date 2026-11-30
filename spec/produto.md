@@ -21,7 +21,7 @@ Não há papel gravado no banco nem autorização em camadas: a planilha pertenc
 
 | Módulo | O que faz | Entrada principal |
 |---|---|---|
-| Início | Responde, em ordem: quanto posso gastar, o que falta pagar, como estou nos planos e para onde foi o dinheiro | `src/Index.html` + `src/App.html` |
+| Início | Responde, em ordem: quanto posso gastar, o que falta pagar, como estou nos planos e para onde foi o dinheiro | `src/TelaInicio.html` |
 | Lançar | Registra despesa, receita ou transferência com poucos toques; parcela uma compra em 2 a 48 vezes; duplica e repete lançamentos | Tela de lançamento |
 | Todo mês | Recorrências por categoria (conta ou renda com valor, dia e débito automático); viram o plano do mês e o vencimento em "O que falta pagar" | Folha da categoria |
 | Extrato | Lista lançamentos, permite busca e filtros; importa extrato de banco (CSV e OFX) no navegador | Tela de extrato |
@@ -77,6 +77,6 @@ O usuário entra pela conta Google que criou a planilha. O app pede escopo `http
 ## Inventário detalhado
 
 - Backend: funções expostas em `src/Codigo.gs` (`doGet`, `carregar`, `estado`, `sincronizar`, `onEdit`, etc.).
-- Frontend: páginas em `src/*.html` (`Index.html`, `App.html`, `Estilos.html`).
+- Frontend: `src/Index.html` inclui `Dominio`, `Nucleo`, `Componentes`, `Folhas`, as telas, as folhas e `App`; o CSS fica em `src/Estilos.html`.
 - Testes: `testes/*.mjs`.
 - O inventário completo de nomes está na skill `bsdesenv-financas` (`spec/templates/inventario.md`).

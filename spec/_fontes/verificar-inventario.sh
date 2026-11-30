@@ -30,19 +30,19 @@ conferir() {
 
 # Funções de API do servidor (citadas como `nome()`)
 conferir "função de API" '\`[a-z][a-zA-Z0-9_]*\(\)\`' \
-  "grep -nE '^function (doGet|incluir|carregar|estado|sincronizar|onEdit)\\(' src/Codigo.gs | sed 's/.*function \\([a-zA-Z0-9_]*\\).*/\\1()/'"
+  "grep -hE '^function (doGet|incluir|carregar|estado|sincronizar|onEdit)\\(' src/Codigo.gs src/Dados.gs src/Operacoes.gs src/Cadastros.gs src/Utilidades.gs | sed 's/.*function \\([a-zA-Z0-9_]*\\).*/\\1()/'"
 
 # Funções privadas do servidor (citadas como `nome_()`)
 conferir "função privada" '\`[a-z][a-zA-Z0-9_]*_\(\)\`' \
-  "grep -nE '^function [a-z][a-zA-Z0-9_]*_\\(' src/Codigo.gs | sed 's/.*function \\([a-zA-Z0-9_]*\\).*/\\1()/'"
+  "grep -hE '^function [a-z][a-zA-Z0-9_]*_\\(' src/Codigo.gs src/Dados.gs src/Operacoes.gs src/Cadastros.gs src/Utilidades.gs | sed 's/.*function \\([a-zA-Z0-9_]*\\).*/\\1()/'"
 
 # Constantes do servidor (citadas como `NOME_MAIUSCULO`)
 conferir "constante" '\`[A-Z][A-Z0-9_]*\`' \
-  "grep -oE '^var [A-Z][A-Z0-9_]*' src/Codigo.gs | sed 's/^var //'"
+  "grep -hoE '^var [A-Z][A-Z0-9_]*' src/Codigo.gs src/Dados.gs src/Operacoes.gs src/Cadastros.gs src/Utilidades.gs | sed 's/^var //'"
 
-# Telas do front (citadas como `inicio`, `lancar` etc.)
-conferir "tela" '\`[a-z][a-z0-9_-]+\`' \
-  "grep -oE 'data-route=\"[a-z][a-z0-9_-]*\"' src/App.html | sed 's/data-route=\"//; s/\"$//'"
+# Telas do front (citadas como `inicio`, `extrato` etc.)
+conferir "tela" '\`(inicio|extrato|planilha|mes|ajustes)\`' \
+  "grep -oE '^  [a-z][a-z0-9_-]*: \\{ nome:' src/App.html | sed 's/^  //; s/:.*//'"
 
 printf '\n'
 [ "$falhas" -eq 0 ] && { printf 'Inventário sem citação morta.\n'; exit 0; }

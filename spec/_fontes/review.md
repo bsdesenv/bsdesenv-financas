@@ -22,8 +22,8 @@ As regras não estão repetidas aqui, porque cópia inline deriva. **Ler só o q
 | O diff toca | Ler |
 |---|---|
 | Qualquer coisa | `spec/regras.md`, sempre |
-| `src/App.html`, `src/Estilos.html` | Seção de frontend de `spec/convencoes.md` |
-| `src/Codigo.gs` | Seção de backend de `spec/convencoes.md` |
+| `src/*.html`, `src/App.html`, `src/Estilos.html` | Seção de frontend de `spec/convencoes.md` |
+| `src/*.gs` | Seção de backend de `spec/convencoes.md` |
 | Estrutura das abas (`CABECALHOS`) | Seção de entidades de `spec/produto.md` e R-004 de `spec/regras.md` |
 | Nova operação de sincronização | R-001 e R-003 de `spec/regras.md` |
 

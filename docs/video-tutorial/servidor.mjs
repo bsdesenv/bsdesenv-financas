@@ -1,7 +1,8 @@
 // Servidor de desenvolvimento do bsdesenv-financas para a gravação dos vídeos.
 //
-// Serve o app de verdade (src/Index.html + Estilos.html + App.html) com a ponte google.script.run trocada por HTTP, e o
-// servidor de verdade (src/Codigo.gs) rodando sobre a planilha falsa de testes/gas-mock.mjs. Cada corrida de vídeo tem a
+// Serve o app de verdade (src/Index.html com os módulos do front) com a ponte google.script.run trocada por HTTP, e o
+// servidor de verdade (src/Codigo.gs + Dados.gs, Operacoes.gs, Cadastros.gs e Utilidades.gs) rodando sobre a planilha
+// falsa de testes/gas-mock.mjs. Cada corrida de vídeo tem a
 // sua base em base/<id>.json; o cenário liga uma de cada vez em base/atual. Sem base ligada, o app usa base/dev.json.
 //
 //   npm run video:servidor        (ou node docs/video-tutorial/servidor.mjs)

@@ -178,7 +178,7 @@ Os números de todos os blocos vêm de `resumo(ano, mes)`, descrito em "Regras d
 
 ## Regras de cálculo
 
-Desde a 2.8.0, as contas de um mês ficam em `contasDoMes()`, na seção 1 de `src/App.html`, entre os marcadores `<dominio>` e `</dominio>`: funções puras, sem DOM nem estado, testadas no Node por `testes/dominio.test.mjs`. `resumo(ano, mes)` só junta os dados do app e guarda o resultado até a próxima alteração ou a virada do dia. Os valores são somados em centavos inteiros e convertidos para reais no fim.
+Desde a 2.8.0, as contas de um mês ficam em `contasDoMes()`, hoje em `src/Dominio.html`, entre os marcadores `<dominio>` e `</dominio>` (na 2.8.0, era a seção 1 de `src/App.html`): funções puras, sem DOM nem estado, testadas no Node por `testes/dominio.test.mjs`. `resumo(ano, mes)` só junta os dados do app e guarda o resultado até a próxima alteração ou a virada do dia. Os valores são somados em centavos inteiros e convertidos para reais no fim.
 
 Para uma categoria num mês:
 
@@ -246,7 +246,7 @@ Um mês passado pode ser fechado. O fechamento é uma marca na aba `config`: a c
 
 ## Recorrências, parcelas e transporte de sobra
 
-Tudo no domínio puro (`<dominio>` de `src/App.html`), testado em `testes/dominio.test.mjs`.
+Tudo no domínio puro (`<dominio>` de `src/Dominio.html`), testado em `testes/dominio.test.mjs`.
 
 **Recorrências (3.1.0).**
 
@@ -320,7 +320,7 @@ Com `S.exemplo` definido:
 ## Fonte e cores
 
 - **Fonte:** a DM Sans (SIL Open Font License 1.1) está embutida no início de `src/Estilos.html`, num `@font-face` com `src` em `data:font/woff2;base64`. Cobre os pesos 400 a 700, usa `font-display: swap` e tem `unicode-range` no subconjunto latino. As barras `/` do base64 estão escapadas como `\/`, que o CSS lê como `/`. A licença fica em `docs/fontes/DM-Sans-OFL.txt`. A variável `--fonte` usa a DM Sans e, de reserva, a fonte do sistema. O app não consulta o Google Fonts. Os tamanhos de texto usam `rem`, então acompanham a fonte padrão do navegador.
-- **Ícones das categorias:** `mono(c)` em `App.html` desenha o avatar da categoria. O ícone vem de `PALAVRAS_ICONE` (palavra-chave no nome: mercado, luz, saúde, lazer, combustível, casa, telefone, educação, guardar), com a inicial como reserva, sempre `aria-hidden`; o nome acessível vem do texto da linha.
+- **Ícones das categorias:** `mono(c)` em `src/Componentes.html` desenha o avatar da categoria. O ícone vem de `PALAVRAS_ICONE` (palavra-chave no nome: mercado, luz, saúde, lazer, combustível, casa, telefone, educação, guardar), com a inicial como reserva, sempre `aria-hidden`; o nome acessível vem do texto da linha.
 - **Cores das categorias:** `corCat(id)` devolve um índice de 0 a 7, que vira a classe `.cor-N` em `Estilos.html`, com variantes para o modo escuro. As categorias que não são de renda seguem a ordem da lista (`i % 8`). As de renda começam no índice 3. Um id fora da lista cai num índice pelo nome (`corDe(id) % 8`). O mapa fica no cache de `M()`, que é zerado quando `S.versao` ou o dia muda. Verde, âmbar e vermelho ficam só para situação.
 
 ## Segurança
@@ -336,7 +336,7 @@ Com `S.exemplo` definido:
 
 - `testes/gas-mock.mjs` imita `SpreadsheetApp`, `LockService` e `HtmlService`, inclusive o que a planilha faz com texto que parece número ou fórmula. Os arquivos do servidor rodam dentro do Node na ordem `Codigo`, `Dados`, `Operacoes`, `Cadastros`, `Utilidades`.
 - `testes/servidor.test.mjs` cobre leitura do formato da v1, operações, dois aparelhos, recusas, fórmulas, importação (inclusive o tema, as marcas e as recorrências), data inválida, `onEdit` a página, as marcas `encerrada:`, `pular:` e os fechamentos `fechado:` na `config`, a aba `recorrencias` (que não é criada ao ler e nasce na primeira gravação), `categoriaSobra` e a compatibilidade com o `Codigo.gs` da versão anterior. Da 3.2.0, cobre a aba `cartoes`, as operações `cartao` e `cartao-` e a recusa de apagar cartão com lançamentos.
-- `testes/dominio.test.mjs` roda a seção 1 de `src/App.html` (entre os marcadores `<dominio>`) num `vm`: as regras do disponível, de renda, Guardar, estornos e encerramento, a propriedade "nenhum gasto aumenta o disponível", centavos, pendências, o leitor de valores e a média das sugestões; da 3.1.0, as recorrências e o plano efetivo, os vencimentos, a divisão de parcelas, o transporte de sobra e a leitura de extrato (CSV, OFX, datas, valores, ids e duplicados); da 3.2.0, a fatura (`mesDaFatura`, vencimento, ids `k<cartao>_<id>`, total em centavos), o limite (`limiteUsado`) e os sinais de Diagnósticos (`sinaisDaPlanilha`).
+- `testes/dominio.test.mjs` roda o trecho de `src/Dominio.html` (entre os marcadores `<dominio>`) num `vm`: as regras do disponível, de renda, Guardar, estornos e encerramento, a propriedade "nenhum gasto aumenta o disponível", centavos, pendências, o leitor de valores e a média das sugestões; da 3.1.0, as recorrências e o plano efetivo, os vencimentos, a divisão de parcelas, o transporte de sobra e a leitura de extrato (CSV, OFX, datas, valores, ids e duplicados); da 3.2.0, a fatura (`mesDaFatura`, vencimento, ids `k<cartao>_<id>`, total em centavos), o limite (`limiteUsado`) e os sinais de Diagnósticos (`sinaisDaPlanilha`).
 - `testes/e2e.mjs` abre o app de verdade num Chrome sem janela, ligado ao servidor de verdade. A data é fixa (18/11/2026) para os testes não dependerem do dia. Cobre lançar, editar, apagar e desfazer, dois aparelhos, queda de conexão com recarga, plano, planilha, primeiro acesso, disponível para gastar, meta de economia, cobertura do plano, foco do teclado, transbordo no celular e o aviso de versão nova com a folha de atualização assistida (GitHub simulado). Cobre também os recursos da 2.8.0 (quitar, encerrar no mês, não vem mais, estorno, lançamento rápido em outro mês, `1200x10`, valor fora do normal, aviso único) e da 2.8.1 (avisos fora da folha, repetir até dezembro com confirmação, proteção de grupo e de Guardar, importação com prévia, Desfazer em pilha e acessibilidade). Os cenários da 3.1.0 cobrem recorrências e vencimentos, parcelas, duplicar e repetir, transporte de sobra, importação de extrato (CSV e OFX) e o backup com CSVs.
 - Para rodar o e2e é preciso o `puppeteer` (`npm i -D puppeteer`, ou `PUPPETEER_MODULE` com o caminho do módulo) e um Chrome, indicado por `CHROME_PATH`. `node testes/e2e.mjs` roda os cenários; `--prints` também regrava os prints de `docs/img/`; `E2E_SO="3.1.0"` roda só os cenários com esse texto no nome.
 - Os cenários da 3.2.0 cobrem o cartão e a fatura (inclusive em 320 px), a compra no cartão, a importação e o backup com cartões, Diagnósticos, a impressão do Mês, o Novo lançamento no celular, a recorrência com fim, o teclado sem mouse e a acessibilidade.

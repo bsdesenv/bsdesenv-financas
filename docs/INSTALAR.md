@@ -1,4 +1,4 @@
-<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/appsscript.json, src/App.html, src/Index.html, src/Estilos.html -->
+<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/appsscript.json, src/Dominio.html, src/Componentes.html, src/App.html, src/Index.html, src/Estilos.html -->
 # Instalar
 
 O resultado é um endereço (termina em `/exec`) que você abre no computador e no celular. Os dados ficam numa planilha do seu Google Drive.
@@ -95,6 +95,8 @@ Os arquivos estão na pasta [`src/`](../src) deste repositório. No editor:
 | **+ › Script**, nome `Utilidades` | [`src/Utilidades.gs`](../src/Utilidades.gs) |
 | **+ › HTML**, nome `Index` | [`src/Index.html`](../src/Index.html) |
 | **+ › HTML**, nome `Estilos` | [`src/Estilos.html`](../src/Estilos.html) |
+| **+ › HTML**, nome `Dominio` | [`src/Dominio.html`](../src/Dominio.html) |
+| **+ › HTML**, nome `Componentes` | [`src/Componentes.html`](../src/Componentes.html) |
 | **+ › HTML**, nome `App` | [`src/App.html`](../src/App.html) |
 
 O **+** fica ao lado da palavra *Arquivos*, na coluna da esquerda do editor. Os nomes precisam ser exatamente os da tabela, com maiúscula e sem `.gs` nem `.html` (o editor acrescenta sozinho). Cada arquivo novo já vem com algumas linhas de exemplo: apague tudo antes de colar. Salve com `Ctrl+S`.

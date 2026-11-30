@@ -1,10 +1,10 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.7.4",
-  "ref": "v3.7.4",
+  "versao": "3.7.5",
+  "ref": "v3.7.5",
   "data": "2026-11-30",
   "novidades": [
-    "Código do servidor em módulos"
+    "Domínio e componentes em módulos"
   ],
   "arquivos": [
     {
@@ -13,7 +13,7 @@
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
       "bytes": 4641,
-      "sha256": "38e7aa1557e932b7e9e38f0ea96d6bbe5c9fe3719c5c389936ce4368a1f623ae"
+      "sha256": "b725c9fd60df16ca523bb23becb93a8a4b6290495f68bdc8b7f8ebf0df5967c2"
     },
     {
       "nome": "Dados",
@@ -52,8 +52,8 @@
       "tipo": "HTML",
       "caminho": "src/Index.html",
       "editor": "Index.html",
-      "bytes": 1164,
-      "sha256": "138703a20fff9a298392a7cb62cd23b797a26da2a92c86d4aecc2f36d81638bf"
+      "bytes": 1224,
+      "sha256": "d06d6533efe826f653c047bc56098344878d931567404b5d41f5bb0030c24437"
     },
     {
       "nome": "Estilos",
@@ -64,12 +64,28 @@
       "sha256": "cf1986c1d05f52b6211018b545348665edd35330da68537edeb31fd4ab8bcdd3"
     },
     {
+      "nome": "Dominio",
+      "tipo": "HTML",
+      "caminho": "src/Dominio.html",
+      "editor": "Dominio.html",
+      "bytes": 35164,
+      "sha256": "5ba2c302c87f6d192743cddeffc4e333bdc5ae435d16669562567a24084b2ec7"
+    },
+    {
+      "nome": "Componentes",
+      "tipo": "HTML",
+      "caminho": "src/Componentes.html",
+      "editor": "Componentes.html",
+      "bytes": 16067,
+      "sha256": "a1763fb2347ee8cc2e36740773e22dd5e4954ddb2c54124f5fe0c4252839f7ba"
+    },
+    {
       "nome": "App",
       "tipo": "HTML",
       "caminho": "src/App.html",
       "editor": "App.html",
-      "bytes": 345062,
-      "sha256": "a4cc58e85880f24b7aba8b6eb91581d265289e9f22d6dd8c54b3fb40a741ab5a"
+      "bytes": 294346,
+      "sha256": "c89ec1cc9d38440a151d6083393e030cf0476a8920f60603759c863b8d5bde16"
     },
     {
       "nome": "appsscript",

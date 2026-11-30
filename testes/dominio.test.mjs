@@ -1,5 +1,5 @@
 /**
- * Testes das regras de cálculo (seção 1 de src/App.html, entre os marcadores <dominio>).
+ * Testes das regras de cálculo (src/Dominio.html, entre os marcadores <dominio>).
  * O trecho não toca no DOM nem no estado do app: roda aqui num contexto isolado do Node.
  * Rodar:  node --test testes/dominio.test.mjs
  */
@@ -11,10 +11,10 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const fonte = fs.readFileSync(path.join(RAIZ, 'src', 'App.html'), 'utf8');
+const fonte = fs.readFileSync(path.join(RAIZ, 'src', 'Dominio.html'), 'utf8');
 const ini = fonte.indexOf('/* <dominio>');
 const fim = fonte.indexOf('/* </dominio> */');
-assert.ok(ini > 0 && fim > ini, 'os marcadores <dominio> e </dominio> existem em src/App.html');
+assert.ok(ini > 0 && fim > ini, 'os marcadores <dominio> e </dominio> existem em src/Dominio.html');
 const D = vm.runInNewContext(`${fonte.slice(ini, fim)}
 ;({ paraNumero, paraNumeros, pareceVezes, indexarAno, contasDoMes, mediaRealizada, chaveMes, faseDe, moedaRedonda,
   recorrenciasDoMes, situacaoContas, dividirParcelas, lerOFX, lerCSV, lerDataBr, lerValorBr, hash53, idImportado,

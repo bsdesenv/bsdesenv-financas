@@ -1,7 +1,7 @@
 # Feature: Organização e componentização sem mudança de comportamento
 
 > status: em-implementacao
-> Nota: fase 1 (servidor) concluída em 30/11/2026; fases 2 a 5 pendentes.
+> Nota: fases 1 (servidor) e 2 (domínio e componentes) concluídas em 30/11/2026; fases 3 a 5 pendentes.
 
 ## Contexto
 
@@ -108,7 +108,7 @@ localizar uma regra, uma tela ou uma folha sem navegar por um monólito.
 |---|---|---|---|
 | ASM-017 | O Apps Script aceita vários `.gs` e `.html` no mesmo projeto, com escopo global compartilhado. | confirmada | Plataforma e instalador com lista variável de arquivos |
 | ASM-018 | Include dentro de `App.html` não é avaliado; só o `Index.html` é template. | confirmada | `Codigo.gs::incluir()` e `testes/gas-mock.mjs::avaliarTemplate()` |
-| ASM-019 | Vários `<script>` no fim do `<body>` preservam `const` globais e a ordem de execução. | aberta | Provar na fase 2 |
+| ASM-019 | Vários `<script>` no fim do `<body>` preservam `const` globais e a ordem de execução. | confirmada | Fase 2: `Dominio`, `Componentes` e `App` com `npm test` 205/205 e e2e 130/130 |
 | ASM-020 | Instalador e atualizador aceitam arquivos novos do `versao.json` sem mudança de código. | confirmada | `testes/instalador.test.mjs` com arquivo `Extra` |
 | ASM-021 | Manter `Codigo.gs` e `App.html` como entradas evita duplicata em instalações antigas. | confirmada | Fluxo de `extras` em `instalador/Codigo.gs::trocarCodigo()` |
 | ASM-022 | O Mapa A (17 arquivos de código) é aceitável para o projeto. | aberta | Confirmar antes da fase 4; se não, usar o Mapa B |

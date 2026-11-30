@@ -19,7 +19,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RAIZ } from './gerar-versao.mjs';
 
-const PAGINAS = ['src/Index.html', 'src/App.html', 'src/Estilos.html', 'instalador/Index.html', 'instalador/Qr.html'];
+const PAGINAS = ['src/Index.html', 'src/Dominio.html', 'src/Componentes.html', 'src/App.html', 'src/Estilos.html', 'instalador/Index.html', 'instalador/Qr.html'];
 const PERIGO = /\/\/|\/\*/;
 const COMENTARIO_EM_CATCH = /\{ \/\*[^*/]*\*\/ \}/g;
 
@@ -113,7 +113,7 @@ const ORIGENS_PERMITIDAS = new Set([
   'script.google.com',
   'www.googleapis.com',
 ]);
-const ARQUIVOS_DE_ORIGEM = ['src/Index.html', 'src/App.html', 'src/Estilos.html', 'src/Codigo.gs'];
+const ARQUIVOS_DE_ORIGEM = ['src/Index.html', 'src/Dominio.html', 'src/Componentes.html', 'src/App.html', 'src/Estilos.html', 'src/Codigo.gs'];
 const ORIGEM_URL = /https?:(\\?\/){2}[a-zA-Z0-9.-]+/g;
 const CARREGA_DE_FORA = [
   /<script\b[^>]*\ssrc\s*=\s*["']?(?:https?:)?\/\//i,

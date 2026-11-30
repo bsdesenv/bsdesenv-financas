@@ -1059,6 +1059,7 @@ await caso('atualização: versão nova mostra ponto, cartão, folha com os pass
   const p = await abrir(amb, PC, url, { tema: 'light', antes: async (pg) => { pg.github.resposta = githubFalso({ versao: VERSAO_NOVA }); await copiasFalsas(pg); } });
   await pronto(p); await fontes(p);
   await verificarJa(p); await estadoAtu(p, 'nova');
+  await p.waitForSelector('.lat-item[data-tela="ajustes"] .ponto-novo', { timeout: 5000 });
   assert.ok(await p.$('.lat-item[data-tela="ajustes"] .ponto-novo'), 'ponto no item Ajustes');
   assert.equal(await p.$eval('.lat-item[data-tela="ajustes"]', (e) => e.getAttribute('aria-label')), 'Ajustes, nova versão disponível');
   assert.equal(await p.$eval('.versao-nova', (e) => e.textContent), `v${instalada} · nova ${VERSAO_NOVA}`);

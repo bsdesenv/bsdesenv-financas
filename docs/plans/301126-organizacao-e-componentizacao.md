@@ -441,3 +441,13 @@ introduzido contrato novo. As fases 6 e 7 são independentes e podem ser reverti
   `docs/ARQUITETURA.md`, `INSTALAR.md` e `ATUALIZAR.md` atualizados. Ainda sem commit, tag ou push.
 - **Portão.** Verde. `docs/SEGURANCA.md` foi tocado para registrar que a divisão em arquivos não
   mudou escopo, permissão nem fluxo de autorização; não é preciso `Doc-OK` neste commit.
+- **Fase 2 executada.** `Dominio.html` (697 linhas) recebeu o trecho puro entre `<dominio>` e
+  `</dominio>`, sem `$`, `$$`, `mascararValor()`, `hora()` nem `sleep()`. `Componentes.html` (233)
+  recebeu esses helpers, os ícones, as peças de HTML e os avisos. `App.html` ficou com 4.247
+  linhas; o `Index` inclui `Dominio`, `Componentes` e `App` no fim do `<body>`.
+- **Prova da fase 2.** `npm test` 205/205, `npm run test:e2e` 130/130 e `versao.json` com 11
+  arquivos na ordem de carga. O e2e ganhou uma espera pelo ponto de versão nova, que dependia do
+  próximo quadro de renderização.
+- **Release 3.7.5 preparado.** `CHANGELOG.md`, `package.json`, `Codigo.gs`, `versao.json`,
+  `docs/ARQUITETURA.md`, `INSTALAR.md`, `ATUALIZAR.md` e a feature atualizados. Ainda sem commit,
+  tag ou push.

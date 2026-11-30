@@ -1,3 +1,8 @@
+## 3.7.5 — 2026-11-30
+
+### Mudou
+- **Domínio e componentes em módulos.** As regras puras e a formatação saíram para `Dominio.html`; helpers de interface, ícones, peças de HTML e avisos foram para `Componentes.html`. Nenhuma tela, texto ou regra muda.
+
 ## 3.7.4 — 2026-11-30
 
 ### Mudou

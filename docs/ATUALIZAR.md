@@ -1,4 +1,4 @@
-<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/App.html -->
+<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/Dominio.html, src/Componentes.html, src/App.html -->
 # Atualizar
 
 ## Da versão 2 em diante
@@ -96,6 +96,8 @@ A 2.8.0 muda as contas do mês, não os dados. Nenhuma aba nem coluna nova.
 | `Utilidades` (novo) | **+ › Script**, nome `Utilidades`, cole [`src/Utilidades.gs`](../src/Utilidades.gs) |
 | `Index` | apague tudo e cole [`src/Index.html`](../src/Index.html) |
 | `Estilos` (novo) | **+ › HTML**, nome `Estilos`, cole [`src/Estilos.html`](../src/Estilos.html) |
+| `Dominio` (novo) | **+ › HTML**, nome `Dominio`, cole [`src/Dominio.html`](../src/Dominio.html) |
+| `Componentes` (novo) | **+ › HTML**, nome `Componentes`, cole [`src/Componentes.html`](../src/Componentes.html) |
 | `App` (novo) | **+ › HTML**, nome `App`, cole [`src/App.html`](../src/App.html) |
 
 Para copiar cada arquivo inteiro, use o botão **Copy raw file** do GitHub (veja [Como copiar um arquivo do GitHub](INSTALAR.md#como-copiar-um-arquivo-do-github)). Salve com `Ctrl+S`. O manifesto [`src/appsscript.json`](../src/appsscript.json) é opcional (veja o passo 3 de [INSTALAR.md](INSTALAR.md)).

@@ -1,0 +1,697 @@
+<script>
+'use strict';
+/* =====================================================================
+   Dominio: regras puras e formatação
+   ===================================================================== */
+/* <dominio> A seção 1 vai até o marcador de fim e não toca no DOM nem no estado:
+   testes/dominio.test.mjs roda este trecho no Node. */
+/* =====================================================================
+   1. Utilidades e regras de cálculo
+   ===================================================================== */
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const MESES_C = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const Mes = (m) => cap(MESES[m - 1]);
+const MesC = (m) => cap(MESES_C[m - 1]);
+const GRUPOS = { fixo: 'Fixos', variavel: 'Variáveis', renda: 'Rendas' };
+const ORDEM_GRUPOS = ['fixo', 'variavel', 'renda'];
+/* Endereços aqui usam https:\/\/ (para o JavaScript, é a mesma barra dupla). O Google tira os
+   comentários deste script antes de servir a página e às vezes confunde a barra dupla de um
+   endereço com começo de comentário, cortando a linha: foi o que travou a 2.7.0.
+   A regra completa está em testes/htmlservice.test.mjs. */
+const URL_PROJETO = 'https:\/\/github.com/bsdesenv/bsdesenv-financas';
+const _moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const _num = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const arred = (v) => Math.round((Number(v) || 0) * 100) / 100;
+const moeda = (v) => _moeda.format(arred(v)).replace('-', '−');
+const num = (v) => _num.format(arred(v)).replace('-', '−');
+const _moedaInt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+const moedaRedonda = (v) => { const r = Math.round(Number(v) || 0); return _moedaInt.format(r === 0 ? 0 : r).replace('-', '−'); };
+const pct1 = (v) => (Number(v) || 0).toFixed(1).replace('.', ',');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const normal = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const novoId = () => 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const novoGrupoParcela = () => 'p' + (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + '0000000000').slice(0, 10);
+const diasNoMes = (a, m) => new Date(a, m, 0).getDate();
+const chaveMes = (a, m) => a * 12 + (m - 1);
+const deChave = (k) => ({ ano: Math.floor(k / 12), mes: (k % 12) + 1 });
+const dois = (n) => String(n).padStart(2, '0');
+const isoData = (a, m, d) => `${a}-${dois(m)}-${dois(d || 1)}`;
+function hoje() { const d = new Date(); return { ano: d.getFullYear(), mes: d.getMonth() + 1, dia: d.getDate() }; }
+function faseDe(ano, mes, h) {
+  const a = chaveMes(ano, mes); const b = chaveMes(h.ano, h.mes);
+  return a < b ? 'passado' : a > b ? 'futuro' : 'atual';
+}
+function fase(ano, mes) { return faseDe(ano, mes, hoje()); }
+function corDe(id) { let h = 7; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 10; }
+
+/**
+ * "1.234,56" | "1.500" | "1200" | "12.5" | "R$ 89,90" | "−50" → número. Texto inválido → null.
+ * Aceita o sinal "−" (U+2212), que é o que o app mostra nos valores negativos.
+ */
+function paraNumero(txt) {
+  let t = String(txt ?? '').replace(/−/g, '-').replace(/\s/g, '').replace(/^([-+]?)r\$/i, '$1');
+  if (!t || !/^[-+]?[\d.,]+$/.test(t)) return null;
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  else if (/^[-+]?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  const v = Number(t);
+  return Number.isFinite(v) ? arred(v) : null;
+}
+/**
+ * Vários valores: "217,93 176,15+64,86" → três; "36*4" → quatro de 36. Pedaço inválido → null.
+ * Só o asterisco multiplica: "1200x10" lembra parcelamento e não vira dez lançamentos.
+ */
+function paraNumeros(txt) {
+  // "+" entre números separa valores (sem lookbehind: quebraria o Safari antigo)
+  const partes = String(txt ?? '').replace(/([\d,.])\+(?=\d)/g, '$1 ').trim().split(/[\s;]+/).filter(Boolean);
+  const out = [];
+  for (const p of partes) {
+    const m = p.match(/^(.+?)\*(\d{1,3})$/);
+    const v = paraNumero(m ? m[1] : p);
+    if (v === null) return null;
+    for (let i = 0, n = m ? Math.min(Number(m[2]), 120) : 1; i < n; i++) out.push(v);
+  }
+  return out;
+}
+/** "1200x10", "36x4", "50×3": jeito de escrever parcelas ou repetição que o app não multiplica. */
+const pareceVezes = (txt) => /^[-+−]?\d[\d.,]*[x×]\d{1,3}$/i.test(String(txt ?? '').trim().split(/\s+/)[0] || '');
+
+/* Contas do mês em centavos inteiros: somar reais em ponto flutuante deixa resíduos
+   (1389,4899999999998) que viram "−R$ 0,00" e falsos "acima do plano". */
+const centavos = (v) => Math.round((Number(v) || 0) * 100);
+const VAZIA = { cent: 0, soma: 0, qtd: 0, itens: [] };
+
+/** Índice de um ano: por "categoria|mês", a soma (em centavos e em reais), a quantidade e os lançamentos. */
+function indexarAno(bloco) {
+  const lanc = (bloco && bloco.lancamentos) || [];
+  const cel = new Map();
+  for (const l of lanc) {
+    const k = l.categoriaId + '|' + l.mes;
+    let c = cel.get(k);
+    if (!c) cel.set(k, (c = { cent: 0, soma: 0, qtd: 0, itens: [] }));
+    c.cent += centavos(l.valor); c.qtd++; c.itens.push(l);
+  }
+  for (const c of cel.values()) c.soma = c.cent / 100;
+  return { cel, orc: (bloco && bloco.orcamento) || {}, lanc };
+}
+
+/**
+ * Contas de um mês (regra da 2.8.0; detalhes em docs/ARQUITETURA.md).
+ * O lançado conta sempre, no valor exato. Cada plano reserva o que ainda falta dele até o fim
+ * do mês, ou até a categoria ser encerrada no mês ("Quitar", "Encerrar", "Não vem mais"):
+ *   renda       = recebida + a receber (o que falta das rendas previstas)
+ *   disponível  = renda − já saiu − contas a pagar (fixos) − falta guardar − ainda nos planos (variáveis)
+ * Assim gastar dentro do plano não mexe no disponível, gastar fora dele reduz na mesma medida,
+ * e receber parte de uma renda prevista não derruba o número.
+ *   p = { cats, idx, ano, mes, hoje, gid, encerrada(cid), recorrentes (Map de recorrenciasDoMes), sid }
+ * Plano do mês: o gravado vale; sem gravado, o das recorrências do mês (quando houver).
+ */
+function contasDoMes(p) {
+  const { cats, idx, ano, mes, gid } = p;
+  const recMap = p.recorrentes || new Map(); const sid = p.sid;
+  const h = p.hoje; const enc = p.encerrada || (() => false);
+  const f = faseDe(ano, mes, h);
+  const t = {
+    recebida: 0, aReceber: 0, rendaPlano: 0, jaSaiu: 0, contasAPagar: 0, faltaGuardar: 0, nosPlanos: 0,
+    guardadoPlano: 0, guardadoReal: 0, gastoConsumoReal: 0, planoGastos: 0, gastoComPlano: 0, semPlano: 0,
+    legRenda: 0, legSaidas: 0,
+  };
+  let qtd = 0; let qtdGastos = 0; let qtdConsumo = 0; let semPlanoQtd = 0;
+  const porCat = []; const pend = [];
+  for (const c of cats) {
+    const cel = idx.cel.get(c.id + '|' + mes) || VAZIA;
+    const o = idx.orc[c.id];
+    const gravado = Boolean(o) && o[mes] !== undefined && o[mes] !== null && o[mes] !== '';
+    const rec = gravado ? undefined : recMap.get(c.id);
+    const planoC = gravado ? Math.max(0, centavos(o[mes])) : rec ? Math.max(0, rec.cent) : 0;
+    const realC = cel.cent;
+    const encerrada = Boolean(planoC && enc(c.id));
+    let faltaC = planoC > 0 && !encerrada ? Math.max(0, planoC - realC) : 0;
+    qtd += cel.qtd;
+    if (c.grupo === 'renda') {
+      t.recebida += realC; t.aReceber += faltaC; t.rendaPlano += planoC;
+      t.legRenda += cel.qtd ? realC : planoC;
+      if (faltaC > 0) pend.push({ c, cent: faltaC, renda: true });
+    } else {
+      t.jaSaiu += realC; qtdGastos += cel.qtd;
+      t.legSaidas += cel.qtd ? realC : planoC;
+      if (c.id === gid) {
+        // Resgate (guardado negativo) não aumenta o que falta guardar.
+        faltaC = planoC > 0 && !encerrada ? Math.max(0, planoC - Math.max(0, realC)) : 0;
+        t.guardadoPlano += planoC; t.guardadoReal += realC; t.faltaGuardar += faltaC;
+        if (faltaC > 0) pend.push({ c, cent: faltaC });
+      } else {
+        t.gastoConsumoReal += realC; qtdConsumo += cel.qtd; t.planoGastos += planoC;
+        if (planoC) t.gastoComPlano += realC;
+        else if (realC) { t.semPlano += realC; semPlanoQtd++; }
+        if (c.grupo === 'fixo') {
+          t.contasAPagar += faltaC;
+          if (faltaC > 0) pend.push({ c, cent: faltaC });
+        } else {
+          t.nosPlanos += faltaC;
+          if (planoC > 0 && !cel.qtd && !encerrada) pend.push({ c, cent: planoC });
+        }
+      }
+    }
+    porCat.push({
+      c,
+      v: {
+        valor: (cel.qtd ? realC : planoC) / 100, real: realC / 100, qtd: cel.qtd, plano: planoC / 100,
+        tipo: cel.qtd ? 'real' : planoC ? 'previsto' : 'vazio', fase: f, falta: faltaC / 100, encerrada,
+        ...(rec ? { recorrente: true } : {}),
+      },
+    });
+  }
+  const R = (cent) => cent / 100;
+  const reservado = t.contasAPagar + t.faltaGuardar + t.nosPlanos;
+  const disponivel = t.recebida + t.aReceber - t.jaSaiu - reservado;
+  const transporteC = sid ? (idx.cel.get(sid + '|' + mes) || VAZIA).cent : 0;
+  const dias = diasNoMes(ano, mes);
+  const restantes = f === 'atual' ? dias - h.dia + 1 : 0;
+  const pendSaidas = pend.filter((x) => !x.renda).reduce((a, x) => a + x.cent, 0);
+  const pendRenda = pend.filter((x) => x.renda).reduce((a, x) => a + x.cent, 0);
+  return {
+    fase: f, dias, restantes, qtd, qtdGastos, qtdConsumo, semPlanoQtd, porCat,
+    ritmo: f === 'atual' ? h.dia / dias : f === 'passado' ? 1 : 0,
+    renda: R(t.recebida + t.aReceber), recebida: R(t.recebida), aReceber: R(t.aReceber), rendaPlano: R(t.rendaPlano),
+    jaSaiu: R(t.jaSaiu), contasAPagar: R(t.contasAPagar), faltaGuardar: R(t.faltaGuardar), nosPlanos: R(t.nosPlanos),
+    reservado: R(reservado), saidasPrevistas: R(t.jaSaiu + reservado),
+    disponivel: R(disponivel), sobraRealizada: R(t.recebida - t.jaSaiu),
+    porDia: restantes ? Math.floor(disponivel / restantes / 100) : 0,
+    guardadoPlano: R(t.guardadoPlano), guardadoReal: R(t.guardadoReal), gastoConsumoReal: R(t.gastoConsumoReal),
+    planoGastos: R(t.planoGastos), gastoComPlano: R(t.gastoComPlano), semPlano: R(t.semPlano),
+    pendencias: { qtd: pend.length, saidas: R(pendSaidas), renda: R(pendRenda), itens: pend.map((x) => ({ c: x.c, valor: R(x.cent), renda: Boolean(x.renda) })) },
+    // Regra até a 2.7: o lançado substitui o plano no primeiro lançamento. Só para o aviso "O que mudou".
+    legado: { disponivel: R(t.legRenda - t.legSaidas) },
+    rendaReal: R(t.recebida), gastoReal: R(t.jaSaiu), sobraReal: R(t.recebida - t.jaSaiu),
+    transporte: R(transporteC), resultado: R(t.recebida - t.jaSaiu - transporteC),
+  };
+}
+
+/**
+ * Média do lançado nos 3 meses anteriores ao planejado, sem o mês corrente (que ainda está pela
+ * metade) e sem planos: mês sem lançamento conta zero, a partir do primeiro mês com dados.
+ *   p = { somaDe(ano, mes) → reais, alvo: chaveMes, atual: chaveMes, inicio: chaveMes }
+ */
+function mediaRealizada(p) {
+  const fim = Math.min(p.alvo, p.atual) - 1;
+  const ini = Math.max(fim - 2, p.inicio);
+  let cent = 0; let n = 0;
+  for (let k = fim; k >= ini; k--) { const d = deChave(k); cent += centavos(p.somaDe(d.ano, d.mes)); n++; }
+  return n ? Math.round(cent / n) / 100 : 0;
+}
+
+/* ---------------------------------------------------------------------
+   3.1.0: recorrências, parcelas, situação das contas e leitura de extrato.
+   Só cálculo: não toca no DOM nem no estado.
+   --------------------------------------------------------------------- */
+const ausente = (v) => v === null || v === undefined || v === '';
+/** Ordem das contas: dia crescente (sem dia por último) e, depois, descrição. */
+function ordemItem(a, b) {
+  const da = ausente(a.dia) ? Infinity : a.dia;
+  const db = ausente(b.dia) ? Infinity : b.dia;
+  if (da !== db) return da < db ? -1 : 1;
+  return String(a.r.descricao ?? '').localeCompare(String(b.r.descricao ?? ''), 'pt-BR');
+}
+/**
+ * Recorrências do mês: Map categoriaId → { cent, itens }. Entra a recorrência ativa, que já começou
+ * (inicio aaaamm) e não terminou (fim vazio ou aaaamm <= fim). Item pulado (pulada(id)) aparece com
+ * pulada: true e não entra no cent. O dia é limitado ao último dia do mês.
+ */
+function recorrenciasDoMes(recs, ano, mes, pulada) {
+  const aaaamm = ano * 100 + mes;
+  const ultimo = diasNoMes(ano, mes);
+  const out = new Map();
+  for (const r of recs || []) {
+    if (!r || !r.ativa) continue;
+    if (!(Number(r.inicio) <= aaaamm)) continue;
+    if (!ausente(r.fim) && aaaamm > Number(r.fim)) continue;
+    const pul = typeof pulada === 'function' ? Boolean(pulada(r.id)) : false;
+    const cent = centavos(r.valor);
+    const d = Number(r.dia);
+    const dia = ausente(r.dia) || !(d >= 1) ? null : Math.min(d, ultimo);
+    let g = out.get(r.categoriaId);
+    if (!g) out.set(r.categoriaId, (g = { cent: 0, itens: [] }));
+    if (!pul) g.cent += cent;
+    g.itens.push({ r, cent, dia, pulada: pul });
+  }
+  for (const g of out.values()) g.itens.sort(ordemItem);
+  return out;
+}
+
+/**
+ * Situação das contas de uma categoria: o lançado (realCent, nunca negativo) é distribuído em ordem
+ * de dia, guloso. Itens pulados ficam de fora. atrasada: venceu antes de hoje, falta pagar e não é
+ * automática (débito automático não vira atraso: vira "debitada, confirme").
+ */
+function situacaoContas(itens, realCent, hojeDia) {
+  let resta = Math.max(0, Number(realCent) || 0);
+  const ativos = (itens || []).filter((i) => !i.pulada).slice().sort(ordemItem);
+  const hoje = !ausente(hojeDia);
+  return ativos.map((it) => {
+    const pagoCent = Math.max(0, Math.min(resta, it.cent));
+    resta -= pagoCent;
+    const restante = it.cent - pagoCent;
+    return {
+      r: it.r, cent: it.cent, dia: it.dia, pagoCent, restante, pago: restante <= 0,
+      atrasada: hoje && !ausente(it.dia) && it.dia < hojeDia && restante > 0 && !it.r.automatico,
+      venceHoje: hoje && it.dia === hojeDia && restante > 0,
+    };
+  });
+}
+
+/** Divide um total em centavos em n parcelas inteiras; a sobra do arredondamento vai para a primeira. */
+function dividirParcelas(totalCent, n) {
+  const k = Number(n);
+  if (!Number.isInteger(k) || k < 2 || k > 48) throw new RangeError('o número de parcelas deve estar entre 2 e 48');
+  const total = Math.round(Number(totalCent) || 0);
+  const base = Math.trunc(total / k);
+  const sobra = total - base * k;
+  return Array.from({ length: k }, (_, i) => (i === 0 ? base + sobra : base));
+}
+
+/** Data real (mês de 1 a 12, dia dentro do mês). */
+function dataValida(ano, mes, dia) {
+  return Number.isInteger(ano) && mes >= 1 && mes <= 12 && dia >= 1 && dia <= diasNoMes(ano, mes);
+}
+
+/** Texto de data brasileiro ou ISO → { ano, mes, dia }; qualquer outra coisa ou data inexistente é null. */
+function lerDataBr(txt) {
+  const t = String(txt ?? '').trim();
+  const ok = (ano, mes, dia) => (dataValida(ano, mes, dia) ? { ano, mes, dia } : null);
+  let m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})$/);
+  if (m) return ok(m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]), Number(m[2]), Number(m[1]));
+  m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) return ok(Number(m[1]), Number(m[2]), Number(m[3]));
+  m = t.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/) || t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  if (m) return ok(Number(m[3]), Number(m[2]), Number(m[1]));
+  return null;
+}
+
+/**
+ * Valor em formato brasileiro ou americano → número; texto inválido é null. Aceita "R$", o sinal
+ * Unicode de menos, parênteses (negativo), sufixo " D" (negativo) e " C" (positivo).
+ */
+function lerValorBr(txt) {
+  let s = String(txt ?? '').replace(/−/g, '-').trim();
+  if (!s) return null;
+  let neg = false;
+  const par = s.match(/^\((.*)\)$/);
+  if (par) { neg = true; s = par[1]; }
+  const suf = s.match(/\s*([DC])$/i);
+  if (suf) { neg = suf[1].toUpperCase() === 'D'; s = s.slice(0, suf.index); }
+  s = s.replace(/r\$/i, '').replace(/\s/g, '');
+  const sinal = s.match(/^([-+]?)(.*)$/);
+  if (sinal[1] === '-' && !suf) neg = true;
+  const corpo = sinal[2];
+  if (!/^\d+([.,]\d+)*$/.test(corpo)) return null;
+  const temC = corpo.includes(','); const temP = corpo.includes('.');
+  let num = corpo;
+  if (temC && temP) {
+    const dec = corpo.lastIndexOf(',') > corpo.lastIndexOf('.') ? ',' : '.';
+    num = corpo.split(dec === ',' ? '.' : ',').join('').replace(dec, '.');
+  } else if (temC) {
+    num = corpo.split(',').length > 2 ? corpo.split(',').join('') : corpo.replace(',', '.');
+  } else if (temP && /^\d{1,3}(\.\d{3})+$/.test(corpo)) {
+    num = corpo.split('.').join('');
+  }
+  const v = Number(num);
+  if (!Number.isFinite(v)) return null;
+  return neg ? -v : v;
+}
+
+/** cyrb53 com semente: inteiro de 53 bits em base 36. */
+function hash53(str, seed) {
+  const s = String(str);
+  let h1 = 0xdeadbeef ^ seed; let h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507);
+  h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507);
+  h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+/** Id estável de um lançamento importado: cabe no formato de id aceito pelo servidor. */
+function idImportado(conta, chave) {
+  const k = String(conta ?? '') + '|' + String(chave);
+  return 'x' + hash53(k, 0) + hash53(k, 1);
+}
+
+/** Descrição para comparar: minúscula, sem acento, espaços colapsados e sem pontuação nas pontas. */
+function normDesc(s) {
+  return normal(s).replace(/\s+/g, ' ').trim().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+}
+
+/**
+ * Classifica cada linha do extrato contra os lançamentos já existentes. Status, nesta ordem:
+ * invalida, duplicada-arquivo, ja-importada, possivel-duplicada, nova.
+ * linhas = [{ fitid, data, valor, descricao }]; existentes = [{ id, ano, mes, dia, valor, descricao }].
+ */
+function classificarExtrato(linhas, existentes, conta) {
+  const cta = conta ?? '';
+  const ex = existentes || [];
+  const ja = new Set(ex.map((e) => e.id));
+  const emExistentes = new Map();
+  for (const e of ex) {
+    const k = isoData(e.ano, e.mes, e.dia) + '|' + Math.abs(centavos(e.valor)) + '|' + normDesc(e.descricao);
+    emExistentes.set(k, (emExistentes.get(k) || 0) + 1);
+  }
+  const porChave = new Map(); const porAbs = new Map(); const fitids = new Set();
+  return (linhas || []).map((l) => {
+    const base = { fitid: l.fitid || null, data: l.data || null, valor: Number.isFinite(l.valor) ? l.valor : null, descricao: l.descricao ?? '' };
+    if (!l.data) return { ...base, ocorrencia: null, chave: null, id: null, status: 'invalida', motivo: 'sem data' };
+    if (!Number.isFinite(l.valor)) return { ...base, ocorrencia: null, chave: null, id: null, status: 'invalida', motivo: 'sem valor' };
+    const dk = isoData(l.data.ano, l.data.mes, l.data.dia);
+    const desc = normDesc(l.descricao);
+    const vc = centavos(l.valor);
+    const kSinal = dk + '|' + vc + '|' + desc;
+    const kAbs = dk + '|' + Math.abs(vc) + '|' + desc;
+    const oc = (porChave.get(kSinal) || 0) + 1; porChave.set(kSinal, oc);
+    const ocAbs = (porAbs.get(kAbs) || 0) + 1; porAbs.set(kAbs, ocAbs);
+    const chave = l.fitid ? String(l.fitid) : kSinal + '|' + oc;
+    const id = idImportado(cta, chave);
+    let status = 'nova';
+    if (l.fitid && fitids.has(String(l.fitid))) status = 'duplicada-arquivo';
+    else if (ja.has(id)) status = 'ja-importada';
+    else if (ocAbs <= (emExistentes.get(kAbs) || 0)) status = 'possivel-duplicada';
+    if (l.fitid) fitids.add(String(l.fitid));
+    return { ...base, ocorrencia: oc, chave, id, status, motivo: null };
+  });
+}
+
+/** Separador entre ; , e tab, pela consistência das colunas nas primeiras linhas. Aspas com "" escapado. */
+function lerCSV(texto) {
+  const txt = String(texto ?? '').replace(/^﻿/, '');
+  const ler = (sep) => {
+    const linhas = []; let linha = []; let campo = ''; let aspas = false;
+    for (let i = 0; i < txt.length; i++) {
+      const ch = txt[i];
+      if (aspas) {
+        if (ch !== '"') campo += ch;
+        else if (txt[i + 1] === '"') { campo += '"'; i++; }
+        else aspas = false;
+      } else if (ch === '"') aspas = true;
+      else if (ch === sep) { linha.push(campo); campo = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && txt[i + 1] === '\n') i++;
+        linha.push(campo); linhas.push(linha); linha = []; campo = '';
+      } else campo += ch;
+    }
+    if (campo !== '' || linha.length) { linha.push(campo); linhas.push(linha); }
+    return linhas.filter((l) => l.some((c) => c.trim() !== ''));
+  };
+  let melhor = null;
+  for (const sep of [';', ',', '\t']) {
+    const linhas = ler(sep);
+    const cols = linhas.slice(0, 5).map((l) => l.length);
+    if (!cols.length) continue;
+    const consistente = cols[0] > 1 && cols.every((c) => c === cols[0]);
+    const pontos = (consistente ? 1000 : 0) + cols[0];
+    if (!melhor || pontos > melhor.pontos) melhor = { sep, pontos, linhas };
+  }
+  return melhor ? { sep: melhor.sep, linhas: melhor.linhas } : { sep: ';', linhas: [] };
+}
+
+/** Chave com mais ocorrências no Map (empate: a que apareceu primeiro); vazio é null. */
+function maisUsada(cont) {
+  let best = null; let n = 0;
+  for (const [k, v] of cont) if (v > n) { best = k; n = v; }
+  return best;
+}
+const HIST_NORMALIZADO = new WeakMap();
+/** Descrição normalizada e primeira palavra de cada item do histórico, guardadas por array (muda o tamanho, recalcula). */
+function normalizarHistorico(historico) {
+  const guardado = HIST_NORMALIZADO.get(historico);
+  if (guardado && guardado.n === historico.length) return guardado.itens;
+  const itens = historico.map((h) => {
+    const d = normDesc(h && h.descricao);
+    return { cat: h && h.categoriaId, d, p: d.split(' ')[0] };
+  });
+  HIST_NORMALIZADO.set(historico, { n: historico.length, itens });
+  return itens;
+}
+/**
+ * Sugere a categoria pelo histórico [{ descricao, categoriaId }]: primeiro a mesma descrição normalizada;
+ * senão a mesma primeira palavra (3 letras ou mais). Sem pista: null.
+ */
+function sugerirCategoria(descricao, historico) {
+  const nd = normDesc(descricao);
+  if (!nd) return null;
+  const itens = normalizarHistorico(historico || []);
+  const contar = (casa) => {
+    const cont = new Map();
+    for (const h of itens) {
+      if (!h.cat || !casa(h)) continue;
+      cont.set(h.cat, (cont.get(h.cat) || 0) + 1);
+    }
+    return maisUsada(cont);
+  };
+  const igual = contar((h) => h.d === nd);
+  if (igual !== null) return igual;
+  const primeira = nd.split(' ')[0];
+  if (primeira.length < 3) return null;
+  return contar((h) => h.p === primeira);
+}
+
+/** Extrato OFX (SGML ou XML). Conta: BANKID/ACCTID; cartão: CCACCTFROM/ACCTID. */
+function lerOFX(texto) {
+  const txt = String(texto ?? '');
+  const campo = (bloco, tag) => {
+    const m = bloco.match(new RegExp('<' + tag + '>([^<\\r\\n]*)', 'i'));
+    return m ? m[1].trim() : '';
+  };
+  const dataOfx = (s) => {
+    const m = String(s).match(/^(\d{4})(\d{2})(\d{2})/);
+    if (!m) return null;
+    const ano = Number(m[1]); const mes = Number(m[2]); const dia = Number(m[3]);
+    return dataValida(ano, mes, dia) ? { ano, mes, dia } : null;
+  };
+  const valorOfx = (s) => {
+    const t = String(s).replace(/−/g, '-').replace(/\s/g, '');
+    if (!/^[-+]?\d+([.,]\d+)?$/.test(t)) return null;
+    return arred(Number(t.replace(',', '.')));
+  };
+  const decodificar = (s) => String(s ?? '')
+    .replace(/&(amp|lt|gt|quot|apos);/g, (_, n) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[n]))
+    .trim();
+  const cab = txt.split(/<STMTTRN>/i)[0];
+  let conta = '';
+  if (/<BANKACCTFROM>/i.test(cab)) {
+    conta = [campo(cab, 'BANKID'), campo(cab, 'ACCTID')].filter(Boolean).join('/');
+  } else if (/<CCACCTFROM>/i.test(cab)) {
+    const acct = campo(cab, 'ACCTID');
+    conta = acct ? 'CCACCTFROM/' + acct : '';
+  }
+  const itens = txt.split(/<STMTTRN>/i).slice(1).map((bloco) => {
+    const b = bloco.split(/<\/STMTTRN>/i)[0];
+    return {
+      fitid: campo(b, 'FITID') || null,
+      data: dataOfx(campo(b, 'DTPOSTED')),
+      valor: valorOfx(campo(b, 'TRNAMT')),
+      descricao: decodificar(campo(b, 'MEMO') || campo(b, 'NAME')),
+    };
+  });
+  return { conta, itens };
+}
+
+/** Texto "1200x10" → { valor, vezes } (vezes de 2 a 48); qualquer outra coisa, ou fora da faixa, é null. */
+function lerVezes(token) {
+  const m = String(token ?? '').trim().match(/^([-+−]?\d[\d.,]*)[x×](\d{1,3})$/i);
+  if (!m) return null;
+  const valor = paraNumero(m[1]); const vezes = Number(m[2]);
+  if (valor === null || !(vezes >= 2 && vezes <= 48)) return null;
+  return { valor, vezes };
+}
+/** Descrição de parcela: "geladeira (3/10)" ou, sem base, "Parcela 3/10". */
+function montarDescParcela(base, k, n) {
+  const b = String(base ?? '').trim();
+  return b ? `${b} (${k}/${n})` : `Parcela ${k}/${n}`;
+}
+/** Desfaz montarDescParcela: { base, k, n }; descrição que não é de parcela devolve k e n nulos. */
+function baseParcela(desc) {
+  const s = String(desc ?? '').trim();
+  const m = s.match(/^(.*?)\s*\((\d{1,2})\/(\d{1,2})\)$/) || s.match(/^()Parcela (\d{1,2})\/(\d{1,2})$/);
+  return m ? { base: m[1].trim(), k: Number(m[2]), n: Number(m[3]) } : { base: s, k: null, n: null };
+}
+/** Id de lançamento de parcela: "p" + 10 caracteres + "-" + número da parcela com dois dígitos; compra de cartão tem o prefixo do cartão. */
+const ehIdParcela = (id) => /^(?:k[a-z0-9]{10}_)?p[a-z0-9]{10}-\d{2}$/.test(String(id ?? ''));
+/** Mês com deslocamento: mesMais(2026, 12, 1) é { ano: 2027, mes: 1 }. */
+function mesMais(ano, mes, n) {
+  const total = ano * 12 + (mes - 1) + n;
+  const anoNovo = Math.floor(total / 12);
+  return { ano: anoNovo, mes: total - anoNovo * 12 + 1 };
+}
+/**
+ * Mês em que a compra feita em (ano, mes, dia) é paga, em regime de caixa.
+ * Cartão: { id, nome, fechamento (1-31), vencimento (1-31), limite (número|null), ativo }.
+ * Compra até o dia de fechamento entra na fatura que fecha no mês; vencimento depois do fechamento paga no mesmo mês, senão no seguinte.
+ */
+function mesDaFatura(cartao, ano, mes, dia) {
+  const fecha = dia <= cartao.fechamento ? { ano, mes } : mesMais(ano, mes, 1);
+  return cartao.vencimento > cartao.fechamento ? fecha : mesMais(fecha.ano, fecha.mes, 1);
+}
+/** Vencimento limitado ao último dia do mês: dia 31 em fevereiro vira 28 ou 29. */
+function diaDoVencimento(cartao, ano, mes) {
+  return Math.min(cartao.vencimento, diasNoMes(ano, mes));
+}
+/** Id de lançamento de cartão: o id do cartão, "_" e o id do lançamento. */
+function idNoCartao(cartaoId, id) {
+  return cartaoId + '_' + id;
+}
+/** Id do cartão de um lançamento ("k" + 10 caracteres + "_"), ou null se o lançamento não é de cartão. */
+function cartaoDoId(id) {
+  const m = String(id ?? '').match(/^(k[a-z0-9]{10})_/);
+  return m ? m[1] : null;
+}
+/** Lançamentos do cartão de todos os anos, em ordem de ano, mês, dia e id. */
+function lancamentosDoCartao(dados, cartaoId) {
+  const itens = [];
+  for (const ano of Object.keys(dados.anos || {})) {
+    for (const l of ((dados.anos[ano] || {}).lancamentos || [])) {
+      if (cartaoDoId(l.id) !== cartaoId) continue;
+      itens.push({ ano: Number(ano), mes: l.mes, dia: l.dia, id: l.id, valor: l.valor, descricao: l.descricao, categoriaId: l.categoriaId });
+    }
+  }
+  return itens.sort((a, b) => a.ano - b.ano || a.mes - b.mes || (a.dia ?? 0) - (b.dia ?? 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+/** Fatura do cartão no mês: os lançamentos e o total em centavos (estorno é negativo). */
+function faturaDoCartao(dados, cartaoId, ano, mes) {
+  const itens = lancamentosDoCartao(dados, cartaoId).filter((l) => l.ano === ano && l.mes === mes);
+  const totalCent = itens.reduce((s, l) => s + centavos(l.valor), 0);
+  return { itens, totalCent };
+}
+/**
+ * Limite em uso a partir de ref = { ano, mes }: compras do cartão nesse mês e nos seguintes (faturas por pagar e parcelas futuras).
+ * O mês de ref conta inteiro. Sem limite, disponivelCent é null; pode ser negativo quando estoura.
+ */
+function limiteUsado(dados, cartao, ref) {
+  const corte = ref.ano * 12 + ref.mes;
+  const usadoCent = lancamentosDoCartao(dados, cartao.id)
+    .filter((l) => l.ano * 12 + l.mes >= corte)
+    .reduce((s, l) => s + centavos(l.valor), 0);
+  const disponivelCent = ausente(cartao.limite) ? null : centavos(cartao.limite) - usadoCent;
+  return { usadoCent, disponivelCent };
+}
+/** Id novo de cartão: "k" + 10 caracteres de [a-z0-9]. */
+function novoIdCartao() {
+  return 'k' + Array.from({ length: 10 }, () => Math.floor(Math.random() * 36).toString(36)).join('');
+}
+/**
+ * Contagens para Diagnósticos, só números (sem valor, nome de categoria, de cartão ou descrição).
+ * pendenciasDoMes(ano, mes) devolve a quantidade de pendências do mês; é chamada só para meses passados com dados.
+ */
+function sinaisDaPlanilha(dados, ref, pendenciasDoMes) {
+  const anos = dados.anos || {};
+  const temPlano = (o, m) => { const v = Number(o && o[m]); return Number.isFinite(v) && v !== 0; };
+  let lancamentos = 0; let semDescricao = 0; let mesesComPlano = 0;
+  for (const ano of Object.keys(anos)) {
+    const bloco = anos[ano] || {};
+    for (const l of (bloco.lancamentos || [])) {
+      lancamentos++;
+      if (String(l.descricao ?? '').trim() === '') semDescricao++;
+    }
+    const orc = bloco.orcamento || {};
+    for (let m = 1; m <= 12; m++) {
+      if (Object.values(orc).some((o) => temPlano(o, m))) mesesComPlano++;
+    }
+  }
+  const mesesPassadosComPendencia = [];
+  for (const ano of [ref.ano - 1, ref.ano]) {
+    if (!anos[ano]) continue;
+    for (let m = 1; m <= 12; m++) {
+      if (ano * 12 + m >= ref.ano * 12 + ref.mes) continue;
+      const qtd = pendenciasDoMes(ano, m);
+      if (qtd > 0) mesesPassadosComPendencia.push({ ano, mes: m, qtd });
+    }
+  }
+  return {
+    lancamentos, semDescricao,
+    categorias: (dados.categorias || []).length,
+    recorrencias: (dados.recorrencias || []).length,
+    cartoes: (dados.cartoes || []).length,
+    mesesComPlano, mesesPassadosComPendencia,
+  };
+}
+/**
+ * Parcelas de uma compra: p = { valor, n, modo: 'total' | 'parcela', ano, mes, dia, descricao }.
+ * ano/mes é o da primeira parcela; o dia é limitado ao último de cada mês (null fica null).
+ * No modo total a sobra do arredondamento vai para a primeira parcela.
+ */
+function planoParcelas(p) {
+  const n = Number(p.n);
+  const cent = centavos(p.valor);
+  const partes = p.modo === 'parcela' ? Array.from({ length: n }, () => cent) : dividirParcelas(cent, n);
+  if (p.modo === 'parcela' && !(n >= 2 && n <= 48)) throw new RangeError('o número de parcelas deve estar entre 2 e 48');
+  return partes.map((c, i) => {
+    const d = deChave(chaveMes(p.ano, p.mes) + i);
+    const dia = ausente(p.dia) ? null : Math.min(Number(p.dia), diasNoMes(d.ano, d.mes));
+    return { k: i + 1, ano: d.ano, mes: d.mes, dia, valor: c / 100, descricao: montarDescParcela(p.descricao, i + 1, n) };
+  });
+}
+/** Dia do mês em que os lançamentos (em ordem de dia, sem dia por último) cobrem alvoCent; null se não cobrem. */
+function diaQuitado(lancs, alvoCent) {
+  const ord = (lancs || []).slice().sort((a, b) => (ausente(a.dia) ? 99 : a.dia) - (ausente(b.dia) ? 99 : b.dia));
+  let soma = 0;
+  for (const l of ord) {
+    soma += centavos(l.valor);
+    if (soma >= alvoCent) return ausente(l.dia) ? null : l.dia;
+  }
+  return null;
+}
+/** Texto de um arquivo de extrato: windows-1252 quando o cabeçalho OFX diz CHARSET:1252 ou ENCODING:USASCII; senão UTF-8 estrito, com windows-1252 de reserva. */
+function decodificarTexto(bytes) {
+  const u8 = new Uint8Array(bytes);
+  const win = () => new TextDecoder('windows-1252').decode(u8);
+  const cab = new TextDecoder('windows-1252').decode(u8.subarray(0, 600));
+  if (/CHARSET\s*:\s*1252/i.test(cab) || /ENCODING\s*:\s*USASCII/i.test(cab)) return win();
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(u8); } catch (e) { return win(); }
+}
+/**
+ * Chute das colunas de um CSV de extrato: { cabecalho, data, descricao, valor } (índices; -1 quando não achou).
+ * Cabeçalho: a 1ª linha não tem data e a 2ª tem. Os nomes do cabeçalho desempatam; sem nome, valem as primeiras linhas.
+ */
+function adivinharColunasCSV(linhas) {
+  const ls = (linhas || []).slice(0, 12);
+  const temData = (l) => (l || []).some((c) => lerDataBr(c));
+  const cabecalho = ls.length > 1 && !temData(ls[0]) && temData(ls[1]);
+  const corpo = ls.slice(cabecalho ? 1 : 0);
+  const n = Math.max(0, ...ls.map((l) => l.length));
+  const nomes = cabecalho ? ls[0].map((c) => normal(c)) : [];
+  const cont = (j, fn) => corpo.filter((l) => fn(String(l[j] ?? '').trim())).length;
+  const ehData = (t) => lerDataBr(t) !== null;
+  const ehValor = (t) => lerValorBr(t) !== null;
+  const metade = Math.ceil(corpo.length / 2) || 1;
+  const cols = Array.from({ length: n }, (_, j) => j);
+  const porNome = (re, livres) => livres.find((j) => re.test(nomes[j] || ''));
+  const data = cols.filter((j) => cont(j, ehData) >= metade)[0];
+  const livres = cols.filter((j) => j !== data);
+  const numericas = livres.filter((j) => cont(j, ehValor) >= metade && !/saldo|balance/.test(nomes[j] || ''));
+  const valor = porNome(/valor|amount|quantia|montante|value/, numericas) ?? numericas[0];
+  const textuais = livres.filter((j) => j !== valor && corpo.some((l) => /\p{L}/u.test(String(l[j] ?? ''))));
+  const tam = (j) => corpo.reduce((a, l) => a + String(l[j] ?? '').length, 0);
+  const descricao = porNome(/descri|historico|memo|estabelecimento|lancamento|detalhe|title|titulo|nome/, textuais)
+    ?? textuais.sort((a, b) => tam(b) - tam(a))[0];
+  return { cabecalho, data: data ?? -1, descricao: descricao ?? -1, valor: valor ?? -1 };
+}
+/** Linhas de extrato [{ fitid, data, valor, descricao }] de um CSV lido. mapa = { cabecalho, data, descricao, valor }; valor zero vira null. */
+function extratoDeCSV(linhas, mapa) {
+  const cel = (l, j) => (j >= 0 ? String(l[j] ?? '').trim() : '');
+  return (linhas || []).slice(mapa.cabecalho ? 1 : 0).map((l) => {
+    const v = lerValorBr(cel(l, mapa.valor));
+    return { fitid: null, data: lerDataBr(cel(l, mapa.data)), valor: v === 0 ? null : v, descricao: cel(l, mapa.descricao).replace(/\s+/g, ' ') };
+  });
+}
+/** Inverte o sinal dos valores (fatura de cartão: a compra vem positiva e é saída). */
+function inverterSinal(linhas) {
+  return (linhas || []).map((l) => ({ ...l, valor: Number.isFinite(l.valor) ? 0 - l.valor : l.valor }));
+}
+/** Valor a gravar: renda fica como no extrato (crédito positivo); gasto troca o sinal (débito vira gasto positivo). */
+function valorDoExtrato(valor, renda) {
+  return arred(renda ? valor : 0 - valor) || 0;
+}
+/* </dominio> */
+</script>

@@ -20,6 +20,9 @@ export const ARQUIVOS = [
   { nome: 'Dominio', tipo: 'HTML', caminho: 'src/Dominio.html', editor: 'Dominio.html' },
   { nome: 'Nucleo', tipo: 'HTML', caminho: 'src/Nucleo.html', editor: 'Nucleo.html' },
   { nome: 'Componentes', tipo: 'HTML', caminho: 'src/Componentes.html', editor: 'Componentes.html' },
+  { nome: 'TelaInicio', tipo: 'HTML', caminho: 'src/TelaInicio.html', editor: 'TelaInicio.html' },
+  { nome: 'TelaMes', tipo: 'HTML', caminho: 'src/TelaMes.html', editor: 'TelaMes.html' },
+  { nome: 'TelaPlanilhaAjustes', tipo: 'HTML', caminho: 'src/TelaPlanilhaAjustes.html', editor: 'TelaPlanilhaAjustes.html' },
   { nome: 'App', tipo: 'HTML', caminho: 'src/App.html', editor: 'App.html' },
   { nome: 'appsscript', tipo: 'JSON', caminho: 'src/appsscript.json', editor: 'appsscript.json' },
 ];

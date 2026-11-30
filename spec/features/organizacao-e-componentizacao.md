@@ -1,7 +1,7 @@
 # Feature: Organização e componentização sem mudança de comportamento
 
 > status: em-implementacao
-> Nota: fases 1 (servidor), 2 (domínio e componentes) e 3 (núcleo) concluídas em 30/11/2026; fases 4 e 5 pendentes.
+> Nota: fases 1 (servidor), 2 (domínio e componentes), 3 (núcleo) e 4 (telas e primeiro acesso) concluídas em 30/11/2026; fase 5 pendente.
 
 ## Contexto
 
@@ -111,11 +111,11 @@ localizar uma regra, uma tela ou uma folha sem navegar por um monólito.
 | ASM-019 | Vários `<script>` no fim do `<body>` preservam `const` globais e a ordem de execução. | confirmada | Fase 2: `Dominio`, `Componentes` e `App` com `npm test` 205/205 e e2e 130/130 |
 | ASM-020 | Instalador e atualizador aceitam arquivos novos do `versao.json` sem mudança de código. | confirmada | `testes/instalador.test.mjs` com arquivo `Extra` |
 | ASM-021 | Manter `Codigo.gs` e `App.html` como entradas evita duplicata em instalações antigas. | confirmada | Fluxo de `extras` em `instalador/Codigo.gs::trocarCodigo()` |
-| ASM-022 | O Mapa A (17 arquivos de código) é aceitável para o projeto. | aberta | Confirmar antes da fase 4; se não, usar o Mapa B |
+| ASM-022 | O Mapa A (17 arquivos de código) é aceitável para o projeto. | confirmada | Confirmado antes da fase 4 |
 
 ## Perguntas em aberto
 
 | ID | Pergunta | Status | Resposta |
 |---|---|---|---|
-| QF-001 | Mapa A (17 arquivos) ou Mapa B (11 arquivos, com dois arquivos grandes)? | aberta | Recomendação: Mapa A, com checkpoint na fase 4 |
+| QF-001 | Mapa A (17 arquivos) ou Mapa B (11 arquivos, com dois arquivos grandes)? | resolvida | Mapa A, confirmado antes da fase 4 |
 | QF-002 | As fases 6 e 7 (clean code interno e índice do CSS) entram agora ou depois da estrutura? | aberta | Recomendação: decidir depois da fase 5 verde |

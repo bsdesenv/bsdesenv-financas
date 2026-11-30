@@ -459,3 +459,14 @@ introduzido contrato novo. As fases 6 e 7 são independentes e podem ser reverti
   arquivos na ordem de carga; a conferência de símbolos antes/depois não achou função perdida.
 - **Release 3.7.6 preparado.** Mesmos documentos e `versao.json` atualizados para 12 arquivos.
   Ainda sem commit, tag ou push.
+- **Fase 4 executada no Mapa A.** `TelaInicio.html` (500 linhas), `TelaMes.html` (190) e
+  `TelaPlanilhaAjustes.html` (470) receberam as telas, o primeiro acesso, os diagnósticos e a
+  atualização. `App.html` ficou com 2.703 linhas (casca, folhas, exportação, ações e partida).
+- **Prova visual da fase 4.** Prints gerados numa cópia de trabalho da fase 3 e comparados com os
+  da fase 4: as únicas diferenças foram o texto de versão `v3.7.6` para `v3.7.7`; nenhum layout
+  mudou. Os PNGs rastreados em `docs/img` são da 3.4.0 e foram deixados como estavam.
+- **Prova da fase 4.** `npm test` 205/205, `npm run test:e2e` 130/130 e `versao.json` com 15
+  arquivos na ordem de carga; a conferência de símbolos antes/depois não achou função perdida.
+- **Release 3.7.7 preparado.** `CHANGELOG.md`, `package.json`, `Codigo.gs`, `versao.json`,
+  `docs/ARQUITETURA.md`, `INSTALAR.md`, `ATUALIZAR.md` e a feature atualizados. Ainda sem commit,
+  tag ou push.

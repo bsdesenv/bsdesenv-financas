@@ -1,3 +1,8 @@
+## 3.7.7 — 2026-11-30
+
+### Mudou
+- **Telas e primeiro acesso em módulos.** Início, Mês, Planilha, Ajustes, Diagnósticos, atualização e primeiro acesso ganharam arquivos próprios. Nenhuma tela, texto, classe, id ou `data-*` muda.
+
 ## 3.7.6 — 2026-11-30
 
 ### Mudou

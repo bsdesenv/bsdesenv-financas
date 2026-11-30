@@ -1,4 +1,4 @@
-<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/Dominio.html, src/Nucleo.html, src/Componentes.html, src/App.html, src/Index.html, src/Estilos.html -->
+<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/Dominio.html, src/Nucleo.html, src/Componentes.html, src/TelaInicio.html, src/TelaMes.html, src/TelaPlanilhaAjustes.html, src/App.html, src/Index.html, src/Estilos.html -->
 # Arquitetura
 
 ## Arquivos
@@ -10,18 +10,21 @@
 | `src/Operacoes.gs` | Servidor: aplicação das operações de lançamento, categoria, orçamento, config e fechamento |
 | `src/Cadastros.gs` | Servidor: recorrências, cartões e importação de backup |
 | `src/Utilidades.gs` | Servidor: helpers sem estado (índice, arredondamento, texto, número) |
-| `src/Index.html` | Esqueleto da página; junta `Estilos`, `Dominio`, `Nucleo`, `Componentes` e `App` com `incluir()` |
+| `src/Index.html` | Esqueleto da página; junta `Estilos`, `Dominio`, `Nucleo`, `Componentes`, as telas e `App` com `incluir()` |
 | `src/Estilos.html` | Visual: tokens de cor (claro e escuro), layout de celular e de computador, fonte DM Sans embutida |
 | `docs/fontes/DM-Sans-OFL.txt` | Licença SIL OFL 1.1 da DM Sans, embutida no `Estilos.html` |
 | `src/Dominio.html` | Regras puras e formatação: cálculos, leitura de extrato, parcelas e cartões; não toca no DOM |
 | `src/Nucleo.html` | Ponte com o servidor, estado local, operações, fila, sincronização e cálculos do app |
 | `src/Componentes.html` | Helpers de DOM e de interface, ícones, peças de HTML e avisos |
-| `src/App.html` | O app no navegador: telas, folhas, ações, teclado, histórico e partida |
+| `src/TelaInicio.html` | Início e primeiro acesso: cartões do mês, avisos, modelos e dados de exemplo |
+| `src/TelaMes.html` | Mês, extrato e planejamento: acompanhar, planejar e filtrar lançamentos |
+| `src/TelaPlanilhaAjustes.html` | Planilha, Ajustes, Diagnósticos, atualização assistida e cartão de versão |
+| `src/App.html` | Casca do app: folhas, ações, teclado, histórico e partida |
 | `src/appsscript.json` | Manifesto: fuso, permissão mínima e configuração do app da Web |
 | `versao.json` | Canal de versões lido pelo app: versão, tag, novidades e SHA-256 dos arquivos |
 | `instalador/` | Projeto Apps Script separado que instala e atualiza o Finanças no Drive de quem usa |
 
-**Ordem de inclusão no `Index.html`:** `Estilos` no `<head>`; no fim do `<body>`, `Dominio`, `Nucleo`, `Componentes` e `App`, nesta ordem. `Dominio` não conhece o DOM nem o estado; `Nucleo` usa o domínio e concentra estado, fila e cálculos; `Componentes` usa os dois; `App` é a porta de entrada, carrega por último e mantém `iniciar()`. Nenhum módulo usa `incluir()`: só o `Index` é template.
+**Ordem de inclusão no `Index.html`:** `Estilos` no `<head>`; no fim do `<body>`, `Dominio`, `Nucleo`, `Componentes`, `TelaInicio`, `TelaMes`, `TelaPlanilhaAjustes` e `App`, nesta ordem. `Dominio` não conhece o DOM nem o estado; `Nucleo` usa o domínio e concentra estado, fila e cálculos; `Componentes` usa os dois; as telas usam os três e as folhas; `App` é a porta de entrada, carrega por último e mantém `iniciar()`. Nenhum módulo usa `incluir()`: só o `Index` é template.
 
 ## Dados
 

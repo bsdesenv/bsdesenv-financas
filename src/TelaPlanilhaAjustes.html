@@ -1,0 +1,470 @@
+<script>
+'use strict';
+/* =====================================================================
+   TelaPlanilhaAjustes: Planilha, Ajustes, Diagnósticos e atualização
+   ===================================================================== */
+/* ---------- Planilha ---------- */
+function telaPlanilha() {
+  const ano = S.ano; const h = hoje();
+  const meses = Array.from({ length: 12 }, (_, i) => i + 1);
+  let corpo = ''; let r = 0;
+  const colInicial = ano === h.ano ? h.mes - 1 : 0;
+  for (const g of ORDEM_GRUPOS) {
+    const lista = catsDoGrupo(g);
+    if (!lista.length) continue;
+    // O rótulo fica na primeira coluna (fixa): continua visível quando a tabela rola para o lado.
+    corpo += `<tr class="grupo"><th class="cat" scope="rowgroup">${GRUPOS[g]}</th><td colspan="13"></td></tr>`;
+    for (const c of lista) {
+      const vals = meses.map((m) => celula(c.id, ano, m));
+      const reais = vals.filter((v) => v.fase === 'passado' && v.qtd > 0).map((v) => v.real);
+      const media = reais.length >= 3 ? reais.reduce((a, b) => a + b, 0) / reais.length : 0;
+      let total = 0;
+      let linha = `<tr><th scope="row" class="cat" title="${esc(c.nome)}">${esc(c.nome)}</th>`;
+      vals.forEach((v, i) => {
+        const m = i + 1;
+        total += v.fase === 'passado' ? v.real : v.real + v.falta;
+        const cls = ['cel'];
+        if (v.fase === 'atual') cls.push('atual');
+        if (v.tipo === 'previsto') cls.push('prev');
+        const mostrado = v.fase === 'atual' && v.qtd ? v.real : v.valor;
+        if (!mostrado) cls.push('zero');
+        let estilo = ''; let marca = '';
+        if (S.calor && media && v.fase === 'passado' && v.qtd > 0) {
+          const q = v.real / media;
+          marca = q >= 1.15 ? '▲' : q <= 0.85 ? '▼' : '';
+          if (q >= 1.15) estilo = `background-color:color-mix(in srgb, var(--calor-acima) ${Math.min(32, (q - 1) * 45).toFixed(1)}%, var(--cartao))`;
+          else if (q <= 0.85) estilo = `background-color:color-mix(in srgb, var(--calor-abaixo) ${Math.min(22, (1 - q) * 40).toFixed(1)}%, var(--cartao))`;
+        }
+        const mini = v.fase === 'atual' && v.qtd && v.plano > 0 && g !== 'renda'
+          ? `<span class="mini"><i class="${v.real > v.plano ? 'acima' : ''}" style="width:${Math.min(100, (v.real / v.plano) * 100).toFixed(0)}%"></i></span>` : '';
+        const dica = `${c.nome} · ${Mes(m)}: ${moeda(mostrado)}${v.tipo === 'previsto' ? (v.fase === 'passado' ? ' (plano sem lançamento; não entra nos totais)' : ' (previsto, não lançado)') : ''}${v.encerrada ? ' (encerrada no mês)' : ''}${v.fase === 'atual' && v.plano ? ` de ${moeda(v.plano)} planejados` : ''}${media && v.fase === 'passado' && v.qtd ? ` · média ${moeda(media)}` : ''}${marca === '▲' ? ' · acima da média' : marca === '▼' ? ' · abaixo da média' : ''}`;
+        linha += `<td class="${cls.join(' ')}" data-acao="categoria" data-cat="${esc(c.id)}" data-ano="${ano}" data-mes="${m}" data-r="${r}" data-c="${i}" tabindex="${r === 0 && i === colInicial ? 0 : -1}" title="${esc(dica)}"${estilo ? ` style="${estilo}"` : ''}>${mostrado ? num(mostrado) : '–'}${marca ? `<span class="calor-marca" aria-hidden="true">${marca}</span>` : ''}${mini}</td>`;
+      });
+      corpo += linha + `<td class="total">${num(total)}</td></tr>`;
+      r++;
+    }
+  }
+  // Rodapé com a mesma regra do Início: meses fechados contam só o lançado; o atual e os próximos, o que falta dos planos.
+  const res = meses.map((m) => resumo(ano, m));
+  const passado = (i) => res[i].fase === 'passado';
+  const totG = res.map((rr, i) => (passado(i) ? rr.jaSaiu : rr.saidasPrevistas));
+  const totR = res.map((rr, i) => arred((passado(i) ? rr.recebida : rr.renda) - rr.transporte));
+  const sobra = res.map((rr, i) => (passado(i) ? rr.resultado : arred(rr.disponivel - rr.transporte)));
+  const rodape = (nome, serie, sinal) => {
+    const tot = serie.reduce((a, b) => a + b, 0);
+    const cor = (v) => (sinal ? (v < 0 ? ' txt-acima' : ' txt-ok') : '');
+    return `<tr><th scope="row">${nome}</th>${serie.map((v, i) => {
+      const f = res[i].fase;
+      return `<td class="${f !== 'passado' ? 'proj' : ''}${cor(v)}" title="${esc(nome + ' · ' + Mes(i + 1) + (f === 'atual' ? ' (lançado + o que falta dos planos)' : f === 'futuro' ? ' (previsto)' : ' (só o lançado)'))}">${num(v)}</td>`;
+    }).join('')}<td class="total${cor(tot)}">${num(tot)}</td></tr>`;
+  };
+  const cab = meses.map((m) => { const f = fase(ano, m); return `<th scope="col" class="${f === 'atual' ? 'atual' : ''}">${MesC(m)}${f === 'atual' ? '<small>hoje</small>' : ''}</th>`; }).join('');
+  const seg = (on, txt) => `<button type="button" data-acao="calor" data-calor="${on ? 1 : 0}" data-foco="calor-${on ? 1 : 0}" aria-pressed="${S.calor === on}">${txt}</button>`;
+  if (!cats().length) return vazio('Crie categorias em Ajustes para ver a planilha.', false);
+  return `<div class="planilha-ano">${cartaoAno()}</div>`
+    + '<div class="planilha-ferramentas">'
+    + `<div class="segmentado" role="group" aria-label="Visualização">${seg(false, 'Valores')}${seg(true, 'Mapa de calor')}</div>`
+    + '<div class="legenda"><span><i style="background:color-mix(in srgb,var(--calor-acima) 32%,var(--cartao))"></i>acima da média da categoria</span><span><i style="background:color-mix(in srgb,var(--calor-abaixo) 22%,var(--cartao))"></i>abaixo da média</span><span><i style="box-shadow:inset 0 0 0 1px var(--tinta-3)"></i>previsto (plano sem lançamento)</span></div>'
+    + `<button type="button" class="botao pequeno" data-acao="exportar-csv" data-foco="exp-csv" style="margin-left:auto">${ic('baixar', 16)}Exportar lançamentos (CSV)</button></div>`
+    + `<p class="planilha-dica so-celular" id="planilha-dica">${ic('dir', 16)}Deslize para consultar os meses; as categorias ficam fixas.</p>`
+    + `<div class="planilha-caixa" role="region" tabindex="0" aria-label="Planilha anual de ${ano}, rolável na horizontal" aria-describedby="planilha-dica"><table class="planilha"><caption class="sr">Planilha de ${ano}: categorias por mês. Use as setas para navegar e Enter para abrir.</caption>`
+    + `<thead><tr><th scope="col" class="cat">Categoria</th>${cab}<th scope="col" class="total">Ano</th></tr></thead><tbody>${corpo}</tbody>`
+    + `<tfoot>${rodape('Total de saídas', totG, false)}${rodape('Renda', totR, false)}${rodape('Sobra', sobra, true)}</tfoot></table></div>`
+    + `<p class="sub" style="margin-top:10px">Clique numa célula para ver e lançar. Cada célula mostra o lançado; sem lançamento, o plano aparece tracejado. Nos meses fechados, os totais contam só o lançado; no mês atual e nos próximos, contam também o que falta de cada plano.${S.dados.categoriaSobra ? ' A sobra levada de um mês para o outro não entra nos totais do ano.' : ''}</p>`;
+}
+function posPlanilha() {
+  if (!S.rolarPlanilha) return;
+  S.rolarPlanilha = false;
+  const caixa = $('.planilha-caixa');
+  const th = caixa && caixa.querySelector('thead th.atual');
+  const cat = caixa && caixa.querySelector('thead th.cat');
+  if (th && cat) caixa.scrollLeft = Math.max(0, th.offsetLeft - cat.offsetWidth - 24);
+}
+
+/* ---------- Ajustes ---------- */
+function contagemPorCategoria() {
+  const n = {};
+  for (const b of Object.values(S.dados.anos)) for (const l of b.lancamentos) n[l.categoriaId] = (n[l.categoriaId] || 0) + 1;
+  return n;
+}
+const SECOES_AJUSTES = [['geral', 'Geral', 'ajustes'], ['categorias', 'Categorias', 'etiqueta'], ['cartoes', 'Cartões', 'cartaoCredito'], ['dados', 'Seus dados', 'caixa'], ['atualizacoes', 'Atualizações', 'atualizar'], ['diagnosticos', 'Diagnósticos', 'info']];
+/** Do PC (como a barra lateral) para cima: índice e seção lado a lado; abaixo disso, uma coisa de cada vez. */
+const AJUSTES_LARGO = window.matchMedia('(min-width: 1024px)');
+AJUSTES_LARGO.addEventListener('change', () => { if (S.tela === 'ajustes') render(); });
+const TEMAS = { auto: 'Automático', claro: 'Claro', escuro: 'Escuro' };
+function resumoAjuste(id) {
+  const d = S.dados;
+  if (id === 'geral') return `${d.nome || 'Sem nome'} · ${TEMAS[d.tema || 'auto']}`;
+  if (id === 'categorias') return String(d.categorias.length);
+  if (id === 'cartoes') return String(cartoes().filter((c) => c.ativo).length);
+  if (id === 'atualizacoes') return 'v' + (d.versaoApp || '—');
+  return '';
+}
+/** Por que a categoria não pode ser apagada (texto vazio quando pode). */
+function motivoNaoApagar(c, n) {
+  if (n) return `Tem ${n} lançamento${n > 1 ? 's' : ''}: mova-${n > 1 ? 'os' : 'o'} para outra categoria antes de apagar.`;
+  if (ehGuardar(c)) return 'É a categoria de economia: não dá para apagar.';
+  if (ehSobra(c)) return 'Leva a sobra de um mês para o outro: não dá para apagar.';
+  return '';
+}
+const seloCategoria = (c) => (ehGuardar(c) ? '<span class="selo">Economia</span>' : ehSobra(c) ? '<span class="selo">Sobra</span>' : '');
+function htmlCategoriasAjustes() {
+  const usos = contagemPorCategoria(); const ord = S.ordenando;
+  const grupos = ORDEM_GRUPOS.map((g) => {
+    const lista = catsDoGrupo(g);
+    const linhas = lista.map((c, i) => {
+      const id = esc(c.id); const n = usos[c.id] || 0;
+      const base = `<span class="ponto" aria-hidden="true"></span><span class="nome">${esc(c.nome)}</span>${seloCategoria(c)}`;
+      if (!ord) return `<li data-cat="${id}"><button type="button" class="linha-cat-aj cor-${corCat(c.id)}" data-acao="cat-editar" data-cat="${id}" data-foco="cat-${id}">${base}<span class="qtd">${n} lanç.</span>${ic('dir', 16)}</button></li>`;
+      const mover = (dir, icone, rot, some) => `<button type="button" class="icone${some ? ' oculto' : ''}" data-acao="cat-mover" data-cat="${id}" data-dir="${dir}" data-foco="${dir < 0 ? 'sobe' : 'desce'}-${id}" aria-label="${rot} ${esc(c.nome)}"${some ? ' disabled tabindex="-1"' : ''}>${ic(icone, 18)}</button>`;
+      return `<li data-cat="${id}" class="linha-cat-aj ordem cor-${corCat(c.id)}">${base}${mover(-1, 'sobe', 'Subir', i === 0)}${mover(1, 'desce', 'Descer', i === lista.length - 1)}`
+        + `<span class="alca${lista.length < 2 ? ' oculto' : ''}" data-alca="${id}" aria-hidden="true">${ic('alca', 20)}</span></li>`;
+    }).join('');
+    return `<div class="cat-grupo" data-grupo="${g}"><h3 class="grupo-titulo"><span>${GRUPOS[g]} · ${lista.length}</span></h3>`
+      + (lista.length ? `<ul class="cat-lista" data-grupo="${g}">${linhas}</ul>` : '<p class="sub cat-vazio">Nenhuma categoria aqui.</p>')
+      + (ord ? '' : `<button type="button" class="cat-mais" data-acao="cat-nova" data-grupo="${g}" data-foco="cat-nova-${g}">${ic('mais', 16)}Nova em ${GRUPOS[g]}</button>`) + '</div>';
+  }).join('');
+  return '<section class="cartao" aria-labelledby="h-cats-aj"><div class="aj-cab"><h2 id="h-cats-aj">Categorias</h2>'
+    + `<button type="button" class="botao pequeno${ord ? ' primario' : ''}" data-acao="cat-ordenar" data-foco="cat-ordenar">${ord ? ic('check', 16) + 'Concluir' : ic('ordenar', 16) + 'Ordenar'}</button></div>`
+    + `<p class="sub">${ord ? 'Use as setas ou arraste pela alça para mudar a ordem dentro do grupo.' : 'A ordem definida aqui vale para as listas e para a planilha. Toque numa categoria para editar.'}</p>` + grupos + '</section>';
+}
+function htmlSecaoAjustes(id) {
+  const d = S.dados;
+  if (id === 'categorias') return htmlCategoriasAjustes();
+  if (id === 'cartoes') return htmlCartoesCredito();
+  if (id === 'atualizacoes') return cartaoAtualizacoes();
+  if (id === 'diagnosticos') return '<section class="cartao" aria-labelledby="h-diagnosticos"><h2 id="h-diagnosticos">Diagnósticos</h2><p class="sub">Contagens, datas e tempos para conferir a sincronização. Não mostra nomes nem valores.</p><div class="acoes"><button type="button" class="botao" data-acao="diagnosticos" data-foco="diagnosticos">Ver diagnósticos</button></div></section>';
+  if (id === 'dados') {
+    return `<section class="cartao"><h2>Seus dados</h2><p class="sub">Tudo fica na planilha <strong>${esc((d.planilha && d.planilha.nome) || '')}</strong>, no seu Google Drive, em abas que você pode abrir e ler.</p><div class="acoes">`
+      + (d.planilha && d.planilha.url ? `<a class="botao" href="${esc(d.planilha.url)}" target="_blank" rel="noopener">${ic('externo', 18)}Abrir a planilha</a>` : '')
+      + `<button type="button" class="botao" data-acao="exportar-json" data-foco="exp-json">${ic('baixar', 18)}Baixar backup (JSON)</button>`
+      + `<button type="button" class="botao" data-acao="exportar-csv" data-foco="exp-csv2">${ic('baixar', 18)}CSV dos lançamentos</button>`
+      + `<button type="button" class="botao" data-acao="exportar-csv-ano" data-foco="exp-csv-ano">${ic('baixar', 18)}CSV da tabela de ${S.ano}</button>`
+      + `<button type="button" class="botao" data-acao="importar" data-foco="importar">${ic('enviar', 18)}Importar backup…</button>`
+      + `<button type="button" class="botao" data-acao="importar-extrato" data-foco="importar-extrato2">${ic('enviar', 18)}Importar extrato…</button></div>`
+      + `<p class="sub" id="aj-backup" style="margin-top:10px">${esc(textoUltimoBackup())}</p></section>`;
+  }
+  return '<section class="cartao"><h2>Geral</h2>'
+    + `<label class="campo">Nome do controle<input id="aj-nome" name="nome" data-mudar="nome" data-foco="aj-nome" value="${esc(d.nome)}" maxlength="60" placeholder="Ex.: Casa, Pessoal"></label>`
+    + `<div class="campo"><span>Aparência</span><div class="segmentado" role="group" aria-label="Tema">${Object.entries(TEMAS).map(([k, v]) => `<button type="button" data-acao="tema" data-tema="${k}" data-foco="tema-${k}" aria-pressed="${(d.tema || 'auto') === k}">${v}</button>`).join('')}</div></div></section>`;
+}
+function telaAjustes() {
+  const largo = AJUSTES_LARGO.matches;
+  const sec = S.ajSecao || (largo ? 'geral' : null);
+  const nova = atualizacaoNova();
+  const item = ([id, nome, icone]) => `<button type="button" class="aj-item" data-acao="aj-secao" data-secao="${id}" data-foco="aj-${id}"${largo && sec === id ? ' aria-current="page"' : ''}>`
+    + ic(icone, 18)
+    + `<span class="aj-rot">${nome}</span><span class="aj-resumo">${esc(resumoAjuste(id))}</span>${id === 'atualizacoes' && nova ? '<span class="ponto-novo" aria-hidden="true"></span>' : ''}${ic('dir', 16)}</button>`;
+  const indice = `<nav class="aj-indice" aria-label="Ajustes">${SECOES_AJUSTES.map(item).join('')}</nav>`;
+  const voltar = largo ? '' : `<button type="button" class="aj-volta" data-acao="aj-secao" data-secao="" data-foco="aj-volta">${ic('esq', 18)}Ajustes</button>`;
+  return '<div class="ajustes">' + (largo || !sec ? indice : '') + (sec ? `<div class="aj-secao" data-secao="${sec}">${voltar}${htmlSecaoAjustes(sec)}</div>` : '') + '</div>';
+}
+/** Números e datas do Diagnósticos: a folha e o texto copiado leem daqui (R-005: nunca nome, valor ou descrição). */
+function dadosDiagnostico() {
+  const d = S.dados;
+  const s = sinaisDaPlanilha(d, hoje(), (a, m) => resumo(a, m).pendencias.qtd);
+  const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+  const estados = S.exemplo ? [] : [S.enviando ? 'enviando agora' : '', S.offline ? 'sem conexão' : ''].filter(Boolean);
+  const fila = S.exemplo || !S.fila.length ? 'Vazia' : plural(S.fila.length, 'alteração esperando', 'alterações esperando');
+  return {
+    versao: d.versaoApp || '—',
+    revisao: d.revisao ?? '—',
+    fila: [fila, ...estados].join(' · '),
+    sincronizacao: S.ultimaSync ? 'hoje às ' + hora(S.ultimaSync) : 'Ainda não sincronizou nesta sessão',
+    envio: S.operacoesUltimoEnvio ? `${S.duracaoEnvio} ms para ${plural(S.operacoesUltimoEnvio, 'operação', 'operações')}` : 'Sem envio nesta sessão',
+    recusadas: S.recusadas.length,
+    s,
+    pendencias: s.mesesPassadosComPendencia.map((p) => ({ ano: p.ano, mes: p.mes, texto: `${Mes(p.mes)} de ${p.ano}: ${plural(p.qtd, 'pendência', 'pendências')}` })),
+  };
+}
+/** Texto copiado: uma linha “rótulo: valor” por item, só números e datas (R-005). */
+function textoDiagnostico() {
+  const x = dadosDiagnostico(); const s = x.s;
+  return [
+    `Versão do app: ${x.versao}`,
+    `Revisão da planilha: ${x.revisao}`,
+    `Fila de envio: ${x.fila}`,
+    `Última sincronização: ${x.sincronizacao}`,
+    `Duração do último envio: ${x.envio}`,
+    `Operações recusadas: ${x.recusadas}`,
+    `Lançamentos: ${s.lancamentos}`,
+    `Sem descrição: ${s.semDescricao || 'Nenhum'}`,
+    `Categorias: ${s.categorias}`,
+    `Recorrências: ${s.recorrencias}`,
+    `Cartões: ${s.cartoes}`,
+    `Meses com plano: ${s.mesesComPlano}`,
+    `Meses passados com pendências: ${x.pendencias.length ? x.pendencias.map((p) => p.texto).join('; ') : 'Nenhum'}`,
+  ].join('\n');
+}
+/** Folha Diagnósticos: tocar num mês com pendências abre esse mês na tela Mês. */
+function abrirDiagnosticos() {
+  abrirFolha({
+    tipo: 'diagnosticos',
+    montar(el) {
+      const x = dadosDiagnostico(); const s = x.s;
+      const linha = (rot, valor) => `<div class="diag-linha"><dt>${esc(rot)}</dt><dd>${valor}</dd></div>`;
+      const recusadas = S.recusadas.slice().reverse();
+      const recusadasHtml = recusadas.length
+        ? `${esc(x.recusadas)}<ul class="diag-lista">${recusadas.map((r) => `<li>${esc(hora(r.em))} · ${esc(r.motivo)}</li>`).join('')}</ul>`
+        : 'Nenhuma nesta sessão';
+      const pendHtml = x.pendencias.length
+        ? `<ul class="diag-lista">${x.pendencias.map((p) => `<li><button type="button" class="botao fantasma pequeno" data-f="mes-pend" data-ano="${p.ano}" data-mes="${p.mes}">${esc(p.texto)}</button></li>`).join('')}</ul>`
+        : 'Nenhum';
+      el.innerHTML = topoFolha('Diagnósticos')
+        + '<div class="folha-corpo"><dl class="diag">'
+        + linha('Versão do app', esc(x.versao))
+        + linha('Revisão da planilha', esc(x.revisao))
+        + linha('Fila de envio', esc(x.fila))
+        + linha('Última sincronização', esc(x.sincronizacao))
+        + linha('Duração do último envio', esc(x.envio))
+        + linha('Operações recusadas', recusadasHtml)
+        + linha('Lançamentos', esc(s.lancamentos))
+        + linha('Sem descrição', esc(s.semDescricao || 'Nenhum'))
+        + linha('Categorias', esc(s.categorias))
+        + linha('Recorrências', esc(s.recorrencias))
+        + linha('Cartões', esc(s.cartoes))
+        + linha('Meses com plano', esc(s.mesesComPlano))
+        + linha('Meses passados com pendências', pendHtml)
+        + '</dl></div>'
+        + '<footer class="folha-rodape"><button type="button" class="botao primario" data-f="copiar">Copiar diagnóstico</button></footer>';
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-f]');
+        if (!b) return;
+        const f = b.dataset.f;
+        if (f === 'fechar') fecharFolha();
+        else if (f === 'copiar') copiarTexto(textoDiagnostico()).then((ok) => aviso(ok ? 'Diagnóstico copiado.' : 'Não deu para copiar o diagnóstico.', { tipo: ok ? 'info' : 'erro' }));
+        else if (f === 'mes-pend') { const ano = Number(b.dataset.ano); const mes = Number(b.dataset.mes); fecharFolha(); irParaMes(ano, mes); irPara('mes'); }
+      });
+    },
+  });
+}
+
+/* ---------- Atualização ---------- */
+function cartaoAtualizacoes() {
+  const d = S.dados;
+  return '<section class="cartao"><h2>Atualizações</h2>'
+    + `<p class="sub">Versão instalada: <strong>${esc(d.versaoApp || '—')}</strong>.</p>`
+    + `<div class="atu-estado" id="atu-estado" aria-live="polite">${estadoAtualizacaoHtml()}</div>`
+    + `<div class="acoes atu-acoes" id="atu-acoes">${acoesAtualizacaoHtml()}</div>`
+    + `<label class="marcar interruptor"><input type="checkbox" role="switch" data-mudar="atualizacao-auto" data-foco="atu-auto"${atualizacaoAuto() ? ' checked' : ''}>Procurar novas versões automaticamente</label>`
+    + '<p class="sub">Uma vez por dia o app consulta o GitHub para saber se há versão nova. Nenhum dado seu é enviado.</p>'
+    + '<details class="atu-bloco atu-sobre"><summary data-foco="atu-sobre">Sobre e privacidade</summary>'
+    + `<p class="sub atu-bloco-corpo">bsdesenv-financas · código aberto (licença MIT). Seus dados financeiros ficam só na sua planilha, no Google Drive. A fonte vem com o app. Fora do Google, o navegador só busca o ícone no GitHub e, se o aviso de versão estiver ligado, uma vez por dia o arquivo de versões no GitHub ou no jsDelivr: esses serviços veem o seu endereço IP, nenhum dado da planilha. <a href="${URL_PROJETO}" target="_blank" rel="noopener">Projeto no GitHub</a></p></details></section>`;
+}
+/** Atualiza só o cartão (a área viva continua a mesma, para o leitor de tela anunciar) e, se preciso, o resto da tela. */
+function pintarAtualizacao(redesenhar) {
+  if (redesenhar) { agendarRender(); return; }
+  const est = $('#atu-estado'); const aco = $('#atu-acoes');
+  if (!est || !aco) return;
+  const ativo = document.activeElement; const foco = ativo && ativo.dataset ? ativo.dataset.foco : null;
+  const aberto = Boolean($('#atu-outras', aco) && $('#atu-outras', aco).open);
+  est.innerHTML = estadoAtualizacaoHtml();
+  aco.innerHTML = acoesAtualizacaoHtml();
+  if (aberto && $('#atu-outras', aco)) $('#atu-outras', aco).open = true;
+  if (foco) { const n = document.querySelector(`[data-foco="${CSS.escape(foco)}"]`); if (n && n !== document.activeElement) n.focus({ preventScroll: true }); }
+}
+
+/* ---------- Faixa de versão nova, atualização em curso e "O que mudou" ----------
+   Guardado no navegador, por implantação (LS): 'versao-fechada' (a maior versão cuja faixa a
+   pessoa fechou) e 'versao-vista' (a última versão que este navegador abriu). A atualização em
+   curso fica só na memória da aba: se a aba for descartada, o recarregamento já traz a versão nova. */
+const versaoGuardada = (k) => { const v = LS.ler(k); return VERSAO_OK.test(String(v)) ? String(v) : ''; };
+const TEMPO_CONFERIR = 10000;
+function faixaVersaoHtml() {
+  const nova = atualizacaoNova();
+  if (!nova) return '';
+  const fechada = S.versaoFechada || versaoGuardada('versao-fechada');
+  if (fechada && compararVersoes(nova.versao, fechada) <= 0) return '';
+  return `<div class="faixa-versao" role="region" aria-label="Versão nova disponível"><p>Versão ${esc(nova.versao)} disponível · `
+    + '<button type="button" class="link" data-acao="tela" data-tela="ajustes" data-secao="atualizacoes" data-foco="faixa-versao-ver">Ver novidades</button></p>'
+    + `<button type="button" class="icone" data-acao="faixa-versao-fechar" data-foco="faixa-versao-fechar" aria-label="Fechar o aviso da versão ${esc(nova.versao)}">${ic('fechar', 16)}</button></div>`;
+}
+function fecharFaixaVersao() {
+  const nova = atualizacaoNova();
+  if (!nova) return;
+  S.versaoFechada = nova.versao; LS.gravar('versao-fechada', nova.versao);
+  render();
+  $('#tela').focus({ preventScroll: true });
+}
+/** A pessoa clicou em "Atualizar para X": daqui em diante, ao voltar para a aba, o app confere o servidor. */
+function marcarAtualizacaoEmCurso() {
+  const nova = atualizacaoNova();
+  if (nova) S.atuEmCurso = { versao: nova.versao, ultima: 0, consultando: false };
+}
+function recarregarApp() {
+  const url = String((S.dados && S.dados.urlApp) || '');
+  if (url.startsWith('https:\/\/script.google.com/')) window.open(url, '_top'); else location.reload();
+}
+/** Ao voltar para a aba com atualização em curso: se o servidor já tem versão maior, avisa e espera a pessoa recarregar. */
+async function conferirAtualizacaoEmCurso() {
+  const c = S.atuEmCurso;
+  if (!c || c.consultando || !S.dados || S.exemplo || Date.now() - c.ultima < TEMPO_CONFERIR) return;
+  c.consultando = true; c.ultima = Date.now();
+  try {
+    const v = String(await chamar('versaoServidor'));
+    if (S.atuEmCurso === c && VERSAO_OK.test(v) && compararVersoes(v, S.dados.versaoApp || '0.0.0') > 0) {
+      S.atuEmCurso = null;
+      aviso(`Atualizado para ${v}`, { acao: 'Recarregar', fn: recarregarApp, fixo: true });
+    }
+  } catch (e) { /* sem rede: tenta na próxima volta */ } finally { c.consultando = false; }
+}
+/** Novidades da versão aberta, se o versao.json guardado for dela; senão, lista vazia. */
+function novidadesDaVersao(versao) {
+  const g = S.atualizacao && S.atualizacao.versao ? S.atualizacao : LS.ler('atualizacao');
+  return g && g.versao === versao && Array.isArray(g.novidades) ? g.novidades.filter((n) => typeof n === 'string' && n.trim()).slice(0, 5) : [];
+}
+function abrirFolhaOQueMudou(versao) {
+  const lista = novidadesDaVersao(versao);
+  abrirFolha({
+    tipo: 'o-que-mudou',
+    montar(el) {
+      el.innerHTML = topoFolha(`O que mudou na ${versao}`, 'Atualização')
+        + '<div class="folha-corpo">'
+        + (lista.length ? `<ul class="atu-novidades">${lista.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '')
+        + `<p><a class="link" href="${URL_CHANGELOG}" target="_blank" rel="noopener">Ver tudo o que mudou ${ic('externo', 14)}</a></p></div>`
+        + '<footer class="folha-rodape"><button type="button" class="botao primario grande" data-f="fechar" data-autofoco>Entendi</button></footer>';
+      el.addEventListener('click', (e) => { if (e.target.closest('[data-f="fechar"]')) fecharFolha(); });
+    },
+  });
+}
+/** Uma vez por versão: a folha só abre se este navegador já tinha visto uma versão menor; sem versão vista (primeira vez), só grava. */
+function mostrarOQueMudou() {
+  if (S.exemplo || !S.dados || !VERSAO_OK.test(String(S.dados.versaoApp))) return;
+  const atual = S.dados.versaoApp; const vista = versaoGuardada('versao-vista');
+  if (!vista) { LS.gravar('versao-vista', atual); return; }
+  if (compararVersoes(atual, vista) <= 0) return;
+  // Não abre por cima de outra folha: tenta na próxima abertura.
+  if (pilha.length) return;
+  LS.gravar('versao-vista', atual);
+  abrirFolhaOQueMudou(atual);
+}
+
+/* ---------- Folha "Atualizar para X" ---------- */
+function copiarTexto(texto) {
+  const alternativa = () => {
+    const ta = document.createElement('textarea');
+    ta.value = texto; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(texto).then(() => true, () => alternativa());
+  return Promise.resolve(alternativa());
+}
+const dicaArquivo = (a) => (a.nome === 'appsscript' ? 'Só se ele aparecer no editor (Configurações do projeto › Mostrar arquivo de manifesto).' : '');
+function abrirAtualizar() {
+  const nova = atualizacaoNova();
+  if (!nova) return;
+  const st = { fase: 'carregando', m: null, erro: '', feitos: new Set(), erros: {}, copiando: -1, manual: null, aviso: '' };
+  const d = S.dados;
+  const urlEditor = /^[A-Za-z0-9_-]+$/.test(d.scriptId || '') ? `https:\/\/script.google.com/home/projects/${d.scriptId}/edit` : '';
+  const toque = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  const urlReload = String(d.urlApp || '').startsWith('https:\/\/script.google.com/') ? d.urlApp : '';
+  abrirFolha({
+    tipo: 'atualizar',
+    montar(el) {
+      el.innerHTML = topoFolha(`Atualizar para ${nova.versao}`, 'Atualização assistida')
+        + (toque ? `<div class="atu-aviso" id="atu-aviso"><p><strong>Precisa de um computador:</strong> o editor do Apps Script não funciona no celular.</p>${urlEditor
+          ? '<button type="button" class="botao" data-f="copiar-editor" data-foco="atu-link-editor">Copiar o link do editor</button>'
+          : '<p class="sub">Na planilha, use Extensões › Apps Script, no computador.</p>'}</div>` : '')
+        + '<div class="folha-corpo" id="atu-corpo"></div>'
+        + '<footer class="folha-rodape"><p class="sub">Seus dados não mudam: só o código é trocado. Para voltar atrás, em Gerenciar implantações escolha a versão anterior.</p></footer>'
+        + '<p class="sr" role="status" id="atu-live"></p>';
+      const corpo = $('#atu-corpo', el);
+      const dizer = (t) => { const l = $('#atu-live', el); if (l) l.textContent = t; };
+      const contagem = () => `${st.feitos.size} de ${st.m.arquivos.length} copiados`;
+      const linha = (a, i) => {
+        const feito = st.feitos.has(i);
+        return `<div class="atu-arq${feito ? ' feito' : ''}"><div class="atu-arq-nome">${esc(a.editor)}${dicaArquivo(a) ? `<span class="sub">${esc(dicaArquivo(a))}</span>` : ''}</div>`
+          + `<button type="button" class="botao${feito ? '' : ' primario'} pequeno-toque" data-f="copiar" data-i="${i}" data-foco="atu-cp-${i}"${st.copiando === i ? ' disabled' : ''} aria-label="${feito ? 'Copiado' : 'Copiar'} ${esc(a.editor)}">${st.copiando === i ? 'Baixando…' : feito ? 'Copiado ✓' : 'Copiar'}</button>`
+          + (st.erros[i] ? `<p class="atu-erro" role="alert">${esc(st.erros[i])}</p>` : '')
+          + (st.manual && st.manual.i === i ? `<label class="campo atu-manual">Copie com Ctrl+C<textarea readonly rows="6" data-foco="atu-manual">${esc(st.manual.texto)}</textarea></label>` : '')
+          + '</div>';
+      };
+      const desenhar = () => {
+        if (st.fase === 'carregando') { corpo.innerHTML = '<p class="sub">Consultando a lista de arquivos…</p>'; return; }
+        if (st.fase === 'erro') {
+          corpo.innerHTML = `<p class="atu-erro" role="alert">${esc(st.erro)}</p><div class="acoes"><button type="button" class="botao" data-f="repetir" data-foco="atu-repetir">Tentar de novo</button></div>`;
+          return;
+        }
+        const passos = [
+          `<li><strong>Abra o editor.</strong>${urlEditor
+            ? `<a class="botao" href="${esc(urlEditor)}" target="_blank" rel="noopener">${ic('externo', 18)}Abrir o editor do Apps Script</a>`
+            : '<span class="sub">Na planilha, use Extensões › Apps Script.</span>'}</li>`,
+          `<li><strong>Troque o conteúdo de cada arquivo.</strong><span class="sub">No editor, abra o arquivo, apague tudo (Ctrl+A) e cole (Ctrl+V). Se o arquivo não existir, crie com + › HTML e o nome indicado.</span>`
+            + `<span class="atu-contador">${contagem()}</span>`
+            + `<div class="atu-arquivos">${st.m.arquivos.map(linha).join('')}</div></li>`,
+          '<li><strong>Salve com Ctrl+S.</strong></li>',
+          '<li><strong>Publique no mesmo endereço.</strong><span class="sub">Implantar › Gerenciar implantações › ✏️ › Versão: <strong>Nova versão</strong> › Implantar. Não use “Nova implantação”: ela cria outro endereço.</span></li>',
+          `<li><strong>Recarregue o app.</strong>${urlReload
+            ? `<a class="botao" href="${esc(urlReload)}" target="_top">Recarregar</a>`
+            : '<span class="sub">Recarregue esta página do navegador.</span>'}</li>`,
+        ];
+        corpo.innerHTML = `<ol class="atu-passos">${passos.join('')}</ol>`;
+      };
+      const carregar = async () => {
+        st.fase = 'carregando'; desenhar();
+        try {
+          const m = lerManifesto(await buscarArquivo(nova.ref, 'versao.json'));
+          if (m.versao !== nova.versao || m.ref !== nova.ref || !m.arquivos.length) throw new Error('manifesto da tag não confere');
+          st.m = m; st.fase = 'pronta';
+        } catch (e) {
+          st.fase = 'erro';
+          st.erro = e && e.status === 404 ? `A versão ${nova.versao} ainda está sendo publicada. Tente de novo em alguns minutos.` : 'Não consegui consultar o GitHub agora. Tente de novo mais tarde.';
+        }
+        desenhar();
+      };
+      const copiar = async (i) => {
+        const a = st.m.arquivos[i];
+        st.copiando = i; st.erros[i] = ''; st.manual = null; desenhar();
+        let texto = null;
+        try {
+          const bytes = await buscarArquivo(st.m.ref, a.caminho);
+          if ((await sha256Hex(bytes)) !== a.sha256) st.erros[i] = 'O arquivo baixado não confere com a versão publicada. Tente de novo mais tarde.';
+          else texto = new TextDecoder().decode(bytes);
+        } catch (e) {
+          st.erros[i] = e && e.status === 404 ? `A versão ${nova.versao} ainda está sendo publicada. Tente de novo em alguns minutos.` : 'Não consegui baixar o arquivo agora. Tente de novo mais tarde.';
+        }
+        if (texto !== null) {
+          if (await copiarTexto(texto)) { st.feitos.add(i); dizer(`${a.editor} copiado. ${contagem()}.`); }
+          else { st.manual = { i, texto }; dizer('Não consegui copiar sozinho. Copie o texto da caixa com Ctrl+C.'); }
+        } else dizer(st.erros[i]);
+        st.copiando = -1; desenhar();
+        const alvo = st.manual ? $('[data-foco="atu-manual"]', el) : $(`[data-foco="atu-cp-${i}"]`, el);
+        if (alvo) { alvo.focus({ preventScroll: true }); if (st.manual && alvo.select) alvo.select(); }
+      };
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-f]');
+        if (!b) return;
+        if (b.dataset.f === 'fechar') fecharFolha();
+        else if (b.dataset.f === 'repetir') carregar();
+        else if (b.dataset.f === 'copiar-editor') {
+          copiarTexto(urlEditor).then((ok) => {
+            dizer(ok ? 'Link do editor copiado.' : 'Não consegui copiar o link.');
+            aviso(ok ? 'Link do editor copiado. Abra no computador.' : 'Não deu para copiar o link do editor.', { tipo: ok ? 'info' : 'erro' });
+          });
+        }
+        else if (b.dataset.f === 'copiar' && st.m && st.copiando < 0) copiar(Number(b.dataset.i));
+      });
+      carregar();
+    },
+  });
+}
+
+/** Desfaz a ação mais recente que ainda não foi desfeita (Ctrl+Z no computador). */
+function desfazerUltimo() {
+  for (let i = desfazeres.length - 1; i >= 0; i--) {
+    const it = desfazeres[i];
+    desfazeres.splice(i, 1);
+    if (it.feito) continue;
+    it.feito = true;
+    it.fn();
+    aviso('Desfeito: ' + it.msg);
+    return true;
+  }
+  aviso('Nada para desfazer.');
+  return false;
+}
+</script>

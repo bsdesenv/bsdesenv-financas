@@ -1,10 +1,10 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.7.6",
-  "ref": "v3.7.6",
+  "versao": "3.7.7",
+  "ref": "v3.7.7",
   "data": "2026-11-30",
   "novidades": [
-    "Núcleo do front em módulo"
+    "Telas e primeiro acesso em módulos"
   ],
   "arquivos": [
     {
@@ -13,7 +13,7 @@
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
       "bytes": 4641,
-      "sha256": "e10e4a46530acba72d990e26cb375c14670672b2a2ac07a9432cfd2168c382e8"
+      "sha256": "f0c03d9b1be461246fc297fd620a9ee8b453f60770de89da4d9bfb04442b24ea"
     },
     {
       "nome": "Dados",
@@ -52,8 +52,8 @@
       "tipo": "HTML",
       "caminho": "src/Index.html",
       "editor": "Index.html",
-      "bytes": 1251,
-      "sha256": "0aea91db2e39559110510f4391799e66a98e067fe069a31c28b9be6a61e52480"
+      "bytes": 1350,
+      "sha256": "0901e0e9ab6acda8388073acfe2db558ebe9bc8e4350312a8367c963f347e7f7"
     },
     {
       "nome": "Estilos",
@@ -88,12 +88,36 @@
       "sha256": "a1763fb2347ee8cc2e36740773e22dd5e4954ddb2c54124f5fe0c4252839f7ba"
     },
     {
+      "nome": "TelaInicio",
+      "tipo": "HTML",
+      "caminho": "src/TelaInicio.html",
+      "editor": "TelaInicio.html",
+      "bytes": 42099,
+      "sha256": "02cc81be5612ceacc284697ab4438f04511e27215656e6b206b7147b7ca074a8"
+    },
+    {
+      "nome": "TelaMes",
+      "tipo": "HTML",
+      "caminho": "src/TelaMes.html",
+      "editor": "TelaMes.html",
+      "bytes": 15226,
+      "sha256": "6b7d1457deda25f13a57d399c9d261992fd06a7e57d66b1c90253078770f9878"
+    },
+    {
+      "nome": "TelaPlanilhaAjustes",
+      "tipo": "HTML",
+      "caminho": "src/TelaPlanilhaAjustes.html",
+      "editor": "TelaPlanilhaAjustes.html",
+      "bytes": 33899,
+      "sha256": "ab5455500ca95551522ea5a487e5f7f312ad63c556d41311419449eb20ef61bc"
+    },
+    {
       "nome": "App",
       "tipo": "HTML",
       "caminho": "src/App.html",
       "editor": "App.html",
-      "bytes": 274503,
-      "sha256": "675c64d0ef2b2266c4d624e4fd378dd69f0bace929ea9a1b83d0ac3fa1fadc72"
+      "bytes": 184020,
+      "sha256": "30ad723e143650571f424c8c10f2119830ea4c917aac1b74e04ae72bdca07b98"
     },
     {
       "nome": "appsscript",

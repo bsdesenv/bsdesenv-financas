@@ -1,4 +1,4 @@
-<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/Dominio.html, src/Nucleo.html, src/Componentes.html, src/App.html -->
+<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/Dominio.html, src/Nucleo.html, src/Componentes.html, src/TelaInicio.html, src/TelaMes.html, src/TelaPlanilhaAjustes.html, src/App.html -->
 # Atualizar
 
 ## Da versão 2 em diante
@@ -99,6 +99,9 @@ A 2.8.0 muda as contas do mês, não os dados. Nenhuma aba nem coluna nova.
 | `Dominio` (novo) | **+ › HTML**, nome `Dominio`, cole [`src/Dominio.html`](../src/Dominio.html) |
 | `Nucleo` (novo) | **+ › HTML**, nome `Nucleo`, cole [`src/Nucleo.html`](../src/Nucleo.html) |
 | `Componentes` (novo) | **+ › HTML**, nome `Componentes`, cole [`src/Componentes.html`](../src/Componentes.html) |
+| `TelaInicio` (novo) | **+ › HTML**, nome `TelaInicio`, cole [`src/TelaInicio.html`](../src/TelaInicio.html) |
+| `TelaMes` (novo) | **+ › HTML**, nome `TelaMes`, cole [`src/TelaMes.html`](../src/TelaMes.html) |
+| `TelaPlanilhaAjustes` (novo) | **+ › HTML**, nome `TelaPlanilhaAjustes`, cole [`src/TelaPlanilhaAjustes.html`](../src/TelaPlanilhaAjustes.html) |
 | `App` (novo) | **+ › HTML**, nome `App`, cole [`src/App.html`](../src/App.html) |
 
 Para copiar cada arquivo inteiro, use o botão **Copy raw file** do GitHub (veja [Como copiar um arquivo do GitHub](INSTALAR.md#como-copiar-um-arquivo-do-github)). Salve com `Ctrl+S`. O manifesto [`src/appsscript.json`](../src/appsscript.json) é opcional (veja o passo 3 de [INSTALAR.md](INSTALAR.md)).

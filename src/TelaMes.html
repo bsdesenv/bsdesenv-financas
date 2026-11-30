@@ -1,0 +1,190 @@
+<script>
+'use strict';
+/* =====================================================================
+   TelaMes: Mês, extrato e planejamento
+   ===================================================================== */
+/* ---------- Extrato ---------- */
+function filtrarExtrato() {
+  const q = normal(S.busca.trim());
+  const doAno = Boolean(q) && S.buscaNoAno;
+  const b = S.dados.anos[S.ano];
+  const mapa = mapaCats();
+  let itens = b ? b.lancamentos.filter((l) => doAno || l.mes === S.mes) : [];
+  if (S.filtro !== 'tudo') itens = itens.filter((l) => ((mapa[l.categoriaId] || {}).grupo === 'renda') === (S.filtro === 'rendas'));
+  if (S.filtroCat) itens = itens.filter((l) => l.categoriaId === S.filtroCat);
+  if (q) {
+    itens = itens.filter((l) => normal(l.descricao).includes(q) || normal((mapa[l.categoriaId] || {}).nome).includes(q) || num(Math.abs(l.valor)).includes(S.busca.trim()));
+  }
+  itens.sort((a, c) => c.mes - a.mes || (c.dia ?? 0) - (a.dia ?? 0) || (c.id > a.id ? 1 : -1));
+  let gastos = 0; let rendas = 0;
+  for (const l of itens) { if ((mapa[l.categoriaId] || {}).grupo === 'renda') rendas += l.valor; else gastos += l.valor; }
+  return { itens, doAno, gastos: arred(gastos), rendas: arred(rendas), mapa };
+}
+function tituloDia(ano, mes, dia) {
+  if (!dia) return `Sem dia definido · ${MESES[mes - 1]}`;
+  const h = hoje(); const d = new Date(ano, mes - 1, dia);
+  const sem = d.toLocaleDateString('pt-BR', { weekday: 'long' });
+  const base = `${sem}, ${dia} ${MESES_C[mes - 1]}`;
+  if (ano === h.ano && mes === h.mes && dia === h.dia) return 'Hoje · ' + base;
+  const ontem = new Date(); ontem.setDate(ontem.getDate() - 1);
+  if (ano === ontem.getFullYear() && mes === ontem.getMonth() + 1 && dia === ontem.getDate()) return 'Ontem · ' + base;
+  return cap(base);
+}
+function renderExtrato(tela) {
+  if (tela.dataset.tela !== 'extrato') {
+    tela.dataset.tela = 'extrato';
+    tela.innerHTML = '<div class="extrato"><div class="extrato-ferramentas">'
+      + `<div class="busca-linha"><label class="campo-busca">${ic('busca', 18)}<span class="sr">Buscar no extrato</span><input type="search" id="busca" data-digitar="busca" data-foco="busca" placeholder="Buscar descrição, categoria ou valor" autocomplete="off" value="${esc(S.busca)}"></label>`
+      + `<button type="button" class="ie-abrir" data-acao="importar-extrato" data-foco="importar-extrato" aria-label="Importar extrato" title="Importar extrato">${ic('enviar', 20)}</button></div>`
+      + '<div class="chips" id="extrato-filtros"></div></div><div id="extrato-resumo"></div><div id="extrato-lista"></div></div>';
+  }
+  const f = (id, txt) => `<button type="button" class="chip" data-acao="filtro" data-filtro="${id}" data-foco="filtro-${id}" aria-pressed="${S.filtro === id}">${txt}</button>`;
+  const opcoes = cats().map((c) => `<option value="${esc(c.id)}"${S.filtroCat === c.id ? ' selected' : ''}>${esc(c.nome)}</option>`).join('');
+  const esc2 = (id, txt, ligado) => `<button type="button" class="chip" data-acao="escopo-busca" data-escopo="${id}" data-foco="escopo-${id}" aria-pressed="${ligado}">${txt}</button>`;
+  $('#extrato-filtros').innerHTML = f('tudo', 'Tudo') + f('gastos', 'Saídas') + f('rendas', 'Rendas')
+    + (S.busca.trim() ? esc2('mes', 'Neste mês', !S.buscaNoAno) + esc2('ano', 'Em ' + S.ano, S.buscaNoAno) : '')
+    + `<label class="chip chip-select"><span class="sr">Categoria</span><select data-mudar="filtro-cat" data-foco="filtro-cat"><option value="">Categoria</option>${opcoes}</select></label>`;
+  const r = filtrarExtrato();
+  $('#extrato-resumo').innerHTML = `<div class="resumo-faixa"><div><span class="sub">${r.itens.length} lançamento${r.itens.length === 1 ? '' : 's'} em ${r.doAno ? S.ano : MESES[S.mes - 1]}</span><strong>${moeda(r.gastos)}</strong><span class="sub">em saídas</span></div>`
+    + `<div style="text-align:right"><span class="sub">&nbsp;</span><strong class="txt-ok">${moeda(r.rendas)}</strong><span class="sub">em rendas</span></div></div>`;
+  if (!r.itens.length) {
+    $('#extrato-lista').innerHTML = r.doAno ? vazio(`Nada encontrado para “${S.busca.trim()}” em ${S.ano}.`, false) : vazio(`Nada lançado em ${MESES[S.mes - 1]} com esses filtros.`);
+    return;
+  }
+  const grupos = [];
+  for (const l of r.itens) {
+    const k = l.mes + '|' + (l.dia || 0);
+    let g = grupos[grupos.length - 1];
+    if (!g || g.k !== k) grupos.push((g = { k, mes: l.mes, dia: l.dia, itens: [], liquido: 0 }));
+    g.itens.push(l);
+    g.liquido += ((r.mapa[l.categoriaId] || {}).grupo === 'renda' ? 1 : -1) * l.valor;
+  }
+  $('#extrato-lista').innerHTML = grupos.map((g) => `<section><h2 class="dia-titulo"><span>${esc(tituloDia(S.ano, g.mes, g.dia))}</span><span>${g.liquido > 0 ? '+' : ''}${moeda(g.liquido)}</span></h2>`
+    + `<div class="lista">${g.itens.map((l) => linhaLanc(l, S.ano, r.mapa)).join('')}</div></section>`).join('');
+}
+
+/* ---------- Mês (acompanhar e planejar) ---------- */
+function telaMes() {
+  const r = resumo(S.ano, S.mes);
+  const seg = (id, txt) => `<button type="button" data-acao="modo-mes" data-modo="${id}" data-foco="modo-${id}" aria-pressed="${S.modoMes === id}">${txt}</button>`;
+  const h = hoje();
+  const cabImpressao = `<div class="so-impressao"><strong>${esc(S.dados.nome || 'Minhas finanças')} — ${MESES[S.mes - 1]} de ${S.ano}</strong><span>Impresso em ${String(h.dia).padStart(2, '0')}/${String(h.mes).padStart(2, '0')}/${h.ano}</span></div>`;
+  return `<div class="mes">${cabImpressao}<div class="mes-cab"><div class="segmentado" role="group" aria-label="Modo">${seg('acompanhar', 'Acompanhar')}${seg('planejar', 'Planejar')}</div>`
+    + kpisMes(r) + '</div>' + (S.modoMes === 'planejar' ? telaPlanejar() : telaAcompanhar(r)) + '</div>';
+}
+function kpisMes(r) {
+  if (S.modoMes === 'planejar') {
+    let renda = 0; let gastos = 0;
+    for (const c of cats()) { const p = planoExp(c.id, S.ano, S.mes); if (c.grupo === 'renda') renda += p; else gastos += p; }
+    const sobra = renda - gastos;
+    return `<div class="kpis-mes"><div><span>Renda planejada</span><strong class="txt-ok">${num(renda)}</strong></div><div><span>Saídas planejadas</span><strong>${num(gastos)}</strong></div>`
+      + `<div class="${sobra < 0 ? 'alerta' : ''}"><span>Sobra do plano</span><strong>${num(sobra)}</strong></div></div>`;
+  }
+  const f = r.fase;
+  const renda = f === 'passado' ? r.recebida : r.renda;
+  const saidas = f === 'passado' ? r.jaSaiu : r.saidasPrevistas;
+  const sobra = f === 'passado' ? r.sobraRealizada : r.disponivel;
+  const rotRenda = f === 'passado' ? 'Renda recebida' : f === 'futuro' ? 'Renda prevista' : 'Renda do mês';
+  const rotSaidas = f === 'passado' ? 'Saídas' : 'Saídas previstas';
+  const rotSobra = f === 'passado' ? 'Sobra realizada' : f === 'futuro' ? 'Sobra prevista' : 'Disponível';
+  const dica = f === 'atual' ? ' title="Já saiu + contas a pagar + falta guardar + ainda nos planos"' : '';
+  return `<div class="kpis-mes"><div><span>${rotRenda}</span><strong class="txt-ok">${num(renda)}</strong></div>`
+    + `<div${dica}><span>${rotSaidas}</span><strong>${num(saidas)}</strong></div>`
+    + `<div class="${sobra < 0 ? 'alerta' : ''}"><span>${rotSobra}</span><strong>${num(sobra)}</strong></div></div>`;
+}
+function telaAcompanhar(r) {
+  const blocos = ORDEM_GRUPOS.map((g) => {
+    const itens = r.porCat.filter((x) => x.c.grupo === g);
+    if (!itens.length) return '';
+    const feito = itens.reduce((a, x) => a + (r.fase === 'futuro' ? x.v.valor : x.v.real), 0);
+    const previsto = itens.reduce((a, x) => a + (x.v.plano || 0), 0);
+    return `<section><h2 class="grupo-titulo"><span>${GRUPOS[g]}</span><span>${num(feito)}${previsto ? ' de ' + num(previsto) : ''}</span></h2>`
+      + `<div class="lista">${itens.map(({ c, v }) => linhaCat(c, v, r.ritmo, S.ano, S.mes)).join('')}</div></section>`;
+  }).join('');
+  const legenda = r.fase === 'atual' ? `<p class="dica-ritmo"><i aria-hidden="true"></i>A marca nas barras das categorias variáveis indica o dia de hoje (${Math.round(r.ritmo * 100)}% do mês decorrido).</p>` : '';
+  return legenda + blocos + blocoFaturas(S.ano, S.mes) + `<div class="acoes"><button type="button" class="botao fantasma" data-acao="tela" data-tela="planilha" data-foco="ver-planilha">${ic('planilha', 18)}Ver o ano inteiro na planilha</button>`
+    + `<button type="button" class="botao fantasma" data-acao="imprimir" data-foco="imprimir-mes" aria-label="Imprimir este mês: abre a impressão do navegador, onde também dá para salvar como PDF">${ic('imprimir', 18)}Imprimir este mês</button></div>`;
+}
+/** Planejar com retorno: o que cada atalho gravaria (só as categorias cujo valor mudaria). */
+function alvoPlano(tipo) {
+  const ant = deChave(chaveMes(S.ano, S.mes) - 1);
+  return cats().map((c) => {
+    const antes = planoGravado(c.id, S.ano, S.mes); const efet = planoExp(c.id, S.ano, S.mes);
+    const rec = !temGravado(c.id, S.ano, S.mes) && efet > 0;
+    let v = 0;
+    if (tipo === 'copiar-plano') v = arred(planoExp(c.id, ant.ano, ant.mes));
+    else if (tipo === 'copiar-real') v = arred(valorFechado(c.id, ant.ano, ant.mes) || planoExp(c.id, ant.ano, ant.mes));
+    else if (tipo === 'media') v = media3(c.id, S.ano, S.mes);
+    else if (tipo === 'limpar') return { c, antes, efet, rec, v: null, valor: antes };
+    return { c, antes, efet, rec, v, valor: v };
+  }).filter((x) => (x.v === null ? x.antes > 0 : x.v > 0 && x.v !== x.efet));
+}
+function somaPlano(alvo) { return alvo.reduce((a, x) => a + (x.valor || 0), 0); }
+/** Aviso do que muda quando o valor gravado passa a valer no lugar do que se repete todo mês. */
+function notaRecorrentes(alvo, quando) {
+  const n = alvo.filter((x) => x.rec && x.v !== null).length;
+  return n ? ` ${qtdCats(n)} que se ${n > 1 ? 'repetem' : 'repete'} todo mês ${n > 1 ? 'passam' : 'passa'} a usar o valor copiado ${quando}.` : '';
+}
+function qtdCats(n) { return `${n} categoria${n > 1 ? 's' : ''}`; }
+function planoPreviaAtiva(tipo) {
+  const p = S.planoPrevia;
+  return !!p && p.ano === S.ano && p.mes === S.mes && p.tela === S.tela && p.modo === S.modoMes && (!tipo || p.tipo === tipo);
+}
+function cancelarPrevia() { if (S.planoPrevia) { S.planoPrevia = null; return true; } return false; }
+function marcaSalvo(cid) {
+  const p = S.planoSalvo;
+  return p && p.cid === cid && p.ano === S.ano && p.mes === S.mes && p.ate > Date.now() ? '<span class="plano-salvo" role="status">salvo</span>' : '';
+}
+function avisarSalvo(cid, ano, mes) {
+  const ate = Date.now() + 2500;
+  S.planoSalvo = { cid, ano, mes, ate };
+  setTimeout(() => { if (S.planoSalvo && S.planoSalvo.ate === ate) { S.planoSalvo = null; render(); } }, 2550);
+}
+function aplicarPlano(alvo, msg) {
+  alvo.forEach(({ c, v }) => registrar({ t: 'orc', ano: S.ano, categoriaId: c.id, mes: S.mes, valor: v }));
+  const ano = S.ano; const mes = S.mes;
+  aviso(msg, { acao: 'Desfazer', fn: () => alvo.forEach(({ c, antes }) => registrar({ t: 'orc', ano, categoriaId: c.id, mes, valor: antes || null })) });
+}
+function telaPlanejar() {
+  const ant = deChave(chaveMes(S.ano, S.mes) - 1);
+  const blocos = ORDEM_GRUPOS.map((g) => {
+    const lista = catsDoGrupo(g);
+    if (!lista.length) return '';
+    return `<section><h2 class="grupo-titulo"><span>${GRUPOS[g]}</span><span></span></h2><div class="lista">${lista.map((c) => {
+      const g = planoGravado(c.id, S.ano, S.mes); const e = planoExp(c.id, S.ano, S.mes); const med = media3(c.id, S.ano, S.mes);
+      const daRec = !temGravado(c.id, S.ano, S.mes) && e > 0;
+      const resumo = `${e ? 'plano atual: ' + moeda(e) : 'sem plano'}${daRec ? ' · ' + ic('repetir', 14) + ' todo mês' : ''}${med ? ' · sugestão: ' + moeda(med) : ''}`;
+      return `<div class="linha-plano">${mono(c, true)}<label class="lp-nome" for="pl-${esc(c.id)}">${esc(c.nome)}<span>${resumo}</span></label>`
+        + `<div class="lp-campo"><input class="entrada valor" id="pl-${esc(c.id)}" inputmode="decimal" autocomplete="off" data-mudar="plano" data-cat="${esc(c.id)}" data-foco="pl-${esc(c.id)}" value="${g ? num(g) : ''}" placeholder="${daRec ? num(e) : '0,00'}">` + marcaSalvo(c.id)
+        + (med > 0 ? `<button type="button" class="link" data-acao="plano-sugestao" data-cat="${esc(c.id)}" data-valor="${med}" data-foco="sug-${esc(c.id)}">Usar sugestão</button>` : '')
+        + '</div></div>';
+    }).join('')}</div></section>`;
+  }).join('');
+  if (S.planoPrevia && !planoPreviaAtiva()) S.planoPrevia = null;
+  const rotMes = MESES[ant.mes - 1];
+  let escolha = '';
+  let rotMedia = 'Preencher com as médias'; let rotLimpar = 'Limpar o mês';
+  if (planoPreviaAtiva('copiar')) {
+    const opc = (acao, titulo, tipo) => {
+      const a = alvoPlano(tipo);
+      return a.length
+        ? `<button type="button" class="botao pequeno" data-acao="${acao}" data-foco="${acao}">${titulo} (${qtdCats(a.length)} · ${moeda(somaPlano(a))})</button>`
+        : `<button type="button" class="botao pequeno" data-acao="${acao}" data-foco="${acao}" disabled>${titulo} (nada a copiar)</button>`;
+    };
+    escolha = `<div class="plano-escolha" role="group" aria-label="Copiar de ${rotMes}">`
+      + opc('plano-copiar-plano', `Copiar o plano de ${rotMes}`, 'copiar-plano')
+      + opc('plano-copiar-real', `Copiar o lançado em ${rotMes}`, 'copiar-real')
+      + '<button type="button" class="link" data-acao="plano-copiar-cancelar" data-foco="plano-copiar-cancelar">Cancelar</button></div>';
+  }
+  let notaRec = '';
+  if (planoPreviaAtiva('copiar')) notaRec = notaRecorrentes(alvoPlano('copiar-plano').concat(alvoPlano('copiar-real').filter((x) => !alvoPlano('copiar-plano').some((y) => y.c.id === x.c.id))), 'neste mês');
+  if (planoPreviaAtiva('media')) notaRec = notaRecorrentes(alvoPlano('media'), 'neste mês');
+  if (planoPreviaAtiva('media')) { const a = alvoPlano('media'); if (a.length) rotMedia = `Preencher ${qtdCats(a.length)} (${moeda(somaPlano(a))})? Toque de novo`; }
+  if (planoPreviaAtiva('limpar')) { const a = alvoPlano('limpar'); if (a.length) rotLimpar = `Limpar ${a.length} plano${a.length > 1 ? 's' : ''} (${moeda(somaPlano(a))})? Toque de novo`; }
+  return '<details class="planejar-ajuda"><summary>Como os planos entram nos cálculos</summary>'
+    + '<p class="sub">O que falta de cada plano fica reservado no disponível até você lançar tudo ou liberar a sobra; campo vazio significa sem plano. Contas que se repetem todo mês (↻) já valem como plano; digitar um valor aqui vale só para este mês e apagar volta ao valor que se repete. A sugestão é a média do que foi lançado nos 3 meses fechados anteriores e só entra nas contas quando você a usa. Guardar entra como compromisso: o que falta para a meta fica reservado.</p></details>'
+    + `<div class="acoes"><button type="button" class="botao" data-acao="plano-copiar" data-foco="plano-copiar"${planoPreviaAtiva('copiar') ? ' aria-expanded="true"' : ''}>Copiar de ${rotMes}</button>`
+    + `<button type="button" class="botao" data-acao="plano-media" data-foco="plano-media">${rotMedia}</button>`
+    + `<button type="button" class="botao fantasma" data-acao="plano-limpar" data-foco="plano-limpar">${rotLimpar}</button></div>` + escolha + (notaRec ? `<p class="nota" role="status">${esc(notaRec.trim())}</p>` : '') + blocos;
+}
+</script>

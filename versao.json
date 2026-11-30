@@ -1,10 +1,10 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.7.8",
-  "ref": "v3.7.8",
+  "versao": "3.7.9",
+  "ref": "v3.7.9",
   "data": "2026-11-30",
   "novidades": [
-    "Folhas, dados e partida em módulos"
+    "Índice do CSS"
   ],
   "arquivos": [
     {
@@ -13,7 +13,7 @@
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
       "bytes": 4641,
-      "sha256": "8ce44bb672f3a6569f162c02b8bad9aea702c884df895d8d8b80cf20b3105552"
+      "sha256": "9ee8cfd822b3fd863c5bbe08f4ae5c5e3472fdd5959fbb18c37f7a2932a6bff1"
     },
     {
       "nome": "Dados",
@@ -60,8 +60,8 @@
       "tipo": "HTML",
       "caminho": "src/Estilos.html",
       "editor": "Estilos.html",
-      "bytes": 180495,
-      "sha256": "cf1986c1d05f52b6211018b545348665edd35330da68537edeb31fd4ab8bcdd3"
+      "bytes": 181179,
+      "sha256": "2057d58ac54c7179a3a3ba2614aacda68cce18fc76300c3eb23a77af75ad934d"
     },
     {
       "nome": "Dominio",

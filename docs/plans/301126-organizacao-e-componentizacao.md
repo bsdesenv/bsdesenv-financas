@@ -398,17 +398,17 @@ introduzido contrato novo. As fases 6 e 7 são independentes e podem ser reverti
 |---|---|---|---|
 | ASM-017 | O Apps Script aceita vários `.gs` e `.html` no mesmo projeto, com escopo global compartilhado, sem etapa de build. | confirmada | Plataforma Apps Script e instalador, que já trabalha com lista variável de arquivos |
 | ASM-018 | `incluir()` dentro de `App.html` não é avaliado; só o `Index.html` é template. | confirmada | `Codigo.gs::incluir()` usa `createHtmlOutputFromFile`; `testes/gas-mock.mjs::avaliarTemplate()` só expande o `Index` |
-| ASM-019 | Vários `<script>` no fim do `<body>`, cada um com `'use strict'`, preservam a visibilidade de `const` e a ordem de execução atuais. | aberta | Provar na fase 2 com abertura do app, teste de domínio e e2e |
+| ASM-019 | Vários `<script>` no fim do `<body>`, cada um com `'use strict'`, preservam a visibilidade de `const` e a ordem de execução atuais. | confirmada | Fase 2: `Dominio`, `Componentes` e `App` com `npm test` 205/205 e e2e 130/130 |
 | ASM-020 | O instalador e o atualizador lidam com arquivos novos vindos do `versao.json` sem mudança de código. | confirmada | `testes/instalador.test.mjs` já cobre manifesto com arquivo `Extra` mantido/atualizado |
 | ASM-021 | Manter `Codigo.gs` e `App.html` como nomes de entrada evita arquivos órfãos e duplicados em instalações antigas. | confirmada | Fluxo de `extras` do instalador, em `instalador/Codigo.gs::trocarCodigo()` |
-| ASM-022 | O Mapa A é aceitável mesmo com mais arquivos no editor e no guia manual. | aberta | Confirmar com o usuário antes da fase 4; se não, usar o Mapa B |
+| ASM-022 | O Mapa A é aceitável mesmo com mais arquivos no editor e no guia manual. | confirmada | Confirmado com o usuário antes da fase 4 |
 
 ## Perguntas em aberto
 
 | ID | Pergunta | Status | Resposta |
 |---|---|---|---|
-| QF-001 | Executar tudo no Mapa A (17 arquivos) ou no Mapa B (11 arquivos, com dois arquivos grandes)? | aberta | Recomendação: Mapa A, com checkpoint na fase 4 |
-| QF-002 | As fases 6 e 7 (clean code interno e índice do CSS) entram nesta entrega ou ficam para depois da estrutura? | aberta | Recomendação: decidir depois da fase 5 verde |
+| QF-001 | Executar tudo no Mapa A (17 arquivos) ou no Mapa B (11 arquivos, com dois arquivos grandes)? | resolvida | Mapa A, confirmado antes da fase 4 |
+| QF-002 | As fases 6 e 7 (clean code interno e índice do CSS) entram nesta entrega ou ficam para depois da estrutura? | resolvida | Fase 7 feita; fase 6 adiada para uma tarefa focada, sem ganho visível que justifique o risco agora |
 
 ## Notas técnicas
 
@@ -480,5 +480,10 @@ introduzido contrato novo. As fases 6 e 7 são independentes e podem ser reverti
 - **Release 3.7.8 preparado.** `CHANGELOG.md`, `package.json`, `Codigo.gs`, `versao.json`,
   `docs/ARQUITETURA.md`, `INSTALAR.md`, `ATUALIZAR.md` e a feature atualizados. Ainda sem commit,
   tag ou push.
-- **Pendente.** Decidir as fases 6 (clean code interno) e 7 (índice do CSS), opcionais, depois da
-  fase 5 verde.
+- **Fase 7 executada.** `src/Estilos.html` ganhou um índice comentado no topo, com as seções já
+  existentes como marcadores. Nenhuma regra, seletor, valor ou ordem mudou; o CSS continua com
+  1.311 linhas.
+- **Fase 6 adiada.** As extrações de funções grandes e a troca de números soltos não trazem ganho
+  visível e mexem em fluxos já verdes; ficam para uma tarefa focada, se houver dor concreta.
+- **Release 3.7.9 preparado.** `CHANGELOG.md`, `package.json`, `Codigo.gs`, `versao.json`,
+  `docs/ARQUITETURA.md` e a feature atualizados. Ainda sem commit, tag ou push.

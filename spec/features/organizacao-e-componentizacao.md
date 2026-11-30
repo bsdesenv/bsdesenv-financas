@@ -1,7 +1,7 @@
 # Feature: Organização e componentização sem mudança de comportamento
 
-> status: em-implementacao
-> Nota: fases 1 a 5 concluídas em 30/11/2026; fases 6 e 7 são opcionais e dependem de decisão.
+> status: concluida
+> Nota: fases 1 a 5 e 7 concluídas em 30/11/2026; a fase 6 (clean code interno), opcional, foi adiada.
 
 ## Contexto
 
@@ -118,4 +118,4 @@ localizar uma regra, uma tela ou uma folha sem navegar por um monólito.
 | ID | Pergunta | Status | Resposta |
 |---|---|---|---|
 | QF-001 | Mapa A (17 arquivos) ou Mapa B (11 arquivos, com dois arquivos grandes)? | resolvida | Mapa A, confirmado antes da fase 4 |
-| QF-002 | As fases 6 e 7 (clean code interno e índice do CSS) entram agora ou depois da estrutura? | aberta | Recomendação: decidir depois da fase 5 verde |
+| QF-002 | As fases 6 e 7 (clean code interno e índice do CSS) entram agora ou depois da estrutura? | resolvida | Fase 7 feita; fase 6 adiada para uma tarefa focada |

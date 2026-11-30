@@ -11,7 +11,7 @@
 | `src/Cadastros.gs` | Servidor: recorrências, cartões e importação de backup |
 | `src/Utilidades.gs` | Servidor: helpers sem estado (índice, arredondamento, texto, número) |
 | `src/Index.html` | Esqueleto da página; junta `Estilos`, `Dominio`, `Nucleo`, `Componentes`, `Folhas`, as telas, as folhas e `App` com `incluir()` |
-| `src/Estilos.html` | Visual: tokens de cor (claro e escuro), layout de celular e de computador, fonte DM Sans embutida |
+| `src/Estilos.html` | Visual: tokens de cor (claro e escuro), layout de celular e de computador, fonte DM Sans embutida; índice comentado no topo |
 | `docs/fontes/DM-Sans-OFL.txt` | Licença SIL OFL 1.1 da DM Sans, embutida no `Estilos.html` |
 | `src/Dominio.html` | Regras puras e formatação: cálculos, leitura de extrato, parcelas e cartões; não toca no DOM |
 | `src/Nucleo.html` | Ponte com o servidor, estado local, operações, fila, sincronização e cálculos do app |

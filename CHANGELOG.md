@@ -1,3 +1,8 @@
+## 3.7.9 — 2026-11-30
+
+### Mudou
+- **Índice do CSS.** O topo de `Estilos.html` ganhou um índice comentado das seções. Nenhuma regra, seletor, valor ou ordem de cascata muda.
+
 ## 3.7.8 — 2026-11-30
 
 ### Mudou

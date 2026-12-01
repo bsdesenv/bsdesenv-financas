@@ -1257,6 +1257,22 @@ await caso('Atualiza: sem versão nova não há faixa na Visão geral', async ()
   assert.equal(await p.$('.faixa-versao'), null);
 });
 
+await caso('Atualiza: a consulta automática avisa da versão nova e volta a conferir ao retornar à aba', async () => {
+  const p = await abrir(amb, PC, url, { antes: githubNova() });
+  await pronto(p); await estadoAtu(p, 'nova');
+  await ficarNoInicio(p);
+  await p.waitForSelector('.faixa-versao');
+  assert.equal(p.github.pedidos.length, 1, 'a consulta automática não pediu “Verificar agora”');
+  // No dia seguinte (resultado guardado vencido), voltar à aba confere de novo.
+  p.github.resposta = githubFalso({ versao: instalada });
+  await p.evaluate(() => { S.atualizacao.verificadoEm = 0; });
+  await p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); });
+  await estadoAtu(p, 'atual');
+  assert.ok(p.github.pedidos.length >= 2, 'voltou a consultar o versao.json ao retornar à aba');
+  await ficarNoInicio(p);
+  assert.equal(await p.$('.faixa-versao'), null, 'a faixa sai quando a versão instalada alcança a publicada');
+});
+
 await caso('Atualiza: ao voltar à aba depois de “Atualizar para X” o app avisa “Atualizado para X” com Recarregar', async () => {
   const a = servidorComVersao();
   const u = montarPagina(a, 'atu-em-curso');

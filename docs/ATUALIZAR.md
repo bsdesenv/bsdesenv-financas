@@ -3,7 +3,7 @@
 
 ## Da versão 2 em diante
 
-Na 2.7.0 o próprio app avisa quando há versão nova. Uma vez por dia ele consulta o arquivo público de versões no GitHub (só esse arquivo, sem enviar dados) e mostra uma faixa na **Visão geral** quando há versão nova. Dá para desligar a consulta em **Ajustes › Atualizações › Sobre e privacidade**.
+Na 2.7.0 o próprio app avisa quando há versão nova. Uma vez por dia — ao abrir o app e ao voltar para a aba — ele consulta o arquivo público de versões no GitHub (só esse arquivo, sem enviar dados) e mostra uma faixa na **Visão geral** quando há versão nova. Dá para desligar a consulta em **Ajustes › Atualizações › Sobre e privacidade**.
 
 Em **Ajustes › Atualizações**, a ação principal é **Atualizar para X**. Em **Outras formas** ficam **Atualizar à mão…** e **Verificar agora**. **Sobre e privacidade** fica recolhido.
 

@@ -1,3 +1,8 @@
+## 3.7.12 — 2026-12-01
+
+### Corrigido
+- **Aviso de versão nova com a aba aberta.** O app passa a conferir o arquivo de versões ao voltar para a aba e na verificação periódica, respeitando o intervalo de 24 h. Antes, a consulta só acontecia ao abrir o app: quem ficava com a aba aberta só via a versão nova em **Verificar agora**.
+
 ## 3.7.11 — 2026-12-01
 
 ### Mudou

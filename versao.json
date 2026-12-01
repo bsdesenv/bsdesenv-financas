@@ -1,10 +1,10 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.7.11",
-  "ref": "v3.7.11",
+  "versao": "3.7.12",
+  "ref": "v3.7.12",
   "data": "2026-12-01",
   "novidades": [
-    "\"O que falta pagar\" usa o espaço"
+    "Aviso de versão nova com a aba aberta"
   ],
   "arquivos": [
     {
@@ -13,7 +13,7 @@
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
       "bytes": 4642,
-      "sha256": "8b3e0ae6ec2d45d5706d578a2f4dd5c40d8d757fee83b262594f2e2b4cb1d2c6"
+      "sha256": "7dfa8e9fbffb446cd6bea686cc24bee348758ef9cf8e92bfe2fbbabd6d2ff9e0"
     },
     {
       "nome": "Dados",
@@ -156,8 +156,8 @@
       "tipo": "HTML",
       "caminho": "src/App.html",
       "editor": "App.html",
-      "bytes": 36056,
-      "sha256": "76e50b42f2022a13a45940a95a20450aebb02c9629ab5affd67c8c211b3d1487"
+      "bytes": 36132,
+      "sha256": "884b5bb0fde2a65f58b2ece6189b0dc566f533ed9276e3a25c3c27e06209047f"
     },
     {
       "nome": "appsscript",

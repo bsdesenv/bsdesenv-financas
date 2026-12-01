@@ -569,13 +569,13 @@ function acompanharVirada() {
   }
   S.mesDeHoje = agora;
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { acompanharVirada(); verificarNovidades(); conferirAtualizacaoEmCurso(); } });
-window.addEventListener('focus', () => { verificarNovidades(); conferirAtualizacaoEmCurso(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { acompanharVirada(); verificarNovidades(); verificarAtualizacao(); conferirAtualizacaoEmCurso(); } });
+window.addEventListener('focus', () => { verificarNovidades(); verificarAtualizacao(); conferirAtualizacaoEmCurso(); });
 // O link "Atualizar para X" abre em outra aba e não passa pelas ACOES: marca a atualização em curso sem impedir a navegação.
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('a[data-foco="atu-instalador"]')) marcarAtualizacaoEmCurso(); });
 window.addEventListener('online', () => { S.offline = false; enviar(); verificarNovidades(true); });
 window.addEventListener('beforeunload', (e) => { if (S.fila.length) { e.preventDefault(); e.returnValue = ''; } });
-setInterval(() => { if (document.visibilityState === 'visible') verificarNovidades(); }, 180000);
+setInterval(() => { if (document.visibilityState === 'visible') { verificarNovidades(); verificarAtualizacao(); } }, 180000);
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => agendarRender());
 
 iniciar();

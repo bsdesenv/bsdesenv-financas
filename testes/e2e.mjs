@@ -718,7 +718,8 @@ await caso('renda parcial: o vale não muda o disponível e aparece como a receb
   const renda = await rendaDe(p);
   assert.equal(renda.valor, moeda(10000), 'a renda do mês é a recebida mais a receber');
   assert.ok(renda.rotulo.includes('recebida ' + moeda(5000)) && renda.aReceber === moeda(5000), 'a metade que falta aparece como a receber: ' + JSON.stringify(renda));
-  assert.ok((await cartaoDe(p, 'h-vencer')).includes('A receber'), 'o cartão “O que falta pagar” tem o bloco “A receber”');
+  const cartao = await cartaoDe(p, 'h-vencer');
+  assert.ok(cartao.includes('Recebi') && cartao.includes('Não vem'), 'o cartão “O que falta pagar” mostra a renda a receber');
   assert.equal(await p.$eval('.numero-heroi', (e) => e.textContent), moeda(8500), '10.000 de renda − 500 que saiu − 1.000 do aluguel');
   assert.equal(await p.$eval('.numero-heroi', (e) => e.textContent), moeda(livreEsperado(dados, 2026, 11)));
   await p.close();
@@ -1869,6 +1870,46 @@ await caso('3.0.0 Início do mês atual: herói, O que falta pagar, Plano do mê
   ALTURA_390.nova = altura;
   console.log(`  [3.0.0] altura da página a 390 px: ${altura} px`);
   assert.ok(altura < ALTURA_390.antiga, `a página ficou mais baixa: ${altura} < ${ALTURA_390.antiga} (2.8.x)`);
+  await p.close();
+});
+
+await caso('3.7.10 O que falta pagar: o cartão mostra até três itens e "Ver todos" abre a lista completa na folha', async () => {
+  const a = criarAmbiente(abasDoBackup(exemplo));
+  const p = await abrir(a, PC, montarPagina(a, 'pagar-compacto'));
+  await pronto(p);
+  const cartao = await p.evaluate(() => {
+    const sec = document.querySelector('#h-vencer').closest('section');
+    const heroi = document.querySelector('.g-heroi');
+    return {
+      itens: sec.querySelectorAll('.item-vencer').length,
+      botao: (sec.querySelector('[data-acao="ver-pagar"]') || {}).textContent || '',
+      altura: sec.getBoundingClientRect().height,
+      alturaHeroi: heroi.getBoundingClientRect().height,
+    };
+  });
+  assert.equal(cartao.itens, 3, 'o cartão mostra só três itens');
+  assert.equal(cartao.botao, 'Ver todos (4)', 'o botão diz quantos itens existem');
+  assert.ok(cartao.altura <= cartao.alturaHeroi + 1, `o cartão não passa da altura do herói (${cartao.altura} × ${cartao.alturaHeroi})`);
+  const contido = await p.evaluate(() => {
+    const sec = document.querySelector('.g-pagar');
+    const antes = sec.getBoundingClientRect().height;
+    sec.insertAdjacentHTML('beforeend', '<div style="height:600px"></div>');
+    const depois = sec.getBoundingClientRect().height;
+    sec.lastElementChild.remove();
+    return { antes, depois };
+  });
+  assert.ok(contido.depois <= contido.antes + 1, 'conteúdo a mais não aumenta o cartão');
+  await p.click('[data-acao="ver-pagar"]'); await folhaAberta(p);
+  const lista = await p.evaluate(() => ({
+    itens: document.querySelectorAll('.folha .item-vencer').length,
+    grupos: [...document.querySelectorAll('.folha .grupo-titulo')].map((e) => e.textContent),
+  }));
+  assert.equal(lista.itens, 4, 'a folha mostra os quatro itens');
+  assert.ok(lista.grupos.some((t) => t.includes('Contas')), 'a folha mantém o grupo Contas');
+  await p.click('.folha [data-f="confirmar"][data-cat="contas-casa"]');
+  await sincronizado(p); await sleep(200);
+  assert.equal(await p.$$eval('.folha .item-vencer', (els) => els.length), 3, 'confirmar na folha atualiza a lista');
+  await p.keyboard.press('Escape'); await semFolha(p);
   await p.close();
 });
 

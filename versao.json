@@ -1,10 +1,10 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.7.9",
-  "ref": "v3.7.9",
-  "data": "2026-11-30",
+  "versao": "3.7.10",
+  "ref": "v3.7.10",
+  "data": "2026-12-01",
   "novidades": [
-    "Índice do CSS"
+    "\"O que falta pagar\" mais curto"
   ],
   "arquivos": [
     {
@@ -12,8 +12,8 @@
       "tipo": "SERVER_JS",
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
-      "bytes": 4641,
-      "sha256": "9ee8cfd822b3fd863c5bbe08f4ae5c5e3472fdd5959fbb18c37f7a2932a6bff1"
+      "bytes": 4642,
+      "sha256": "7d8dd53f2939f012a9aa519accc1a281b0cbfc16644590f1c569324ce932f729"
     },
     {
       "nome": "Dados",
@@ -60,8 +60,8 @@
       "tipo": "HTML",
       "caminho": "src/Estilos.html",
       "editor": "Estilos.html",
-      "bytes": 181179,
-      "sha256": "2057d58ac54c7179a3a3ba2614aacda68cce18fc76300c3eb23a77af75ad934d"
+      "bytes": 181422,
+      "sha256": "ed511c8e0ce4d402ba3087ff3b4ff61b4082509cf870bc768b96748947d872ae"
     },
     {
       "nome": "Dominio",
@@ -100,8 +100,8 @@
       "tipo": "HTML",
       "caminho": "src/TelaInicio.html",
       "editor": "TelaInicio.html",
-      "bytes": 42099,
-      "sha256": "02cc81be5612ceacc284697ab4438f04511e27215656e6b206b7147b7ca074a8"
+      "bytes": 45086,
+      "sha256": "09b78740ba3d92b8aa2e61cc09fc2986e8a5939e8c27a60c76d9c5a45cf4a0f9"
     },
     {
       "nome": "TelaMes",
@@ -156,8 +156,8 @@
       "tipo": "HTML",
       "caminho": "src/App.html",
       "editor": "App.html",
-      "bytes": 35978,
-      "sha256": "1fce72faeacd4ecb724b5a39e7a433cf469dcc249cb403bf6bf22293ffe1ef75"
+      "bytes": 36013,
+      "sha256": "0296243946847c502b8422e1e3c27831add8f28af6366ab00b6bede2b2d9d0ec"
     },
     {
       "nome": "appsscript",

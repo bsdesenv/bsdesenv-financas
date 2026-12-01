@@ -131,30 +131,46 @@ function sugestaoMeta() {
   if (valor >= 100) valor = Math.floor(valor / 10) * 10;
   return { valor: arred(valor), meses: n };
 }
-/** "O que falta pagar?": contas fixas, meta de Guardar e rendas a receber do mês, com as ações de cada uma. */
-function cartaoPagar(r) {
-  const dados = (c) => `data-cat="${esc(c.id)}" data-ano="${S.ano}" data-mes="${S.mes}"`;
-  const item = (c, detalhe, botoes) => `<div class="item-vencer">${mono(c, true)}<div class="iv-txt"><strong>${esc(c.nome)}</strong><span>${detalhe}</span></div><div class="iv-acoes">${botoes}</div></div>`;
-  const bloco = (titulo, total, itens) => (itens.length ? `<h3 class="grupo-titulo"><span>${titulo}</span><span>${moeda(total)}</span></h3>${itens.join('')}` : '');
-  const diaDe = (c) => { const x = primeiraAberta(c.id, S.ano, S.mes); return x && !ausente(x.s.dia) ? x.s.dia : Infinity; };
+/** Itens de "O que falta pagar" em três grupos: contas (por dia), Guardar e rendas a receber. */
+function gruposAPagar(r, ano, mes) {
+  const diaDe = (c) => { const x = primeiraAberta(c.id, ano, mes); return x && !ausente(x.s.dia) ? x.s.dia : Infinity; };
   const doGrupo = (fn) => r.porCat.filter(({ c, v }) => fn(c) && v.falta > 0).sort((a, b) => diaDe(a.c) - diaDe(b.c));
-  const venc = (c, v) => {
-    const x = primeiraAberta(c.id, S.ano, S.mes);
-    if (!x) return '';
-    const t = textoConta(x.s, c.grupo === 'renda', v.fase);
-    return t.txt ? `<span class="iv-venc ${t.cls}">${t.cls === 'atrasada' ? ic('alerta', 14) : ''}${esc(t.txt)}</span>` : '';
+  const item = (c, v, detalhe) => {
+    const x = primeiraAberta(c.id, ano, mes);
+    const t = x ? textoConta(x.s, c.grupo === 'renda', v.fase) : null;
+    return { c, v, detalhe, venc: t && t.txt ? { txt: t.txt, cls: t.cls } : null };
   };
-  const contas = doGrupo((c) => c.grupo === 'fixo' && !ehGuardar(c)).map(({ c, v }) => item(c,
-    (v.real ? `faltam ${moeda(v.falta)} de ${moeda(v.plano)}` : `previsto ${moeda(v.plano)}`) + venc(c, v),
-    `<button type="button" class="botao pequeno" data-acao="confirmar" ${dados(c)} data-foco="conf-${esc(c.id)}">Confirmar</button>`
-    + (v.real ? `<button type="button" class="botao pequeno fantasma" data-acao="encerrar" ${dados(c)} data-foco="quit-${esc(c.id)}">Liberar</button>` : '')));
-  const guardar = doGrupo((c) => ehGuardar(c)).map(({ c, v }) => item(c, `faltam ${moeda(v.falta)} da meta de ${moeda(v.plano)}`,
-    `<button type="button" class="botao pequeno" data-acao="confirmar" ${dados(c)} data-foco="conf-${esc(c.id)}">Guardar</button>`));
-  const receber = doGrupo((c) => c.grupo === 'renda').map(({ c, v }) => item(c,
-    (v.real ? `recebido ${moeda(v.real)} de ${moeda(v.plano)}` : `previsto ${moeda(v.plano)}`) + venc(c, v),
-    `<button type="button" class="botao pequeno" data-acao="confirmar" ${dados(c)} data-foco="conf-${esc(c.id)}">Recebi</button>`
-    + `<button type="button" class="botao pequeno fantasma" data-acao="encerrar" ${dados(c)} data-foco="nao-vem-${esc(c.id)}">Não vem</button>`));
-  const corpo = bloco('Contas', r.contasAPagar, contas) + bloco('Guardar', r.faltaGuardar, guardar) + bloco('A receber', r.aReceber, receber);
+  return {
+    contas: doGrupo((c) => c.grupo === 'fixo' && !ehGuardar(c))
+      .map(({ c, v }) => item(c, v, v.real ? `faltam ${moeda(v.falta)} de ${moeda(v.plano)}` : `previsto ${moeda(v.plano)}`)),
+    guardar: doGrupo((c) => ehGuardar(c))
+      .map(({ c, v }) => item(c, v, `faltam ${moeda(v.falta)} da meta de ${moeda(v.plano)}`)),
+    receber: doGrupo((c) => c.grupo === 'renda')
+      .map(({ c, v }) => item(c, v, v.real ? `recebido ${moeda(v.real)} de ${moeda(v.plano)}` : `previsto ${moeda(v.plano)}`)),
+  };
+}
+/** Uma linha do cartão e da folha de "O que falta pagar"; quem chama monta os botões. */
+function itemPagarHtml(it, botoes) {
+  const venc = it.venc ? `<span class="iv-venc ${it.venc.cls}">${it.venc.cls === 'atrasada' ? ic('alerta', 14) : ''}${esc(it.venc.txt)}</span>` : '';
+  return `<div class="item-vencer">${mono(it.c, true)}<div class="iv-txt"><strong>${esc(it.c.nome)}</strong><span>${it.detalhe}${venc}</span></div><div class="iv-acoes">${botoes}</div></div>`;
+}
+/** "O que falta pagar?": até três itens do mês com as ações de cada um; o resto fica em "Ver todos". */
+function cartaoPagar(r) {
+  const g = gruposAPagar(r, S.ano, S.mes);
+  const todos = [...g.contas, ...g.guardar, ...g.receber];
+  const dados = (c) => `data-cat="${esc(c.id)}" data-ano="${S.ano}" data-mes="${S.mes}"`;
+  const botoes = (it) => {
+    const { c, v } = it;
+    if (c.grupo === 'renda') return `<button type="button" class="botao pequeno" data-acao="confirmar" ${dados(c)} data-foco="conf-${esc(c.id)}">Recebi</button>`
+      + `<button type="button" class="botao pequeno fantasma" data-acao="encerrar" ${dados(c)} data-foco="nao-vem-${esc(c.id)}">Não vem</button>`;
+    if (ehGuardar(c)) return `<button type="button" class="botao pequeno" data-acao="confirmar" ${dados(c)} data-foco="conf-${esc(c.id)}">Guardar</button>`;
+    return `<button type="button" class="botao pequeno" data-acao="confirmar" ${dados(c)} data-foco="conf-${esc(c.id)}">Confirmar</button>`
+      + (v.real ? `<button type="button" class="botao pequeno fantasma" data-acao="encerrar" ${dados(c)} data-foco="quit-${esc(c.id)}">Liberar</button>` : '');
+  };
+  const corpo = todos.slice(0, 3).map((it) => itemPagarHtml(it, botoes(it))).join('');
+  const mais = todos.length > 3
+    ? `<div class="pagar-mais"><button type="button" class="botao pequeno" data-acao="ver-pagar" data-foco="ver-pagar">Ver todos (${todos.length})</button></div>`
+    : '';
   const ilustracaoOk = '<div class="pagar-vazio" aria-hidden="true">'
     + '<svg width="148" height="104" viewBox="0 0 148 104" fill="none">'
     + '<path d="M12 96C34 84 44 66 42 44" stroke="var(--tinta-3)" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>'
@@ -168,7 +184,45 @@ function cartaoPagar(r) {
     + '</svg>'
     + '<p class="pagar-frase">Tudo em dia! 🎉</p></div>';
   return `<section class="cartao g-pagar" aria-labelledby="h-vencer"><div class="cartao-topo"><h2 id="h-vencer"><span class="titulo-com-icone">${ic('carteira', 18)}O que falta pagar</span></h2><span class="sub">${moeda(r.contasAPagar + r.faltaGuardar)}</span></div>`
-    + (corpo || '<p class="sub">Nada a pagar neste mês: as contas com plano já foram lançadas.</p>' + ilustracaoOk) + '</section>';
+    + (corpo ? corpo + mais : '<p class="sub">Nada a pagar neste mês: as contas com plano já foram lançadas.</p>' + ilustracaoOk) + '</section>';
+}
+/** Folha "O que falta pagar": a lista completa do cartão, em grupos, com as mesmas ações. */
+function abrirPagar() {
+  const ano = S.ano; const mes = S.mes;
+  abrirFolha({
+    tipo: 'pagar',
+    montar(el) {
+      const pintar = () => {
+        const r = resumo(ano, mes);
+        const g = gruposAPagar(r, ano, mes);
+        const botoes = (it) => {
+          const { c, v } = it;
+          if (c.grupo === 'renda') return `<button type="button" class="botao pequeno" data-f="confirmar" data-cat="${esc(c.id)}">Recebi</button>`
+            + `<button type="button" class="botao pequeno fantasma" data-f="encerrar" data-cat="${esc(c.id)}">Não vem</button>`;
+          if (ehGuardar(c)) return `<button type="button" class="botao pequeno" data-f="confirmar" data-cat="${esc(c.id)}">Guardar</button>`;
+          return `<button type="button" class="botao pequeno" data-f="confirmar" data-cat="${esc(c.id)}">Confirmar</button>`
+            + (v.real ? `<button type="button" class="botao pequeno fantasma" data-f="encerrar" data-cat="${esc(c.id)}">Liberar</button>` : '');
+        };
+        const bloco = (titulo, total, itens) => (itens.length ? `<h3 class="grupo-titulo"><span>${titulo}</span><span>${moeda(total)}</span></h3>${itens.map((it) => itemPagarHtml(it, botoes(it))).join('')}` : '');
+        const corpo = bloco('Contas', r.contasAPagar, g.contas) + bloco('Guardar', r.faltaGuardar, g.guardar) + bloco('A receber', r.aReceber, g.receber);
+        const falta = r.contasAPagar + r.faltaGuardar;
+        const frase = falta > 0
+          ? `Faltam ${moeda(falta)} em contas e Guardar${r.aReceber > 0 ? `; ${moeda(r.aReceber)} a receber` : ''}.`
+          : `${moeda(r.aReceber)} a receber neste mês.`;
+        el.innerHTML = topoFolha('O que falta pagar', `${Mes(mes)} de ${ano}`)
+          + '<div class="folha-corpo">' + (corpo ? `<p class="sub">${frase}</p>${corpo}` : '<p class="sub">Nada a pagar neste mês: as contas com plano já foram lançadas.</p>') + '</div>';
+      };
+      pintar();
+      this.atualizar = pintar;
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-f]');
+        if (!b) return;
+        if (b.dataset.f === 'fechar') fecharFolha();
+        else if (b.dataset.f === 'confirmar') confirmarPrevisto(b.dataset.cat, ano, mes);
+        else if (b.dataset.f === 'encerrar') encerrarCategoria(b.dataset.cat, ano, mes, true);
+      });
+    },
+  });
 }
 /** "Como estou nos planos?": ritmo do consumo, meta de Guardar e cada categoria variável, com os avisos. */
 function cartaoPlanoMes(r) {

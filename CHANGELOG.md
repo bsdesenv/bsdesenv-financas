@@ -1,3 +1,8 @@
+## 3.7.10 — 2026-12-01
+
+### Mudou
+- **"O que falta pagar" mais curto.** O cartão do Início mostra até três itens e, quando há mais, **Ver todos (n)** abre a lista completa na folha — painel lateral no computador, folha de baixo no celular — com os três grupos e os mesmos botões. No desktop, o cartão não cresce mais do que o herói.
+
 ## 3.7.9 — 2026-11-30
 
 ### Mudou

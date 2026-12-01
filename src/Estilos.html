@@ -1116,6 +1116,8 @@ html.com-folha .avisos { top: calc(12px + env(safe-area-inset-top)); bottom: aut
 .pagar-vazio { display: grid; justify-items: center; gap: 2px; padding: 14px 0 4px; margin: auto 0; }
 .pagar-vazio svg { max-width: 100%; height: auto; }
 .pagar-frase { font-weight: 650; font-size: 0.9375rem; }
+.pagar-mais { margin-top: auto; padding-top: 12px; }
+.pagar-mais .botao { width: 100%; }
 .g-avisos .titulo-com-icone > .ic { background: color-mix(in srgb, var(--atencao) 15%, transparent); color: var(--atencao); }
 .g-avisos .aviso-item { padding: 11px 0; }
 .g-avisos .aviso-item:first-of-type { border-top: 0; }
@@ -1162,6 +1164,8 @@ button.onde-linha:hover { background: var(--cartao-2); }
 }
 @media (min-width: 1280px) {
   .g-pagar { grid-area: pagar; } .g-planos { grid-area: planos; } .g-onde { grid-area: onde; } .g-avisos { grid-area: avisos; }
+  /* A altura do herói manda na linha: o cartão mostra três itens e manda o resto para "Ver todos". */
+  .g-pagar { contain: size; overflow: hidden; }
   .grade-inicio.fase-atual {
     grid-template-areas:
       "heroi heroi heroi heroi heroi heroi heroi pagar pagar pagar pagar pagar"

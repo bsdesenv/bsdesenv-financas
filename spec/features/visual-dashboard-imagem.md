@@ -2,6 +2,7 @@
 
 > status: implementada
 > Nota: direção visual dada pelo usuário com imagem (dashboard dark, herói em gradiente com anel, ícones por categoria) e brief de UI/UX.
+> Nota (01/12/2026): com pendências, o cartão passou a mostrar até três itens; **Ver todos (n)** abre a lista completa na folha (3.7.10). O estado vazio ilustrado continua.
 
 ## Contexto
 
@@ -37,7 +38,7 @@ Como usuário do app, quero que o Início tenha o visual da imagem de referênci
 - **Dado** mês sem contas em aberto
 - **Quando** o cartão renderiza
 - **Então** mostra ilustração decorativa (aria-hidden), "Tudo em dia! 🎉" e a mensagem atual
-- **E** com pendências, a lista atual permanece intacta
+- **E** com pendências, o cartão mostra até três itens e **Ver todos (n)** abre a lista completa na folha, com os três grupos
 
 #### AC-004 — Tema e avatar no topo
 

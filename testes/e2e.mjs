@@ -1873,23 +1873,30 @@ await caso('3.0.0 Início do mês atual: herói, O que falta pagar, Plano do mê
   await p.close();
 });
 
-await caso('3.7.10 O que falta pagar: o cartão mostra até três itens e "Ver todos" abre a lista completa na folha', async () => {
+await caso('3.7.11 O que falta pagar: o cartão usa o espaço livre sem passar do herói e "Ver todos" abre a lista completa na folha', async () => {
   const a = criarAmbiente(abasDoBackup(exemplo));
-  const p = await abrir(a, PC, montarPagina(a, 'pagar-compacto'));
+  const agora = Date.parse('2026-12-01T12:00:00');
+  const p = await abrir(a, PC, montarPagina(a, 'pagar-compacto'), { agora });
   await pronto(p);
   const cartao = await p.evaluate(() => {
     const sec = document.querySelector('#h-vencer').closest('section');
     const heroi = document.querySelector('.g-heroi');
+    const lista = sec.querySelector('.pagar-lista');
+    const itens = [...lista.querySelectorAll('.item-vencer')];
     return {
-      itens: sec.querySelectorAll('.item-vencer').length,
+      total: itens.length,
+      visiveis: itens.filter((e) => !e.hidden).length,
       botao: (sec.querySelector('[data-acao="ver-pagar"]') || {}).textContent || '',
       altura: sec.getBoundingClientRect().height,
       alturaHeroi: heroi.getBoundingClientRect().height,
+      sobra: lista.scrollHeight - lista.clientHeight,
     };
   });
-  assert.equal(cartao.itens, 3, 'o cartão mostra só três itens');
-  assert.equal(cartao.botao, 'Ver todos (4)', 'o botão diz quantos itens existem');
+  assert.equal(cartao.total, 6, 'seis pendências no mês');
+  assert.ok(cartao.visiveis > 3 && cartao.visiveis < cartao.total, `o cartão usou o espaço livre: ${cartao.visiveis} de ${cartao.total}`);
+  assert.equal(cartao.botao, 'Ver todos (6)', 'o botão leva o resto');
   assert.ok(cartao.altura <= cartao.alturaHeroi + 1, `o cartão não passa da altura do herói (${cartao.altura} × ${cartao.alturaHeroi})`);
+  assert.ok(cartao.sobra <= 0, 'os itens visíveis couberam sem estourar');
   const contido = await p.evaluate(() => {
     const sec = document.querySelector('.g-pagar');
     const antes = sec.getBoundingClientRect().height;
@@ -1904,13 +1911,27 @@ await caso('3.7.10 O que falta pagar: o cartão mostra até três itens e "Ver t
     itens: document.querySelectorAll('.folha .item-vencer').length,
     grupos: [...document.querySelectorAll('.folha .grupo-titulo')].map((e) => e.textContent),
   }));
-  assert.equal(lista.itens, 4, 'a folha mostra os quatro itens');
-  assert.ok(lista.grupos.some((t) => t.includes('Contas')), 'a folha mantém o grupo Contas');
+  assert.equal(lista.itens, 6, 'a folha mostra os seis itens');
+  assert.ok(lista.grupos.some((t) => t.includes('Contas')) && lista.grupos.some((t) => t.includes('A receber')), 'a folha mantém os grupos que não couberam');
   await p.click('.folha [data-f="confirmar"][data-cat="contas-casa"]');
   await sincronizado(p); await sleep(200);
-  assert.equal(await p.$$eval('.folha .item-vencer', (els) => els.length), 3, 'confirmar na folha atualiza a lista');
+  assert.equal(await p.$$eval('.folha .item-vencer', (els) => els.length), 5, 'confirmar na folha atualiza a lista');
   await p.keyboard.press('Escape'); await semFolha(p);
+  await p.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
+  await p.waitForFunction(() => [...document.querySelectorAll('.g-pagar .pagar-lista .item-vencer')].every((e) => !e.hidden), { timeout: 5000 });
+  assert.equal(await p.$$eval('.g-pagar .pagar-mais', (els) => els.filter((e) => !e.hidden).length), 0, 'sem Ver todos quando tudo cabe');
   await p.close();
+
+  const cel = await abrir(a, CEL, montarPagina(a, 'pagar-compacto-cel'), { agora });
+  await pronto(cel);
+  const movel = await cel.evaluate(() => {
+    const sec = document.querySelector('#h-vencer').closest('section');
+    const itens = [...sec.querySelectorAll('.item-vencer')];
+    return { visiveis: itens.filter((e) => !e.hidden).length, botao: (sec.querySelector('[data-acao="ver-pagar"]') || {}).textContent || '' };
+  });
+  assert.equal(movel.visiveis, 3, 'no celular o cartão mostra três itens');
+  assert.equal(movel.botao, 'Ver todos (5)', 'o resto fica em Ver todos');
+  await cel.close();
 });
 
 await caso('3.0.0 Onde foi: barras do maior para o menor, com valor e percentual; clicar abre o painel da categoria', async () => {

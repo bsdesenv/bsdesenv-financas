@@ -3,6 +3,7 @@
 - **Data:** 01/12/2026
 - **Status:** implementado em 01/12/2026
 - **Profundidade:** SPECIFY + IMPLEMENT (`src/TelaInicio.html`, `src/Estilos.html`, `src/App.html`, `testes/e2e.mjs`, `docs/USAR.md`, `docs/ARQUITETURA.md`)
+- **Nota (01/12/2026):** o limite fixo de três itens virou preenchimento do espaço livre; o cartão mostra quantos couberem e só as telas menores mantêm três. Ver 3.7.11.
 
 ## 1. Problema
 

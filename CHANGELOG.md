@@ -1,3 +1,8 @@
+## 3.7.11 — 2026-12-01
+
+### Mudou
+- **"O que falta pagar" usa o espaço.** O cartão mostra quantos itens couberem sem passar da altura do herói; o que não couber continua em **Ver todos (n)**. Em telas menores, ficam três. No desktop, redimensionar a janela redistribui os itens.
+
 ## 3.7.10 — 2026-12-01
 
 ### Mudou

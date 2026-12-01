@@ -18,4 +18,4 @@ Todo novo plano entra aqui na data em que é escrito.
 | 29/11/2026 | `291126-validacao-oauth.md` | Verificação OAuth do instalador: acabar com o aviso de app não verificado e o teto de 100 usuários; página de privacidade e passos do console |
 | 29/11/2026 | `291126-visual-dashboard-imagem.md` | Visual do dashboard igual à imagem de referência: herói em gradiente com anel, ícones por categoria, avisos em cartão próprio, tema no topo |
 | 30/11/2026 | `301126-organizacao-e-componentizacao.md` | Organização, componentização e clean code em fases, sem mudar layout, funcionalidade ou regra: módulos do servidor, domínio puro, núcleo, telas, folhas e ações |
-| 01/12/2026 | `011226-pagar-compacto.md` | Cartão "O que falta pagar" compacto: até três itens, "Ver todos" na folha lateral/bottom sheet e cartão contido na altura do herói |
+| 01/12/2026 | `011226-pagar-compacto.md` | Cartão "O que falta pagar" compacto: usa o espaço sem passar da altura do herói, "Ver todos" na folha lateral/bottom sheet e três itens no celular |

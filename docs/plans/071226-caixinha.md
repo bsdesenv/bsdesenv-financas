@@ -1,7 +1,7 @@
 # Caixinha: a sobra do mês guardada à parte
 
 > Plano de 07/12/2026. Feature: `spec/features/caixinha.md`.
-> Status: aprovado em 07/12/2026 (“execute”); execução no branch `caixinha`, sem merge na `main` até a revisão do usuário.
+> Status: aprovado em 07/12/2026 (“execute”) e implementado no branch `caixinha`; sem merge na `main` até a revisão do usuário.
 
 ## Problema
 

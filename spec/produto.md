@@ -28,7 +28,8 @@ Não há papel gravado no banco nem autorização em camadas: a planilha pertenc
 | Planilha | Mostra o ano em mapa de calor e os detalhes do mês selecionado | Aba do Google Sheets |
 | Planejar | Define valores planejados por categoria/mês, com "Copiar de" | Tela de planejamento |
 | Ajustes | Abre num índice (Geral, Categorias, Cartões, Seus dados, Atualizações, Diagnósticos); no computador, índice e seção lado a lado. Categorias é uma lista de leitura: tocar numa linha abre o painel de edição, e **Ordenar** muda a posição dentro do grupo. Configura tema, atualização, versão e dados de exemplo; backup (JSON v3), CSVs e importação | Tela de ajustes |
-| Fechamento | Fecha o mês passado, guarda a sobra realizada e pode levá-la como renda ao mês seguinte | Folha "Fechar {mês}" |
+| Fechamento | Fecha o mês passado, guarda a sobra realizada e pode levá-la como renda ao mês seguinte ou guardá-la na caixinha | Folha "Fechar {mês}" |
+| Caixinha | Saldo à parte, com movimentos próprios; no fechamento, recebe a sobra como destino alternativo a levá-la ao mês seguinte | Folha "Caixinha" |
 
 ## Entidades e prefixos de coluna
 
@@ -40,6 +41,9 @@ Não há papel gravado no banco nem autorização em camadas: a planilha pertenc
 | Configuração | `config` | — | `chave`, `valor` (inclui `revisao`, `atualizadoEm`, `categoriaGuardar`, `categoriaSobra`, e as marcas `encerrada:`, `fechado:` e `pular:`) |
 | Recorrência | `recorrencias` (opcional, nasce na primeira gravação) | — | `id`, `categoriaId`, `descricao`, `valor`, `dia`, `inicio`, `fim` (aaaamm), `ativa`, `automatico` |
 | Cartão de crédito | `cartoes` (opcional, nasce na primeira gravação; 3.2.0) | — | `id` (`k` + 10 caracteres `[a-z0-9]`), `nome`, `fechamento` (1–31), `vencimento` (1–31), `limite` (opcional), `ativo`. Lançamento de cartão tem id `k<cartao>_<id>`, sem coluna nova |
+| Movimento da caixinha | `caixinha` (opcional, nasce na primeira gravação; 3.8.0) | — | `id`, `ano`, `mes`, `dia`, `descricao`, `valor` (assinado: positivo guarda, negativo resgata) |
+
+A caixinha é um array separado (`caixinha`) no JSON do cliente; não entra em `anos`, e nenhum cálculo mensal a lê.
 
 **Fatura** (3.2.0) não é entidade gravada: é o agrupamento dos lançamentos de um cartão pelo mês de pagamento, mostrado no Mês. O total aparece, nunca é somado de novo, e a fatura não vira conta a mais.
 
@@ -47,7 +51,7 @@ Não há papel gravado no banco nem autorização em camadas: a planilha pertenc
 
 Não há convenção de FK por prefixo: as colunas são literais (`categoriaId` aponta para `categorias.id`).
 
-Parcela e transporte de sobra não têm aba: são lançamentos comuns com id de formato fixo (`p{grupo}-{kk}` nas parcelas, `sAAAAMM` na sobra levada, `x`+hash nos importados).
+Parcela e transporte de sobra não têm aba: são lançamentos comuns com id de formato fixo (`p{grupo}-{kk}` nas parcelas, `sAAAAMM` na sobra levada, `x`+hash nos importados). O movimento de fechamento da caixinha tem id `cAAAAMM` e fica na aba `caixinha`.
 
 ## Ambiente
 
@@ -55,7 +59,7 @@ Parcela e transporte de sobra não têm aba: são lançamentos comuns com id de 
 |---|---|
 | Frontend | HTML, CSS e JavaScript vanilla servidos pelo `HtmlService` do Apps Script |
 | Backend | Google Apps Script (runtime V8), `src/Codigo.gs` |
-| Banco | Google Sheets (`lancamentos`, `categorias`, `orcamento`, `config` e a opcional `recorrencias`) |
+| Banco | Google Sheets (`lancamentos`, `categorias`, `orcamento`, `config` e as opcionais `recorrencias`, `cartoes` e `caixinha`) |
 | Deploy | Web App do Apps Script (`doGet`) |
 | Testes | Node.js 20+ com `node --test`, mocks da planilha em `testes/` |
 

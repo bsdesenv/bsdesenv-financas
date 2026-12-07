@@ -117,3 +117,13 @@ Quatro regras do domínio não se negociam por tela ou conveniência:
 **Por quê:** contar a mesma renda ou o mesmo valor duas vezes faz o número principal mentir, e a pessoa decide com ele.
 
 **Como fazer em vez disso:** use `contasDoMes()` e `planoExp()`; para os totais do ano, use `resultado` e `rendaReal − transporte`. Nova conta que some ou duplica valor entra com teste em `testes/dominio.test.mjs`.
+
+---
+
+## R-011 — A caixinha fica fora dos cálculos
+
+A caixinha é um saldo à parte, formado por movimentos próprios. Nenhum total mensal ou anual, disponível, sobra, meta ou média lê a caixinha. No fechamento, **Levar** e **Caixinha** são exclusivos; fechar de novo atualiza o destino escolhido e remove o outro. O movimento de fechamento é registro de destino, não despesa nem renda. O saldo não pode ficar negativo.
+
+**Por quê:** dinheiro guardado à parte que voltasse ao orçamento seria contado duas vezes, e a pessoa decidiria pelo número errado.
+
+**Como fazer em vez disso:** use o array `S.dados.caixinha`, as operações `caixinha`/`caixinha-` e o teste de regressão em `testes/dominio.test.mjs` e no e2e; para o destino, use `planoDestino()` e `guardarNaCaixinha()` no fechamento. Nova conta que leia a caixinha fora da tela dela entra com teste.

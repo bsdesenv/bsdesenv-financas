@@ -1,4 +1,4 @@
-<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/Dominio.html, src/Nucleo.html, src/Componentes.html, src/Folhas.html, src/TelaInicio.html, src/TelaMes.html, src/TelaPlanilhaAjustes.html, src/FolhaLancamento.html, src/FolhaCategoria.html, src/FolhaMes.html, src/FolhaDados.html, src/App.html, src/Index.html, src/Estilos.html -->
+<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/Dominio.html, src/Nucleo.html, src/Componentes.html, src/Folhas.html, src/TelaInicio.html, src/TelaMes.html, src/TelaPlanilhaAjustes.html, src/FolhaLancamento.html, src/FolhaCategoria.html, src/FolhaMes.html, src/FolhaCaixinha.html, src/FolhaDados.html, src/App.html, src/Index.html, src/Estilos.html -->
 # Arquitetura
 
 ## Arquivos
@@ -7,8 +7,8 @@
 |---|---|
 | `src/Codigo.gs` | Servidor: entrada, página e API pública (`doGet`, `carregar`, `sincronizar`) |
 | `src/Dados.gs` | Servidor: leitura e gravação das abas, modelo e conversão para o cliente |
-| `src/Operacoes.gs` | Servidor: aplicação das operações de lançamento, categoria, orçamento, config e fechamento |
-| `src/Cadastros.gs` | Servidor: recorrências, cartões e importação de backup |
+| `src/Operacoes.gs` | Servidor: aplicação das operações de lançamento, categoria, orçamento, caixinha, config e fechamento |
+| `src/Cadastros.gs` | Servidor: recorrências, cartões, caixinha e importação de backup |
 | `src/Utilidades.gs` | Servidor: helpers sem estado (índice, arredondamento, texto, número) |
 | `src/Index.html` | Esqueleto da página; junta `Estilos`, `Dominio`, `Nucleo`, `Componentes`, `Folhas`, as telas, as folhas e `App` com `incluir()` |
 | `src/Estilos.html` | Visual: tokens de cor (claro e escuro), layout de celular e de computador, fonte DM Sans embutida; índice comentado no topo |
@@ -22,29 +22,31 @@
 | `src/TelaPlanilhaAjustes.html` | Planilha, Ajustes, Diagnósticos, atualização assistida e cartão de versão |
 | `src/FolhaLancamento.html` | Novo, editar, duplicar e parcelar lançamentos |
 | `src/FolhaCategoria.html` | Categoria, recorrência, cartão, fatura e ordenação |
-| `src/FolhaMes.html` | Detalhe da categoria, fechamento, sobra e reserva |
+| `src/FolhaMes.html` | Detalhe da categoria, fechamento, sobra, reserva e destino da sobra |
+| `src/FolhaCaixinha.html` | Caixinha: saldo, lançar, editar e apagar movimentos |
 | `src/FolhaDados.html` | Importar e exportar backup, extrato e CSV |
 | `src/App.html` | Casca do app: navegação, ações, teclado, histórico e partida |
 | `src/appsscript.json` | Manifesto: fuso, permissão mínima e configuração do app da Web |
 | `versao.json` | Canal de versões lido pelo app: versão, tag, novidades e SHA-256 dos arquivos |
 | `instalador/` | Projeto Apps Script separado que instala e atualiza o Finanças no Drive de quem usa |
 
-**Ordem de inclusão no `Index.html`:** `Estilos` no `<head>`; no fim do `<body>`, `Dominio`, `Nucleo`, `Componentes`, `Folhas`, `TelaInicio`, `TelaMes`, `TelaPlanilhaAjustes`, `FolhaLancamento`, `FolhaCategoria`, `FolhaMes`, `FolhaDados` e `App`, nesta ordem. `Dominio` não conhece o DOM nem o estado; `Nucleo` usa o domínio e concentra estado, fila e cálculos; `Componentes` usa os dois; as telas usam os três e as folhas; `App` é a porta de entrada, carrega por último e mantém `iniciar()`. Nenhum módulo usa `incluir()`: só o `Index` é template.
+**Ordem de inclusão no `Index.html`:** `Estilos` no `<head>`; no fim do `<body>`, `Dominio`, `Nucleo`, `Componentes`, `Folhas`, `TelaInicio`, `TelaMes`, `TelaPlanilhaAjustes`, `FolhaLancamento`, `FolhaCategoria`, `FolhaMes`, `FolhaCaixinha`, `FolhaDados` e `App`, nesta ordem. `Dominio` não conhece o DOM nem o estado; `Nucleo` usa o domínio e concentra estado, fila e cálculos; `Componentes` usa os dois; as telas usam os três e as folhas; `App` é a porta de entrada, carrega por último e mantém `iniciar()`. Nenhum módulo usa `incluir()`: só o `Index` é template.
 
 ## Dados
 
-A planilha é a fonte da verdade. São cinco abas: as quatro da versão 1, no mesmo formato, e a `recorrencias`, opcional, que só nasce na primeira gravação (3.1.0). A `cartoes`, também opcional, segue a mesma regra desde a 3.2.0:
+A planilha é a fonte da verdade. As abas são as quatro da versão 1, no mesmo formato, mais a `recorrencias`, a `cartoes` e a `caixinha`, todas opcionais e criadas na primeira gravação:
 
 ```
 lancamentos  id | ano | mes | dia | categoriaId | descricao | valor
 categorias   id | nome | grupo (fixo|variavel|renda) | ordem
 orcamento    ano | categoriaId | mes | valor              ← o "plano"
 config       chave | valor   (nome, tema, revisao, atualizadoEm…)
-recorrencias id | categoriaId | descricao | valor | dia | inicio | fim | ativa | automatico   ← opcional
+recorrencias id | categoriaId | descricao | valor | dia | inicio | fim | ativa | automatico   ← opcional (3.1.0)
 cartoes      id | nome | fechamento | vencimento | limite | ativo   ← opcional (3.2.0)
+caixinha     id | ano | mes | dia | descricao | valor   ← opcional (3.8.0), valor assinado
 ```
 
-`inicio` e `fim` são números aaaamm (202611), porque o texto "2026-11" viraria data no Sheets; `fim` e `dia` podem ficar vazios; `ativa` e `automatico` são 1 ou 0. Uma planilha sem a aba abre sem criá-la: `linhasOpcionais_()` lê com `getSheetByName`, e `gravarModelo_()` só cria a aba quando `m.sujo.recorrencias` (ou `m.sujo.cartoes`). Está no mapa `CABECALHOS`, então editar a aba à mão também sobe a revisão (`onEdit`).
+`inicio` e `fim` são números aaaamm (202611), porque o texto "2026-11" viraria data no Sheets; `fim` e `dia` podem ficar vazios; `ativa` e `automatico` são 1 ou 0. Uma planilha sem a aba abre sem criá-la: `linhasOpcionais_()` lê com `getSheetByName`, e `gravarModelo_()` só cria a aba quando `m.sujo.recorrencias` (ou `m.sujo.cartoes`, ou `m.sujo.caixinha`). Está no mapa `CABECALHOS`, então editar a aba à mão também sobe a revisão (`onEdit`).
 
 Chaves da `config` além das básicas, todas preservadas pelas versões anteriores: `categoriaGuardar` (2.8.1), `encerrada:AAAA-MM:<categoriaId>` (2.8.0), `fechado:AAAA-MM` (3.0.0), `pular:AAAA-MM:<recId>` e `categoriaSobra` (3.1.0).
 
@@ -54,14 +56,15 @@ O app recebe tudo agrupado por ano:
 { revisao, nome, tema, planilha: { id, nome, url },
   categorias: [{ id, nome, grupo, ordem }],
   recorrencias: [{ id, categoriaId, descricao, valor, dia, inicio, fim, ativa, automatico }],
+  caixinha: [{ id, ano, mes, dia, descricao, valor }],
   marcas, fechados, categoriaGuardar, categoriaSobra,
   anos: { "2026": { lancamentos: [{ id, mes, dia, categoriaId, descricao, valor }],
                     orcamento: { mercado: { "11": 1200 } } } } }
 ```
 
-O backup em JSON (Ajustes › Seus dados › Baixar backup, `exportarJSON()`) usa esse mesmo formato, versão 3, com `config: { tema, marcas, fechados, categoriaGuardar, categoriaSobra }` e `recorrencias` na raiz. O app guarda a data do último backup só no aparelho (`localStorage`, `ultimo-backup`). A importação aceita backups dos formatos 1, 2 e 3: no modo **substituir**, aplica o `config.tema` do arquivo se ele for válido e troca as recorrências e as marcas `pular:`; no modo **mesclar**, preserva o tema atual, insere ou substitui as recorrências pelo `id` e aceita `pular:` cuja recorrência exista. `categoriaSobra` segue a regra de `categoriaGuardar`, mas exige uma categoria de renda. Uma versão anterior à 3.1.0 que importe um backup 3 ignora o que não conhece, sem aviso: recorrências, marcas `pular:` e `categoriaSobra` se perdem.
+O backup em JSON (Ajustes › Seus dados › Baixar backup, `exportarJSON()`) usa esse mesmo formato, versão 4, com `config: { tema, marcas, fechados, categoriaGuardar, categoriaSobra }`, `recorrencias`, `cartoes` e `caixinha` na raiz. O app guarda a data do último backup só no aparelho (`localStorage`, `ultimo-backup`). A importação aceita backups dos formatos 1 a 4: no modo **substituir**, aplica o `config.tema` do arquivo se ele for válido e troca as recorrências e as marcas `pular:`; no modo **mesclar**, preserva o tema atual, insere ou substitui as recorrências pelo `id` e aceita `pular:` cuja recorrência exista. `categoriaSobra` segue a regra de `categoriaGuardar`, mas exige uma categoria de renda. Uma versão anterior à 3.1.0 que importe um backup 3 ignora o que não conhece, sem aviso: recorrências, marcas `pular:` e `categoriaSobra` se perdem.
 
-**Prévia e resumo.** Antes de gravar, o navegador mostra quantas categorias e lançamentos entram e o que fica de fora, com o motivo (até 5). A prévia (`previaImportacao()`, que também conta as recorrências) segue as mesmas regras do servidor. No modo substituir, o botão só libera depois de digitar SUBSTITUIR, e a folha oferece baixar um backup antes. O servidor aplica o `importar` em `importar_()`, que devolve `{ categorias: {aceitas, ignoradas}, lancamentos: {aceitos, ignorados}, planos: {aceitos, ignorados}, recorrencias: {aceitas, ignoradas}, motivos }`, com até 5 motivos. Em `sincronizar`, esse resumo vem no campo `importacao`.
+**Prévia e resumo.** Antes de gravar, o navegador mostra quantas categorias e lançamentos entram e o que fica de fora, com o motivo (até 5). A prévia (`previaImportacao()`, que também conta as recorrências) segue as mesmas regras do servidor. No modo substituir, o botão só libera depois de digitar SUBSTITUIR, e a folha oferece baixar um backup antes. O servidor aplica o `importar` em `importar_()`, que devolve `{ categorias: {aceitas, ignoradas}, lancamentos: {aceitos, ignorados}, planos: {aceitos, ignorados}, recorrencias: {aceitas, ignoradas}, cartoes: {aceitas, ignoradas}, caixinha: {aceitos, ignorados}, motivos }`, com até 5 motivos. Em `sincronizar`, esse resumo vem no campo `importacao`.
 
 ## Sincronização
 
@@ -70,7 +73,7 @@ O problema da versão 1: cada gravação mandava a base inteira, e o servidor re
 Na versão 2:
 
 1. **Operações, não a base.** Cada ação vira uma operação pequena:
-   `{t:'lanc', l:{…}}`, `{t:'lanc-', id}`, `{t:'cat', c:{…}}`, `{t:'cat-', id}`, `{t:'orc', ano, categoriaId, mes, valor}`, `{t:'rec', r:{…}}` (insere ou substitui pelo `id`), `{t:'rec-', id}` (apaga a recorrência e as marcas `pular:` dela), `{t:'cfg', k, v}` e `{t:'importar', dados, modo, confirmado:true}`.
+   `{t:'lanc', l:{…}}`, `{t:'lanc-', id}`, `{t:'cat', c:{…}}`, `{t:'cat-', id}`, `{t:'orc', ano, categoriaId, mes, valor}`, `{t:'rec', r:{…}}` (insere ou substitui pelo `id`), `{t:'rec-', id}` (apaga a recorrência e as marcas `pular:` dela), `{t:'cartao', c:{…}}`, `{t:'cartao-', id}`, `{t:'caixinha', e:{…}}`, `{t:'caixinha-', id}`, `{t:'cfg', k, v}` e `{t:'importar', dados, modo, confirmado:true}`.
 2. **O servidor aplica sobre o que está na planilha agora.** `sincronizar(revisao, ops)`, dentro de uma trava, lê as abas, aplica cada operação pelo `id`, grava só as abas que mudaram e aumenta a `revisao`.
 3. **Realinhamento.** Se a revisão do aparelho estava velha, ou se alguma operação foi recusada, a resposta traz a base completa. O app reaplica por cima dela o que ainda não tinha enviado.
 4. **Fila local.** As operações ficam numa fila guardada no aparelho até o servidor confirmar. Sem conexão, o app tenta de novo (2 s, 5 s, 10 s, 30 s, 60 s). Ao reabrir, reaplica e reenvia o que ficou.
@@ -135,6 +138,7 @@ A categoria de economia é a que `catGuardar()` devolve. A função centraliza a
 - O **plano** mensal dela é a meta de economia; o **lançamento** nela é a transferência feita.
 - Fica fora da barra de gastos, dos avisos de "passou do plano" e de "Sem plano". O que foi guardado entra em "já saiu"; o que falta para a meta entra em "falta guardar", que o disponível desconta. Um resgate (lançamento negativo) não aumenta o que falta guardar.
 - O bloco "Contas" de "O que falta pagar" não a mostra. Ela tem bloco próprio, "Guardar", com o botão que lança a transferência; a meta fica em "Plano do mês".
+- A **meta** é o plano mensal; não se confunde com a **caixinha**, que é saldo à parte (seção Caixinha).
 - A chave `categoriaGuardar` da aba `config` guarda o id dela. `fixarGuardar()` grava a chave uma vez, ao abrir, se ainda não existir; por isso renomear não a perde. `salvarCfg_` valida a chave: a categoria precisa existir e não pode ser de renda.
 - `salvarCat_` recusa virar renda para a categoria de economia. `apagarCat_` recusa apagá-la, e o botão de apagar fica desativado no painel da categoria, com o motivo escrito abaixo (`ehGuardar`).
 - `importar_` leva `config.categoriaGuardar` do backup, se a categoria existir e não for de renda. No modo mesclar, só quando ainda não há uma escolhida.
@@ -160,14 +164,15 @@ O atalho `N` foca esse campo no computador; no celular, como o campo não existe
 
 | Fase | Blocos |
 |---|---|
-| `atual` | `cartaoHeroi` · `cartaoPagar` · `cartaoPlanoMes` · `cartaoOndeFoi` · `cartaoUltimos` |
-| `passado` | `cartaoHeroi` (sobra realizada e fechamento) · `cartaoOndeFoi` · `cartaoUltimos` |
-| `futuro` | `cartaoHeroi` · `cartaoCategorias` · `cartaoUltimos` |
+| `atual` | `cartaoHeroi` · `cartaoPagar` · `cartaoCaixinha` · `cartaoPlanoMes` · `cartaoOndeFoi` · `cartaoUltimos` |
+| `passado` | `cartaoHeroi` (sobra realizada, fechamento e destino) · `cartaoCaixinha` · `cartaoOndeFoi` · `cartaoUltimos` |
+| `futuro` | `cartaoHeroi` · `cartaoCaixinha` · `cartaoCategorias` · `cartaoUltimos` |
 
 Depois dos blocos vem o link `Ver <ano> na Planilha`. Sem plano, renda nem saída prevista no mês atual, `cartaoPagar` não aparece e o herói mostra o estado vazio.
 
 - `cartaoHeroi(r)`: o disponível, com o anel e a barra de composição, desenhados a partir de `jaSaiu`, `reservado` e `disponivel`. No CSS do celular, o anel vira uma barra compacta com as mesmas partes. No mês atual, traz `notaFechamentoAnterior()` (o aviso de pendências do mês anterior) e `avisoMudanca()`, o aviso único da 2.8.0, que usa `legado.disponivel` e fica guardado em `localStorage`. Desde a 3.0.0, ele só aparece quando o cache local do aparelho era de uma versão anterior à 2.8.0 (`aviso-2.8.0-mostrar`, gravado em `iniciar()`): quem instala depois nunca conheceu a regra antiga. No mês passado, mostra a sobra realizada e o chip "Mês fechado", a partir de `fechamentoDe()`.
 - `cartaoPagar(r)`: "O que falta pagar". `gruposAPagar(r, ano, mes)` separa os três grupos de `porCat`: **Contas** são as saídas `fixo` que não são Guardar (ações `confirmar` e `encerrar`, com os rótulos Confirmar e Liberar), **Guardar** é a categoria de `catGuardar()` (ação `confirmar`, rótulo Guardar) e **A receber** são as rendas com falta (rótulos Recebi e Não vem). O total do título é `contasAPagar + faltaGuardar`. O cartão preenche a altura do herói com os itens que couberem, na ordem Contas, Guardar e A receber; abaixo de 1280 px, mostra três. `ajustarPagar()` mede o espaço a cada `render()` e resize e esconde o resto atrás de `ver-pagar`, que abre `abrirPagar()`, a folha com a lista completa e os totais por grupo. No desktop a partir de 1280 px, `contain: size` impede o cartão de aumentar a linha do herói.
+- `cartaoCaixinha()`: o saldo da caixinha e o botão **Abrir**, só quando há movimento. É um botão que abre `abrirCaixinha()`; fica fora do herói e do bloco da meta, inclusive no grid (`.g-caixinha`).
 - `cartaoPlanoMes(r)`: o ritmo do consumo (`planoGastos`, `gastoComPlano`, `ritmo` e a situação de `estadoCategoria`); a meta de Guardar (`planoExp`, `celReal`, `sugestaoMeta()`) com o campo `data-mudar="plano"`; as categorias variáveis (`linhaCat`); a cobertura (`semPlano`, `semPlanoQtd`) e `blocoAvisos(r)`, alimentado por `calcularAvisos(r)`.
 - `cartaoOndeFoi(r)`: as 6 maiores saídas, sem Guardar, e "Demais categorias", em barras com nome, valor e percentual, sem depender de cor. No mês passado, o título é "Para onde foi o dinheiro".
 - `cartaoCategorias(r)`: só nos meses futuros, com o plano de cada categoria.
@@ -240,11 +245,25 @@ Um mês passado pode ser fechado. O fechamento é uma marca na aba `config`: a c
 - **Servidor:** `salvarCfg_` valida a chave (`RE_FECHADO`, com ano entre 1900 e 2200) e o valor (`RE_VALOR_FECHADO`). Valor vazio apaga o fechamento. `fechados_(cfg)` devolve o mapa `{ 'AAAA-MM': valor }`, e `carregar()` o envia no campo `fechados` (via `paraCliente_`).
 - **Navegador:** `aplicarOp` grava a chave `fechado:` em `d.fechados`. `fechamentoDe(ano, mes)` devolve a sobra guardada ou `null`, e `mesFechado()` diz se o mês está fechado.
 - **Folha:** `abrirFechamento(ano, mes)` lista as pendências de `resumo().pendencias.itens`. Cada uma tem três ações: `feito` (lança o valor que falta, sem dia), `nao` (`encerrarCategoria`, que deixa de reservar o que faltava) e `depois` (só no estado da folha). O botão `fechar-mes` fica desabilitado enquanto há pendências. Quando não há nenhuma, grava `fechado:` com `sobraRealizada.toFixed(2)`. O aviso de fechamento oferece Desfazer, que volta ao valor anterior.
+- **Destino da sobra:** `planoDestino(ano, mes, sobra)` lê o transporte (`sAAAAMM`), a caixinha (`cAAAAMM`) e o padrão. Com sobra positiva, a folha mostra um rádio com **Levar**, **Caixinha** e **Deixar**; `guardarNaCaixinha()` cria/atualiza/remove o movimento `cAAAAMM` (data no último dia do mês, descrição "Sobra de {mês}") e `levarSobra()` continua cuidando do transporte. Os dois são exclusivos: fechar com um remove o outro, e o Desfazer restaura a marca, o transporte e a caixinha. O herói do mês fechado mostra o destino.
 - **Mudança em mês fechado:** `pedirConfirmacaoFechado(meses, estado)` faz o primeiro toque avisar e pede o segundo. O `estado` guarda a chave dos meses já avisados. Vale para editar, apagar e lançar pela Planilha. Depois da mudança, `atualizarFechamento(ano, mes)` regrava a marca com a sobra nova, se ela mudou. Os Desfazer dessas ações também chamam `atualizarFechamento`.
 - **Alterado depois:** se a `sobraRealizada` atual é diferente da marca, o herói mostra "Alterado depois do fechamento" e o link "Fechar de novo". Isso acontece quando outro aparelho ou a própria planilha muda o mês.
 - **Backup:** o backup gerado pelo app leva `config.fechados`, e a importação o aceita.
 
+## Caixinha (3.8.0)
+
+A caixinha é um saldo à parte, para o dinheiro que não deve entrar no orçamento. Ela não é a meta de Guardar: a meta é plano; a caixinha é saldo.
+
+**Dados e operações.** Aba opcional `caixinha` com `id | ano | mes | dia | descricao | valor`; o valor é assinado (positivo guarda, negativo resgata). O id do fechamento é `cAAAAMM`; o manual é `c` + sufixo (`novoIdCaixinha`). `lerModelo_` lê a aba com `linhasOpcionais_`, `gravarModelo_` grava quando `m.sujo.caixinha`, e `paraCliente_` devolve `caixinha` na raiz, fora de `anos`. As operações são `{t:'caixinha', e:{…}}` e `{t:'caixinha-', id}`, aplicadas por `salvarCaixinha_`/`apagarCaixinha_` (`validarCaixinha_`). O saldo não pode ficar negativo: ao salvar, o servidor soma o saldo sem o próprio id e recusa se o resultado for negativo; ao apagar, recusa se o saldo restante for negativo.
+
+**Fora dos cálculos.** Nenhum total mensal ou anual, disponível, sobra, meta ou média lê a caixinha: o array fica separado de `anos`, e `contasDoMes`/`resumo` não o recebem. O transporte de sobra continua sendo o único destino que entra no disponível do mês seguinte. No fechamento, `planoDestino()` lê os dois destinos; `guardarNaCaixinha()` cria/atualiza/remove `cAAAAMM`; `levarSobra()` cuida do transporte. Eles são exclusivos, e o Desfazer restaura os dois lados.
+
+**Tela.** `FolhaCaixinha.html` (`abrirCaixinha()`) mostra o saldo, os botões Guardar/Resgatar e a lista; `abrirMovimentoCaixinha()` grava, edita e apaga com Desfazer. O Início ganha `cartaoCaixinha()` quando há movimento, entre O que falta pagar e Plano do mês; no mês fechado, o herói mostra o destino. A caixinha não aparece no Extrato nem na Planilha.
+
+**Backup.** Formato 4, com `caixinha` na raiz. A importação valida os movimentos, recusa um conjunto que deixaria o saldo negativo e aceita os formatos 1 a 4 (campo ausente = lista vazia).
+
 ## Recorrências, parcelas e transporte de sobra
+
 
 Tudo no domínio puro (`<dominio>` de `src/Dominio.html`), testado em `testes/dominio.test.mjs`.
 
@@ -335,11 +354,11 @@ Com `S.exemplo` definido:
 ## Testes
 
 - `testes/gas-mock.mjs` imita `SpreadsheetApp`, `LockService` e `HtmlService`, inclusive o que a planilha faz com texto que parece número ou fórmula. Os arquivos do servidor rodam dentro do Node na ordem `Codigo`, `Dados`, `Operacoes`, `Cadastros`, `Utilidades`.
-- `testes/servidor.test.mjs` cobre leitura do formato da v1, operações, dois aparelhos, recusas, fórmulas, importação (inclusive o tema, as marcas e as recorrências), data inválida, `onEdit` a página, as marcas `encerrada:`, `pular:` e os fechamentos `fechado:` na `config`, a aba `recorrencias` (que não é criada ao ler e nasce na primeira gravação), `categoriaSobra` e a compatibilidade com o `Codigo.gs` da versão anterior. Da 3.2.0, cobre a aba `cartoes`, as operações `cartao` e `cartao-` e a recusa de apagar cartão com lançamentos.
-- `testes/dominio.test.mjs` roda o trecho de `src/Dominio.html` (entre os marcadores `<dominio>`) num `vm`: as regras do disponível, de renda, Guardar, estornos e encerramento, a propriedade "nenhum gasto aumenta o disponível", centavos, pendências, o leitor de valores e a média das sugestões; da 3.1.0, as recorrências e o plano efetivo, os vencimentos, a divisão de parcelas, o transporte de sobra e a leitura de extrato (CSV, OFX, datas, valores, ids e duplicados); da 3.2.0, a fatura (`mesDaFatura`, vencimento, ids `k<cartao>_<id>`, total em centavos), o limite (`limiteUsado`) e os sinais de Diagnósticos (`sinaisDaPlanilha`).
+- `testes/servidor.test.mjs` cobre leitura do formato da v1, operações, dois aparelhos, recusas, fórmulas, importação (inclusive o tema, as marcas e as recorrências), data inválida, `onEdit` a página, as marcas `encerrada:`, `pular:` e os fechamentos `fechado:` na `config`, a aba `recorrencias` (que não é criada ao ler e nasce na primeira gravação), `categoriaSobra` e a compatibilidade com o `Codigo.gs` da versão anterior. Da 3.2.0, cobre a aba `cartoes`, as operações `cartao` e `cartao-` e a recusa de apagar cartão com lançamentos. Da 3.8.0, cobre a aba `caixinha` (opcional, criada na primeira gravação), as operações `caixinha`/`caixinha-`, o saldo não negativo e a importação do backup 4, inclusive o backup antigo sem o campo.
+- `testes/dominio.test.mjs` roda o trecho de `src/Dominio.html` (entre os marcadores `<dominio>`) num `vm`: as regras do disponível, de renda, Guardar, estornos e encerramento, a propriedade "nenhum gasto aumenta o disponível", centavos, pendências, o leitor de valores e a média das sugestões; da 3.1.0, as recorrências e o plano efetivo, os vencimentos, a divisão de parcelas, o transporte de sobra e a leitura de extrato (CSV, OFX, datas, valores, ids e duplicados); da 3.2.0, a fatura (`mesDaFatura`, vencimento, ids `k<cartao>_<id>`, total em centavos), o limite (`limiteUsado`) e os sinais de Diagnósticos (`sinaisDaPlanilha`); da 3.8.0, o saldo da caixinha e a prova de que ela não entra no índice do ano nem nos cálculos do mês.
 - `testes/e2e.mjs` abre o app de verdade num Chrome sem janela, ligado ao servidor de verdade. A data é fixa (18/11/2026) para os testes não dependerem do dia. Cobre lançar, editar, apagar e desfazer, dois aparelhos, queda de conexão com recarga, plano, planilha, primeiro acesso, disponível para gastar, meta de economia, cobertura do plano, foco do teclado, transbordo no celular e o aviso de versão nova com a folha de atualização assistida (GitHub simulado). Cobre também os recursos da 2.8.0 (quitar, encerrar no mês, não vem mais, estorno, lançamento rápido em outro mês, `1200x10`, valor fora do normal, aviso único) e da 2.8.1 (avisos fora da folha, repetir até dezembro com confirmação, proteção de grupo e de Guardar, importação com prévia, Desfazer em pilha e acessibilidade). Os cenários da 3.1.0 cobrem recorrências e vencimentos, parcelas, duplicar e repetir, transporte de sobra, importação de extrato (CSV e OFX) e o backup com CSVs.
 - Para rodar o e2e é preciso o `puppeteer` (`npm i -D puppeteer`, ou `PUPPETEER_MODULE` com o caminho do módulo) e um Chrome, indicado por `CHROME_PATH`. `node testes/e2e.mjs` roda os cenários; `--prints` também regrava os prints de `docs/img/`; `E2E_SO="3.1.0"` roda só os cenários com esse texto no nome.
-- Os cenários da 3.2.0 cobrem o cartão e a fatura (inclusive em 320 px), a compra no cartão, a importação e o backup com cartões, Diagnósticos, a impressão do Mês, o Novo lançamento no celular, a recorrência com fim, o teclado sem mouse e a acessibilidade.
+- Os cenários da 3.8.0 cobrem a caixinha no fechamento, os movimentos, o cartão do Início e o destino no mês fechado, inclusive em 390 px. Os cenários da 3.2.0 cobrem o cartão e a fatura (inclusive em 320 px), a compra no cartão, a importação e o backup com cartões, Diagnósticos, a impressão do Mês, o Novo lançamento no celular, a recorrência com fim, o teclado sem mouse e a acessibilidade.
 - **Acessibilidade (3.2.0).** O cenário de axe usa o `axe-core` por `AXE_PATH` (caminho do `axe.min.js`, relativo à pasta atual ou à raiz) ou por `import('axe-core')`. O projeto não tem essa dependência; para rodar localmente, `npm i --no-save --no-package-lock axe-core` e depois `AXE_PATH=node_modules/axe-core/axe.min.js`. Sem axe, o cenário pula com aviso. Com `E2E_EXIGE_AXE=1`, a falta do axe reprova, e qualquer violação `critical` ou `serious` também reprova. As mesmas telas passam em 200% de zoom (640 px, com `deviceScaleFactor` 2) e no limite de reflow de 320 px, medindo rolagem lateral e texto cortado. O teclado sem mouse é testado no PC.
 - `node testes/e2e.mjs --capturas` grava PNG em `testes/saida/capturas` (320, 390 e 1440 px, claro e escuro), pasta fora do git. Exemplo com o Chrome do sistema: `CHROME_PATH=/usr/bin/google-chrome AXE_PATH=node_modules/axe-core/axe.min.js E2E_EXIGE_AXE=1 node testes/e2e.mjs --capturas`.
 - `testes/htmlservice.test.mjs` confere que nenhum `<script>` servido pelo HtmlService tem `//` ou `/*` fora de comentário, e que as origens externas do app são as fixadas em [SEGURANCA.md](SEGURANCA.md).

@@ -13,6 +13,8 @@ Entra aqui o termo que um recém-chegado entenderia errado, e principalmente **o
 | **fixo** | Categoria de despesa que se repete todo mês (ex.: aluguel, internet). Um dos valores de `GRUPOS`. |
 | **variável** | Categoria de despesa que varia de mês a mês (ex.: mercado, lazer). Um dos valores de `GRUPOS`. |
 | **economia** | Categoria de despesa negativa/sobra guardada no mês. Fechamento do mês guarda a sobra realizada aqui. |
+| **meta** | Plano mensal da categoria Guardar; o que falta dela fica reservado no disponível. Não é saldo nem caixinha. |
+| **caixinha** | Saldo à parte, formado por movimentos próprios (positivo guarda, negativo resgata). No fechamento, é um destino alternativo a transportar a sobra. Não entra em renda, disponível, sobra, meta, médias nem totais do ano. |
 | **plano / orçamento** | Valor planejado para uma categoria em um mês, guardado na aba `orcamento`. "Plano" é o nome na UI; "orçamento" é o nome da aba. |
 | **lançamento** | Uma entrada na aba `lancamentos`: despesa, receita ou transferência, com data e categoria. |
 | **categoria** | Uma entrada na aba `categorias`, com nome, grupo (`fixo`, `variavel`, `renda`) e ordem. |
@@ -23,7 +25,7 @@ Entra aqui o termo que um recém-chegado entenderia errado, e principalmente **o
 | **Todo mês** | O bloco da folha da categoria que lista e edita as recorrências dela. |
 | **Não vem em {mês}** | Marca `pular:AAAA-MM:<id>` que tira uma recorrência de um único mês, sem apagá-la. Não é o mesmo que **Encerrar**, que dá fim à recorrência a partir de um mês. |
 | **parcela** | Lançamento de uma compra dividida em 2 a 48 vezes, com id `p{grupo}-{kk}` e descrição "base (k/n)". A soma é o total da compra. Cai no mês em que será paga, não no da compra. |
-| **transporte de sobra** | Lançamento de renda `sAAAAMM`, dia 1, que leva a sobra realizada de um mês ao seguinte, na categoria "Sobra do mês anterior" (`categoriaSobra`). Entra no disponível, mas não nos totais de renda do ano, na meta nem nas médias. |
+| **transporte de sobra** | Lançamento de renda `sAAAAMM`, dia 1, que leva a sobra realizada de um mês ao seguinte, na categoria "Sobra do mês anterior" (`categoriaSobra`). Entra no disponível, mas não nos totais de renda do ano, na meta nem nas médias. Não é o mesmo que guardar na caixinha: o transporte entra no disponível do mês seguinte; a caixinha não. |
 | **importar extrato** | Traz lançamentos de um CSV ou OFX do banco, lido no navegador, com prévia e Desfazer. Não é o mesmo que **importar** (backup JSON). |
 | **fatura de cartão** | Opção do importar extrato que inverte o sinal: no cartão as compras vêm positivas. |
 | **instalador** | Projeto Apps Script separado (`instalador/`) que cria a planilha, copia o código e publica o web app no Drive do usuário. |

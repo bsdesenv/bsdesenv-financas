@@ -1,3 +1,10 @@
+## 3.8.0 — 2026-12-07
+
+### Adicionado
+- **Caixinha.** No fechamento, a sobra do mês pode ser guardada à parte, com saldo próprio, lançamentos e resgates. A caixinha fica fora do disponível, da sobra, da meta, das médias e dos totais do ano; **Levar** e **Caixinha** são destinos exclusivos.
+- **Cartão da caixinha no Início.** Quando há movimento, o cartão mostra o saldo entre **O que falta pagar** e **Plano do mês**; o mês fechado mostra para onde a sobra foi.
+- **Backup formato 4.** Inclui a caixinha; a importação aceita os formatos 1 a 4.
+
 ## 3.7.12 — 2026-12-01
 
 ### Corrigido

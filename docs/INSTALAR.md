@@ -163,6 +163,8 @@ O app avisa quando há versão nova (uma faixa na **Visão geral**, conferida um
 
 Os dois valem para quem instalou pelo instalador e para quem instalou à mão. Os dados não são tocados. Detalhes e como voltar atrás em [ATUALIZAR.md](ATUALIZAR.md).
 
+A versão 3.8.0 não muda a instalação: a aba `caixinha` é opcional e só nasce na primeira gravação. O escopo continua `spreadsheets.currentonly`.
+
 ## Problemas comuns
 
 **"Não é possível abrir o arquivo neste momento" ou "Desculpe, não foi possível abrir o arquivo".** Acontece quando o navegador está logado em mais de uma conta Google ao mesmo tempo, e o Google escolhe a conta errada. Abra o endereço numa janela anônima e entre só com a conta dona da planilha. Outra opção é usar um perfil do navegador só com essa conta.

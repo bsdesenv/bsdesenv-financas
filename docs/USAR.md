@@ -1,4 +1,4 @@
-<!-- cobre: src/App.html, src/Estilos.html -->
+<!-- cobre: src/App.html, src/Estilos.html, src/FolhaCaixinha.html -->
 # Como usar
 
 Um guia curto do dia a dia. Se ainda não instalou, comece por [INSTALAR.md](INSTALAR.md).
@@ -149,6 +149,7 @@ O Início responde, de cima para baixo, a perguntas sobre o mês:
 
 - **Disponível:** quanto ainda dá para gastar até o fim do mês. O número grande é o **Disponível**. Abaixo, a linha "Cerca de R$ ... por dia nos próximos N dias, além dos planos" mostra o valor por dia, arredondado. Toque no convite **Que tal reservar uma parte para imprevistos?** para abrir a conta completa, com o botão **Ajustar planos**. Nos últimos 7 dias do mês, se ainda houver plano reservado, aparece **Revisar sobras**: ele abre a composição direto em **Ainda nos planos**, para você liberar o que não vai mais gastar. A legenda lista a **Renda recebida**, o **Já saiu**, o **Reservado** (quando há) e o **Disponível**, com valores e percentuais, e o anel mostra o percentual disponível.
 - **O que falta pagar:** três grupos. **Contas** são as contas fixas que faltam neste mês. **Confirmar** lança o que falta, no dia do vencimento quando a conta se repete todo mês (senão, hoje), e **Liberar** aparece quando a conta já teve pagamento parcial e veio mais barata. Contas com dia mostram "vence dia 10", "vence hoje" ou "atrasada desde dia 5" (veja **O que se repete todo mês**). **Guardar** mostra o que falta da meta, com o botão **Guardar**. **A receber** são as rendas que ainda não chegaram: **Recebi** lança o que entrou, e **Não vem** tira o que não vai entrar. O total ao lado do título soma contas e Guardar. O cartão aproveita o espaço e mostra os itens que couberem sem passar da altura do herói (em telas menores, três); quando há mais, **Ver todos (n)** abre a lista completa, com os três grupos e os mesmos botões: painel lateral no computador, folha de baixo no celular.
+- **Caixinha:** quando há movimento, um cartão entre **O que falta pagar** e **Plano do mês** mostra o saldo e abre a folha. É dinheiro à parte; não entra no disponível, na sobra, na meta nem nas médias.
 - **Plano do mês:** como você está nos planos. Em cima, o **ritmo** diz se o consumo está **No ritmo**, **Acima do ritmo** ou **Acima do plano**. Depois vem a **meta de economia**: o que já foi guardado e o campo **Meta de <mês>**. Digite a meta no campo; a palavra **salvo** aparece quando grava. **Usar sugestão** aparece quando há uma sugestão diferente da meta (80% da sua sobra de consumo dos últimos 3 meses fechados), e **Limpar meta** remove a meta do mês. Sem a categoria Guardar, o bloco oferece criá-la. Em seguida, as categorias variáveis, cada uma com gasto, plano e ritmo. No celular, aparecem só as primeiras; **Ver todas as categorias** leva à tela Mês. Os **avisos** ficam num cartão próprio, **Avisos**: mostram categorias que passaram do plano ou que estão gastando rápido demais, e **Ver todos** abre a tela Mês; **Ver lançamentos** abre as contas que somaram a categoria. Se há gasto sem plano, o bloco mostra o valor e oferece **Planejar pela média**. No topo do bloco, **Ajustar planos** leva à tela Mês, e **Como funciona** explica os cálculos.
 - **Onde foi:** barras com as 6 maiores saídas do mês, cada uma com o ícone da categoria, nome, valor e percentual, e **Demais categorias**. Guardar não entra. Toque numa barra para lançar ou ajustar o plano daquela categoria. Num mês que já passou, o título é **Para onde foi o dinheiro**. Num mês futuro, em vez dele aparece **Plano por categoria**, com o plano de cada uma. Num mês futuro que já tem lançamentos (parcelas, por exemplo), o topo diz quanto das saídas já está lançado, e a composição mostra **Já lançado** no lugar de **Já saiu**.
 - **Últimos lançamentos:** os 6 mais recentes do mês. **Ver extrato** abre o Extrato.
@@ -201,13 +202,15 @@ Em **Fechar <mês>**, cada pendência pede uma resposta:
 
 O botão **Fechar <mês>** só libera quando não sobra nenhuma pendência. Ao fechar, o mês guarda a **sobra realizada**: o que entrou menos o que saiu. O aviso de fechamento oferece **Desfazer**. No Início, o mês aparece como **Mês fechado**, com esse valor.
 
+Com sobra positiva, a folha mostra **Para onde vai a sobra**: **Levar R$ X para {mês}** (marcado por padrão), **Guardar R$ X na caixinha** ou **Deixar a sobra em {mês}**. Só uma opção fica marcada. A caixinha fica fora dos cálculos: não vira renda, não entra no disponível, na meta nem nas médias.
+
 Se houver mais de uma conta de débito automático pendente, o botão **Confirmar todas as automáticas (N)** lança todas de uma vez.
 
 Plano com gasto não vira pendência: ele fecha no que você gastou. Para o que sobrou na lista, **Não aconteceu em todas** resolve tudo de uma vez (com contas de débito automático na lista, o botão diz **Não aconteceu nas demais** e deixa as automáticas de fora). O que você adiou com **Depois** fica de fora. O aviso tem **Desfazer**.
 
 ### Levar a sobra para o mês seguinte
 
-Quando a sobra realizada é positiva, a folha de fechamento mostra a caixa **Levar R$ X para {mês}**, já marcada. Ao fechar, o app:
+Quando a sobra realizada é positiva, a folha de fechamento mostra **Para onde vai a sobra**. Com **Levar R$ X para {mês}** marcado, o app:
 
 - cria a categoria de renda **Sobra do mês anterior**, na primeira vez (ela não pode ser apagada nem virar gasto);
 - lança o valor nela, no dia 1 do mês seguinte, com a descrição "Sobra de {mês}".
@@ -217,6 +220,17 @@ Assim o dinheiro que sobrou entra na renda do mês seguinte e aumenta o disponí
 Depois de fechado, mudar um lançamento desse mês pede confirmação. Vale para editar, apagar ou lançar. O primeiro toque avisa que o mês está fechado. O segundo grava, e a sobra registrada é atualizada.
 
 Se a sobra mudar depois do fechamento, por exemplo porque outra pessoa ou outro aparelho alterou o mês, o Início mostra **Alterado depois do fechamento: a sobra era R$ ...**. O botão **Fechar de novo** grava a sobra nova.
+
+### Guardar a sobra na caixinha
+
+A **Caixinha** é um saldo separado, para o dinheiro que você quer deixar fora do orçamento. Ela não é a meta de Guardar: a meta é um plano do mês; a caixinha é o dinheiro já guardado, com vida própria.
+
+- No fechamento, escolha **Guardar R$ X na caixinha**. O app cria o movimento **Sobra de {mês}**, com a data do último dia do mês. O mês continua mostrando a mesma sobra realizada.
+- A caixinha **não vira renda do mês seguinte** e não entra no disponível, na sobra, na meta, nas médias nem nos totais do ano. É por isso que ela não aparece no Extrato nem na Planilha.
+- Quando há pelo menos um movimento, o Início mostra o cartão **Caixinha** entre **O que falta pagar** e **Plano do mês**, com o saldo e o botão **Abrir**. No mês fechado, o herói mostra **Na caixinha: R$ X**, **Levada para {mês}** ou **Deixada em {mês}**.
+- Na folha da caixinha, use **Guardar** e **Resgatar** para lançar movimentos; toque num movimento para editar ou apagar. O saldo é a soma dos valores, e um resgate maior que o saldo é recusado.
+- **Resgatar** só baixa o saldo da caixinha; não devolve o valor ao disponível do mês. Se quiser usar o dinheiro no orçamento, lance a renda ou ajuste o plano à mão.
+- Fechar o mês de novo regrava o movimento de fechamento. Trocar o destino remove o anterior: **Levar** e **Caixinha** são exclusivos.
 
 ### Extrato
 
@@ -322,10 +336,10 @@ No **Mês**, o botão **Imprimir este mês** abre a impressão do navegador, ond
 
 Tudo fica na planilha do seu Google Drive. O botão **Abrir a planilha** em Ajustes leva até ela.
 
-- **Baixar backup (JSON):** um arquivo com tudo, inclusive o tema, os encerramentos de categorias, os meses fechados, as recorrências, os "não vem" e a categoria da sobra (formato 3). Vale fazer uma vez por mês e guardar no computador ou no Drive. Ajustes mostra "Último backup" com a data e a hora, guardadas só neste aparelho.
+- **Baixar backup (JSON):** um arquivo com tudo, inclusive o tema, os encerramentos de categorias, os meses fechados, as recorrências, os "não vem", a categoria da sobra e a caixinha (formato 4). Vale fazer uma vez por mês e guardar no computador ou no Drive. Ajustes mostra "Último backup" com a data e a hora, guardadas só neste aparelho.
 - **CSV dos lançamentos:** todos os lançamentos, de todos os anos, num arquivo que abre no Excel ou no Google Sheets. O botão fica em Ajustes e na Planilha.
 - **CSV da tabela de {ano}:** a tabela do ano (categorias nas linhas, meses nas colunas, com os totais, saídas, renda e sobra). A sobra levada de um mês para o outro não entra na renda dessa tabela.
-- **Importar backup:** traz de volta um arquivo baixado. Aceita os formatos 1, 2 e 3. Ao escolher o arquivo, o app mostra antes quantas categorias e quantos lançamentos vão entrar. Mostra também as recorrências do arquivo e o que fica de fora, com o motivo, por exemplo "dia inválido para o mês: 31" ou "categoria inexistente". Depois, pergunta se é para **juntar** com o que já existe ou **substituir tudo**. Ao substituir, o tema do arquivo é aplicado; ao juntar, o tema atual é mantido.
+- **Importar backup:** traz de volta um arquivo baixado. Aceita os formatos 1, 2, 3 e 4. Ao escolher o arquivo, o app mostra antes quantas categorias e quantos lançamentos vão entrar. Mostra também as recorrências do arquivo e o que fica de fora, com o motivo, por exemplo "dia inválido para o mês: 31" ou "categoria inexistente". Depois, pergunta se é para **juntar** com o que já existe ou **substituir tudo**. Ao substituir, o tema do arquivo é aplicado; ao juntar, o tema atual é mantido.
 - **Substituir tudo** troca os dados atuais pelo conteúdo do arquivo. Por isso o botão mostra **Baixar backup agora**, e o botão **Substituir tudo** só libera depois que você digitar SUBSTITUIR.
 - No fim da importação, o aviso repete o que ficou de fora.
 - O próprio Google guarda versões antigas da planilha em **Arquivo › Histórico de versões**.

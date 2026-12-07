@@ -1,6 +1,6 @@
 # Feature: Caixinha
 
-> status: em-implementacao
+> status: implementada
 > Nota: plano em `docs/plans/071226-caixinha.md`. Aprovado pelo usuário em 07/12/2026 (“execute”), no branch `caixinha`. As suposições ASM-023 a ASM-030 foram confirmadas e as perguntas QF-003 a QF-005 fechadas com as respostas propostas.
 
 ## Contexto
@@ -158,7 +158,7 @@ justificativa: 10 tarefas; o contrato da aba e da operação é o gargalo e vem 
 motivo_serial: o formato da aba `caixinha` e das operações é consumido pelo servidor e pelo front; nasce sozinho antes de qualquer consumidor.
 devs: 1
 
-### T-025 — Contrato e modelo da caixinha no servidor [pendente]
+### T-025 — Contrato e modelo da caixinha no servidor [concluida]
 - refs: AC-060
 - depende: -
 - escreve: src/Codigo.gs, src/Dados.gs, testes/servidor.test.mjs
@@ -170,7 +170,7 @@ devs: 1
 - executor: pleno
 - decidir: como representar a caixinha no modelo e no JSON do cliente sem tocar nas abas existentes (R-004)
 
-### T-026 — Operações e validação da caixinha [pendente]
+### T-026 — Operações e validação da caixinha [concluida]
 - refs: AC-055, AC-056, AC-060
 - depende: T-025
 - escreve: src/Operacoes.gs, src/Cadastros.gs, testes/servidor.test.mjs
@@ -182,7 +182,7 @@ devs: 1
 - executor: pleno
 - decidir: a validação do saldo não negativo e a atualização idempotente por id
 
-### T-027 — Cliente: aplicar operação, saldo e exclusão dos cálculos [pendente]
+### T-027 — Cliente: aplicar operação, saldo e exclusão dos cálculos [concluida]
 - refs: AC-055, AC-058
 - depende: T-025
 - motivo_depende: o cliente consome o formato da caixinha que o servidor passa a devolver em `carregar`; sem T-025 o array não existe
@@ -195,7 +195,7 @@ devs: 1
 - executor: pleno
 - decidir: onde ficam os helpers puros e como provar que a caixinha não entra nos cálculos
 
-### T-028 — Backup formato 4 e importação [pendente]
+### T-028 — Backup formato 4 e importação [concluida]
 - refs: AC-059
 - depende: T-026
 - escreve: src/Cadastros.gs, src/FolhaDados.html, testes/servidor.test.mjs
@@ -207,7 +207,7 @@ devs: 1
 - executor: pleno
 - decidir: como mesclar e substituir a caixinha na importação e o que mostrar na prévia
 
-### T-029 — Fechamento com três destinos [pendente]
+### T-029 — Fechamento com três destinos [concluida]
 - refs: AC-051, AC-052, AC-053, AC-054
 - depende: T-026, T-027
 - motivo_depende: o fechamento grava a operação `caixinha` (T-026) e usa `registrarLote`/`aplicarOp` do cliente (T-027)
@@ -220,7 +220,7 @@ devs: 1
 - executor: pleno
 - decidir: a exclusividade dos destinos e o desfazer conjunto
 
-### T-030 — Folha da caixinha: estrutura, saldo e lista [pendente]
+### T-030 — Folha da caixinha: estrutura, saldo e lista [concluida]
 - refs: AC-055, AC-060
 - depende: T-027
 - motivo_depende: a folha lê o array e o saldo definidos no cliente em T-027
@@ -233,7 +233,7 @@ devs: 1
 - executor: pleno
 - decidir: a estrutura da folha e o ponto de abertura sem quebrar o roteador
 
-### T-031 — Lançar, editar e apagar movimentos [pendente]
+### T-031 — Lançar, editar e apagar movimentos [concluida]
 - refs: AC-055, AC-056
 - depende: T-026, T-029, T-030
 - motivo_depende: o formulário depende da validação do servidor (T-026), do fechamento (T-029) e da folha (T-030)
@@ -246,7 +246,7 @@ devs: 1
 - executor: pleno
 - decidir: o formulário de edição e o bloqueio de saldo negativo na tela e no servidor
 
-### T-032 — Cartão no Início, destino no mês fechado e e2e final [pendente]
+### T-032 — Cartão no Início, destino no mês fechado e e2e final [concluida]
 - refs: AC-052, AC-057, AC-058, AC-061
 - depende: T-031
 - escreve: src/TelaInicio.html, src/Estilos.html, src/Componentes.html, testes/e2e.mjs
@@ -258,7 +258,7 @@ devs: 1
 - executor: pleno
 - decidir: encaixar o cartão no grid e o destino no herói do mês fechado sem mexer nos números, escondendo o cartão quando vazio
 
-### T-033 — Spec e documentação [pendente]
+### T-033 — Spec e documentação [concluida]
 - refs: US-016, US-017, US-018, US-019
 - depende: T-028, T-032
 - motivo_depende: a doc do backup v4 depende do formato de T-028 e a do cartão/fluxo depende da tela de T-032
@@ -271,7 +271,7 @@ devs: 1
 - executor: pleno
 - decidir: como separar meta de caixinha no glossário e o que a R-011 protege
 
-### T-034 — Release 3.8.0 [pendente]
+### T-034 — Release 3.8.0 [concluida]
 - refs: US-016, US-017, US-018, US-019
 - depende: T-033
 - motivo_depende: o release só entra depois da spec e da doc aprovadas em T-033

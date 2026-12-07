@@ -66,6 +66,10 @@ A 3.1 traz contas que se repetem todo mês, parcelas, o transporte da sobra e a 
 
 Nada a fazer. A aba `cartoes` aparece sozinha quando você cadastrar o primeiro cartão.
 
+## Da 3.7 para a 3.8
+
+A 3.8.0 acrescenta a **caixinha**: uma aba opcional `caixinha`, criada só na primeira gravação. A atualização não migra nem apaga dados; quem não usa a caixinha não vê diferença. O backup passa ao formato 4, e a importação aceita os formatos 1 a 4.
+
 ## Da 2.7 para a 2.8
 
 A 2.8.0 muda as contas do mês, não os dados. Nenhuma aba nem coluna nova.

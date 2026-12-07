@@ -409,7 +409,7 @@ devs: 1
 - executor: pleno
 - decidir: uma função única de saldo corrido para `salvarLanc_`, `apagarLanc_`, `salvarCaixinha_`, `apagarCaixinha_` e `importar_`, com a ordem do contrato
 
-### T-037 — Cálculos e telas que descontam o transporte [pendente]
+### T-037 — Cálculos e telas que descontam o transporte [concluida]
 - refs: AC-065, AC-069
 - depende: T-035
 - motivo_depende: usa `resgateSobra` do `contasDoMes`, `ehTecnica`/`ehResgate`, `resgatesCaixinha` e o `saldoCaixinha` novo que T-035 cria

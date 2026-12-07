@@ -390,6 +390,7 @@ function abrirFatura(o) {
 function abrirCategoria(cid, ano, mes) {
   const c = catPorId(cid);
   if (!c) return;
+  const semPlano = ehResgate(c);
   abrirFolha({
     tipo: 'categoria',
     montar(el) {
@@ -401,8 +402,8 @@ function abrirCategoria(cid, ano, mes) {
         + '<label class="sr" for="fc-dia">Dia</label><input class="entrada" id="fc-dia" inputmode="numeric" placeholder="dia" autocomplete="off" maxlength="2">'
         + `<button type="button" class="botao" data-f="adicionar">${ic('mais', 18)}Adicionar</button></div>`
         + '<p class="entendi" id="fc-msg" aria-live="polite">Aceita vários valores: “217,93 176,15” ou “36*4”.</p></div>'
-        + `<div class="fc-plano"><label class="campo">Plano de ${MESES[mes - 1]}<input class="entrada valor" id="fc-plano" inputmode="decimal" autocomplete="off"></label>`
-        + `<button type="button" class="botao" data-f="repetir">Repetir até dezembro</button></div><p class="sub" id="fc-plano-dica"></p><div class="fc-rec" id="fc-rec"></div></div>`
+        + `<div class="fc-plano"${semPlano ? ' hidden' : ''}><label class="campo">Plano de ${MESES[mes - 1]}<input class="entrada valor" id="fc-plano" inputmode="decimal" autocomplete="off"></label>`
+        + `<button type="button" class="botao" data-f="repetir">Repetir até dezembro</button></div><p class="sub" id="fc-plano-dica"${semPlano ? ' hidden' : ''}></p><div class="fc-rec" id="fc-rec"${semPlano ? ' hidden' : ''}></div></div>`
         + '<footer class="folha-rodape linha"><span class="rotulo">Total do mês</span><span class="total-rodape" id="fc-total"></span></footer>';
       const atualizar = () => {
         if (!catPorId(cid)) { fecharFolha(); return; }
@@ -429,7 +430,7 @@ function abrirCategoria(cid, ano, mes) {
         if (document.activeElement !== inp) inp.value = grav ? num(grav) : '';
         const med = media3(cid, ano, mes);
         inp.placeholder = v.recorrente ? num(v.plano) : '0,00';
-        $('#fc-rec', el).innerHTML = htmlRecorrencias(c, ano, mes);
+        $('#fc-rec', el).innerHTML = semPlano ? '' : htmlRecorrencias(c, ano, mes);
         $('#fc-plano-dica', el).innerHTML = (med ? `Sugestão: a média dos 3 meses anteriores é ${moeda(med)}. <button type="button" class="link" data-f="sugestao">Usar sugestão</button> ` : '') + 'Campo vazio significa sem valor previsto nas contas. A sugestão não entra nas contas até você usá-la.'
           + (grav > 0 ? ' <button type="button" class="link" data-f="apagar-plano">Apagar plano</button>' : '');
       };
@@ -606,7 +607,7 @@ function trocarGrupoCategoria(cid, novo) {
   const antigo = c.grupo;
   const cruzaRenda = (novo === 'renda') !== (antigo === 'renda');
   const n = contagemPorCategoria()[c.id] || 0;
-  if (ehSobra(c) && novo !== 'renda') { aviso(`“${c.nome}” leva a sobra de um mês para o outro e precisa continuar sendo renda.`, { tipo: 'erro' }); return false; }
+  if (ehTecnica(c) && novo !== 'renda') { aviso(`“${c.nome}” é uma categoria automática e precisa continuar sendo renda.`, { tipo: 'erro' }); return false; }
   if (ehGuardar(c) && novo === 'renda') { aviso(`“${c.nome}” é a categoria de economia e não pode virar renda.`, { tipo: 'erro' }); return false; }
   if (cruzaRenda && n) {
     aviso(`“${c.nome}” tem ${n} lançamento${n > 1 ? 's' : ''}: mudar entre renda e gasto inverteria o sinal do histórico. Crie outra categoria.`, { tipo: 'erro' });

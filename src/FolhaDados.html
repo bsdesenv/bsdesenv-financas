@@ -197,7 +197,7 @@ function abrirImportarExtrato() {
       const selecionada = (l) => marcavel(l) && l.marcado && Boolean(l.cat);
       const msg = (t) => { $('#ie-msg', el).textContent = t; };
       const padrao = (renda) => {
-        const lista = categoriasPorUso(renda).filter((c) => !ehGuardar(c) && !ehSobra(c));
+        const lista = categoriasPorUso(renda).filter((c) => !ehGuardar(c) && !ehTecnica(c));
         return lista.length ? lista[0].id : '';
       };
       const preencherPadroes = () => {
@@ -368,7 +368,7 @@ function exportarJSON() {
   const dd = S.dados;
   const d = {
     versao: 4, app: 'bsdesenv-financas', nome: dd.nome, exportadoEm: new Date().toISOString(),
-    config: { tema: dd.tema || 'auto', marcas: dd.marcas || {}, fechados: dd.fechados || {}, categoriaGuardar: dd.categoriaGuardar || '', categoriaSobra: dd.categoriaSobra || '' },
+    config: { tema: dd.tema || 'auto', marcas: dd.marcas || {}, fechados: dd.fechados || {}, categoriaGuardar: dd.categoriaGuardar || '', categoriaSobra: dd.categoriaSobra || '', categoriaResgate: dd.categoriaResgate || '' },
     categorias: dd.categorias, anos: dd.anos, recorrencias: dd.recorrencias || [], cartoes: dd.cartoes || [], caixinha: dd.caixinha || [],
   };
   baixar(`financas-backup-${hojeIso()}.json`, JSON.stringify(d, null, 1), 'application/json');
@@ -397,7 +397,7 @@ function linhasTabelaAno(ano) {
   }
   const res = meses.map((m) => resumo(ano, m));
   const rodape = (nome, f) => { const v = res.map(f); return ['', nome, ...v.map(reaisCSV), reaisCSV(v.reduce((a, x) => a + x, 0))]; };
-  linhas.push(rodape('Total de saídas', (r) => r.jaSaiu), rodape('Renda', (r) => r.recebida - r.transporte), rodape('Sobra', (r) => r.resultado));
+  linhas.push(rodape('Total de saídas', (r) => r.jaSaiu), rodape('Renda', (r) => r.recebida - r.transporte - r.resgateSobra), rodape('Sobra', (r) => r.resultado));
   return linhas;
 }
 function exportarCSV(escopo = 'lancamentos') {

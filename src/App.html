@@ -326,7 +326,7 @@ const ACOES = {
   'exportar-csv-ano': () => exportarCSV('ano'),
   'plano-sugestao': (el) => {
     const c = catPorId(el.dataset.cat); const v = Number(el.dataset.valor);
-    if (!c || !(v > 0)) return;
+    if (!c || ehResgate(c) || !(v > 0)) return;
     const antes = planoGravado(c.id, S.ano, S.mes);
     registrar({ t: 'orc', ano: S.ano, categoriaId: c.id, mes: S.mes, valor: v });
     aviso(`Plano de ${c.nome}: ${moeda(v)}.`, { acao: 'Desfazer', fn: () => registrar({ t: 'orc', ano: S.ano, categoriaId: c.id, mes: S.mes, valor: antes || null }) });
@@ -376,6 +376,7 @@ const MUDAR = {
   plano: (el) => {
     const txt = el.value.trim(); const v = txt ? paraNumero(txt) : null;
     const ano = S.ano; const mes = S.mes; const cid = el.dataset.cat;
+    if (ehResgate(catPorId(cid))) return;
     const antes = planoGravado(cid, ano, mes);
     if (txt && (v === null || v < 0)) { aviso('Valor de plano inválido. Use, por exemplo, 1.360,00.', { tipo: 'erro' }); el.value = antes ? num(antes) : ''; return; }
     S.planoPrevia = null;

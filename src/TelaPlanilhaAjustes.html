@@ -48,8 +48,8 @@ function telaPlanilha() {
   const res = meses.map((m) => resumo(ano, m));
   const passado = (i) => res[i].fase === 'passado';
   const totG = res.map((rr, i) => (passado(i) ? rr.jaSaiu : rr.saidasPrevistas));
-  const totR = res.map((rr, i) => arred((passado(i) ? rr.recebida : rr.renda) - rr.transporte));
-  const sobra = res.map((rr, i) => (passado(i) ? rr.resultado : arred(rr.disponivel - rr.transporte)));
+  const totR = res.map((rr, i) => arred((passado(i) ? rr.recebida : rr.renda) - rr.transporte - rr.resgateSobra));
+  const sobra = res.map((rr, i) => (passado(i) ? rr.resultado : arred(rr.disponivel - rr.transporte - rr.resgateSobra)));
   const rodape = (nome, serie, sinal) => {
     const tot = serie.reduce((a, b) => a + b, 0);
     const cor = (v) => (sinal ? (v < 0 ? ' txt-acima' : ' txt-ok') : '');
@@ -104,10 +104,10 @@ function resumoAjuste(id) {
 function motivoNaoApagar(c, n) {
   if (n) return `Tem ${n} lançamento${n > 1 ? 's' : ''}: mova-${n > 1 ? 'os' : 'o'} para outra categoria antes de apagar.`;
   if (ehGuardar(c)) return 'É a categoria de economia: não dá para apagar.';
-  if (ehSobra(c)) return 'Leva a sobra de um mês para o outro: não dá para apagar.';
+  if (ehTecnica(c)) return ehSobra(c) ? 'Leva a sobra de um mês para o outro: não dá para apagar.' : 'Recebe o que você resgata da caixinha: não dá para apagar.';
   return '';
 }
-const seloCategoria = (c) => (ehGuardar(c) ? '<span class="selo">Economia</span>' : ehSobra(c) ? '<span class="selo">Sobra</span>' : '');
+const seloCategoria = (c) => (ehGuardar(c) ? '<span class="selo">Economia</span>' : ehSobra(c) ? '<span class="selo">Sobra</span>' : ehResgate(c) ? '<span class="selo">Caixinha</span>' : '');
 function htmlCategoriasAjustes() {
   const usos = contagemPorCategoria(); const ord = S.ordenando;
   const grupos = ORDEM_GRUPOS.map((g) => {

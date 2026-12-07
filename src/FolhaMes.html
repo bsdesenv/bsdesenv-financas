@@ -120,7 +120,7 @@ function abrirFechamento(ano, mes) {
         bloco.hidden = !mostrar;
         if (mostrar) {
           const pm = Mes(pd.prox.mes);
-          const saldoAtual = saldoCaixinha(S.dados.caixinha);
+          const saldoAtual = saldoCaixinha(S.dados.caixinha, resgatesCaixinha());
           const saldoDepois = arred(saldoAtual - (cx ? Number(cx.valor) : 0) + pd.valor);
           $('#fech-levar-t', el).textContent = pd.valor
             ? (pd.antesLevar ? `Atualizar a sobra levada para ${pm}: ${moeda(pd.valor)}` : `Levar ${moeda(pd.valor)} para ${pm}`)
@@ -179,7 +179,7 @@ function abrirFechamento(ano, mes) {
           const escolha = marcado && !marcado.disabled ? marcado.value : 'deixar';
           if (escolha === 'caixinha') {
             const antesCx = caixinhaDe(ano, mes);
-            const depoisCx = arred(saldoCaixinha(S.dados.caixinha) - (antesCx ? Number(antesCx.valor) : 0) + (sobra > 0 ? arred(sobra) : 0));
+            const depoisCx = arred(saldoCaixinha(S.dados.caixinha, resgatesCaixinha()) - (antesCx ? Number(antesCx.valor) : 0) + (sobra > 0 ? arred(sobra) : 0));
             if (depoisCx < 0) { aviso('A caixinha não tem saldo para essa atualização. Ajuste a caixinha antes de fechar.', { tipo: 'erro' }); return; }
           }
           const lv = escolha === 'levar' ? levarSobra(ano, mes, sobra) : levarSobra(ano, mes, 0);

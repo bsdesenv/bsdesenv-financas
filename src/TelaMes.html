@@ -108,7 +108,7 @@ function telaAcompanhar(r) {
 /** Planejar com retorno: o que cada atalho gravaria (só as categorias cujo valor mudaria). */
 function alvoPlano(tipo) {
   const ant = deChave(chaveMes(S.ano, S.mes) - 1);
-  return cats().map((c) => {
+  return cats().filter((c) => !ehResgate(c)).map((c) => {
     const antes = planoGravado(c.id, S.ano, S.mes); const efet = planoExp(c.id, S.ano, S.mes);
     const rec = !temGravado(c.id, S.ano, S.mes) && efet > 0;
     let v = 0;
@@ -148,7 +148,7 @@ function aplicarPlano(alvo, msg) {
 function telaPlanejar() {
   const ant = deChave(chaveMes(S.ano, S.mes) - 1);
   const blocos = ORDEM_GRUPOS.map((g) => {
-    const lista = catsDoGrupo(g);
+    const lista = catsDoGrupo(g).filter((c) => !ehResgate(c));
     if (!lista.length) return '';
     return `<section><h2 class="grupo-titulo"><span>${GRUPOS[g]}</span><span></span></h2><div class="lista">${lista.map((c) => {
       const g = planoGravado(c.id, S.ano, S.mes); const e = planoExp(c.id, S.ano, S.mes); const med = media3(c.id, S.ano, S.mes);

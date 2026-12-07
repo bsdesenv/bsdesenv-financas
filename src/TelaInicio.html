@@ -19,7 +19,7 @@ function telaInicio() {
 function cartaoCaixinha() {
   const lista = S.dados && S.dados.caixinha;
   if (!lista || !lista.length) return '';
-  const saldo = saldoCaixinha(lista);
+  const saldo = saldoCaixinha(lista, resgatesCaixinha());
   return `<button type="button" class="cartao g-caixinha cx-cartao" data-acao="caixinha" data-foco="abrir-caixinha" aria-label="Abrir a caixinha. Saldo ${moeda(saldo)}">`
     + `<span class="cx-cartao-ic" aria-hidden="true">${ic('caixa', 22)}</span>`
     + '<span class="cx-cartao-txt"><strong>Caixinha</strong><span>Dinheiro à parte, fora dos cálculos do mês</span></span>'
@@ -144,7 +144,7 @@ function sugestaoMeta() {
     const d = deChave(k);
     const rr = resumo(d.ano, d.mes);
     if (!(rr.qtdGastos > 0 || rr.rendaReal > 0)) continue;
-    soma += rr.rendaReal - rr.transporte - rr.gastoConsumoReal; n++;
+    soma += rr.rendaReal - rr.transporte - rr.resgateSobra - rr.gastoConsumoReal; n++;
   }
   const media = n ? soma / n : 0;
   let valor = media > 0 ? media * 0.8 : 0;
@@ -422,7 +422,7 @@ function cartaoAno() {
     const rr = resumo(S.ano, i + 1);
     const passado = rr.fase === 'passado';
     const semDados = passado && chaveMes(S.ano, i + 1) < ini;
-    const sobra = semDados ? 0 : passado ? rr.resultado : arred(rr.disponivel - rr.transporte);
+    const sobra = semDados ? 0 : passado ? rr.resultado : arred(rr.disponivel - rr.transporte - rr.resgateSobra);
     return { mes: i + 1, sobra, fase: rr.fase, real: passado && !semDados, semDados };
   });
   const mp = Math.max(0, ...meses.map((m) => m.sobra)); const mn = Math.max(0, ...meses.map((m) => -m.sobra));

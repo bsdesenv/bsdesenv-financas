@@ -14,6 +14,8 @@ function aplicarOp_(m, op) {
     case 'rec-': return apagarRec_(m, op.id);
     case 'cartao': return salvarCartao_(m, op.c);
     case 'cartao-': return apagarCartao_(m, op.id);
+    case 'caixinha': return salvarCaixinha_(m, op.e);
+    case 'caixinha-': return apagarCaixinha_(m, op.id);
     case 'cfg': return salvarCfg_(m, op.k, op.v);
     case 'importar': return importar_(m, op);
     default: throw new Error('operação desconhecida: ' + op.t);

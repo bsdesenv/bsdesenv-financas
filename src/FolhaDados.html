@@ -53,14 +53,26 @@ function previaImportacao(d, modo) {
           : lim !== null && !(Number.isFinite(lim) && lim > 0 && lim < 1e10) ? 'limite inválido' : '';
     if (motivo) { cNao++; anotar(`cartão ${(c && (c.nome || c.id)) || ''}: ${motivo}`); } else cOk++;
   }
-  return { catOk, catNao, lOk, lNao, rOk, rNao, cOk, cNao, motivos };
+  let xOk = 0; let xNao = 0;
+  for (const x of Array.isArray(d.caixinha) ? d.caixinha : []) {
+    const ano = Number(x && x.ano); const mes = Number(x && x.mes);
+    const dia = !x || x.dia === null || x.dia === undefined || x.dia === '' ? null : Number(x.dia);
+    const v = Number(x && x.valor);
+    const motivo = !x || !RE.test(String(x.id)) ? 'identificador inválido'
+      : !(Number.isInteger(ano) && ano >= 1900 && ano <= 2200) ? 'ano inválido'
+        : !(Number.isInteger(mes) && mes >= 1 && mes <= 12) ? 'mês inválido'
+          : dia !== null && !(Number.isInteger(dia) && dia >= 1 && dia <= diasNoMes(ano, mes)) ? `dia inválido para o mês: ${dia}`
+            : !Number.isFinite(v) || v === 0 || Math.abs(v) >= 1e9 ? 'valor inválido' : '';
+    if (motivo) { xNao++; anotar(`movimento da caixinha ${(x && x.id) || ''}: ${motivo}`); } else xOk++;
+  }
+  return { catOk, catNao, lOk, lNao, rOk, rNao, cOk, cNao, xOk, xNao, motivos };
 }
 function abrirImportar() {
   abrirFolha({
     tipo: 'importar',
     montar(el) {
       el.innerHTML = topoFolha('Importar backup')
-        + '<div class="folha-corpo"><p class="sub">Arquivo JSON baixado em Ajustes › Baixar backup (formatos 1, 2 e 3).</p>'
+        + '<div class="folha-corpo"><p class="sub">Arquivo JSON baixado em Ajustes › Baixar backup (formatos 1, 2, 3 e 4).</p>'
         + '<label class="campo">Arquivo<input type="file" id="im-arquivo" accept=".json,application/json" data-autofoco></label><div id="im-previa"></div></div>'
         + '<footer class="folha-rodape"><button type="button" class="botao primario grande" data-f="importar" id="im-botao" disabled>Importar</button></footer>';
       let dados = null;
@@ -69,11 +81,12 @@ function abrirImportar() {
       const atualizarPrevia = () => {
         if (!dados) return;
         const pv = previaImportacao(dados, modo());
-        const ignorados = pv.catNao + pv.lNao + pv.rNao + pv.cNao;
+        const ignorados = pv.catNao + pv.lNao + pv.rNao + pv.cNao + pv.xNao;
         const subst = modo() === 'substituir';
         const partes = [`${pv.lOk} lançamento${pv.lOk === 1 ? '' : 's'}`];
         if (Array.isArray(dados.recorrencias)) partes.push(`${pv.rOk} recorrência${pv.rOk === 1 ? '' : 's'}`);
         if (Array.isArray(dados.cartoes)) partes.push(`${pv.cOk} cartão${pv.cOk === 1 ? '' : 'es'}`);
+        if (Array.isArray(dados.caixinha)) partes.push(`${pv.xOk} movimento${pv.xOk === 1 ? '' : 's'} da caixinha`);
         $('#im-aceitos', el).innerHTML = `Vão entrar ${pv.catOk} categoria${pv.catOk === 1 ? '' : 's'}${partes.length > 1 ? ',' : ' e'} ${partes.slice(0, -1).join(', ')}${partes.length > 1 ? ' e ' : ''}${partes[partes.length - 1]}.`
           + (ignorados ? ` <strong>${ignorados} ite${ignorados === 1 ? 'm fica' : 'ns ficam'} de fora:</strong> ${esc(pv.motivos.join('; '))}${ignorados > pv.motivos.length ? '…' : ''}` : '')
           + (subst ? ' <strong>Substituir:</strong> as recorrências, as marcas "Não vem em" e os cartões de crédito atuais são trocados pelos do arquivo.' : '');
@@ -92,7 +105,7 @@ function abrirImportar() {
           if (!d || !Array.isArray(d.categorias) || !d.anos) throw new Error('não parece um backup deste app');
           let n = 0; for (const b of Object.values(d.anos)) n += (b.lancamentos || []).length;
           dados = d;
-          prev.innerHTML = `<div class="previa"><div><span class="sub">Categorias</span><strong>${d.categorias.length}</strong></div><div><span class="sub">Lançamentos</span><strong>${n}</strong></div>${Array.isArray(d.recorrencias) ? `<div><span class="sub">Recorrências</span><strong>${d.recorrencias.length}</strong></div>` : ''}${Array.isArray(d.cartoes) ? `<div><span class="sub">Cartões</span><strong>${d.cartoes.length}</strong></div>` : ''}<div><span class="sub">Anos</span><strong>${esc(Object.keys(d.anos).join(', ') || '—')}</strong></div></div>`
+          prev.innerHTML = `<div class="previa"><div><span class="sub">Categorias</span><strong>${d.categorias.length}</strong></div><div><span class="sub">Lançamentos</span><strong>${n}</strong></div>${Array.isArray(d.recorrencias) ? `<div><span class="sub">Recorrências</span><strong>${d.recorrencias.length}</strong></div>` : ''}${Array.isArray(d.cartoes) ? `<div><span class="sub">Cartões</span><strong>${d.cartoes.length}</strong></div>` : ''}${Array.isArray(d.caixinha) ? `<div><span class="sub">Caixinha</span><strong>${d.caixinha.length}</strong></div>` : ''}<div><span class="sub">Anos</span><strong>${esc(Object.keys(d.anos).join(', ') || '—')}</strong></div></div>`
             + '<p class="sub" id="im-aceitos" aria-live="polite" style="margin-top:10px"></p>'
             + '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">'
             + '<label class="opcao"><input type="radio" name="im-modo" value="mesclar" checked><span><strong>Juntar com o que já existe</strong>Itens com o mesmo identificador são atualizados; o resto é acrescentado.</span></label>'
@@ -126,8 +139,9 @@ function abrirImportar() {
           fecharFolha();
           if (!S.montado) montarApp(); else render();
           const im = r.importacao;
-          const ign = im ? (im.categorias.ignoradas || 0) + (im.lancamentos.ignorados || 0) + (im.planos.ignorados || 0) + ((im.recorrencias && im.recorrencias.ignoradas) || 0) + ((im.cartoes && im.cartoes.ignoradas) || 0) : 0;
-          aviso(`Importação concluída. A planilha tem agora ${n} lançamento${n === 1 ? '' : 's'}.`
+          const ign = im ? (im.categorias.ignoradas || 0) + (im.lancamentos.ignorados || 0) + (im.planos.ignorados || 0) + ((im.recorrencias && im.recorrencias.ignoradas) || 0) + ((im.cartoes && im.cartoes.ignoradas) || 0) + ((im.caixinha && im.caixinha.ignorados) || 0) : 0;
+          const cx = (S.dados.caixinha || []).length;
+          aviso(`Importação concluída. A planilha tem agora ${n} lançamento${n === 1 ? '' : 's'}${cx ? ` e ${cx} movimento${cx === 1 ? '' : 's'} na caixinha` : ''}.`
             + (ign ? ` ${ign} ite${ign === 1 ? 'm ficou' : 'ns ficaram'} de fora: ${(im.motivos || []).slice(0, 2).join('; ')}.` : ''), { tipo: ign ? 'erro' : 'info', tempo: ign ? 15000 : undefined });
         } catch (err) {
           aviso('Não deu para importar: ' + err.message, { tipo: 'erro' });
@@ -353,9 +367,9 @@ function textoUltimoBackup() {
 function exportarJSON() {
   const dd = S.dados;
   const d = {
-    versao: 3, app: 'bsdesenv-financas', nome: dd.nome, exportadoEm: new Date().toISOString(),
+    versao: 4, app: 'bsdesenv-financas', nome: dd.nome, exportadoEm: new Date().toISOString(),
     config: { tema: dd.tema || 'auto', marcas: dd.marcas || {}, fechados: dd.fechados || {}, categoriaGuardar: dd.categoriaGuardar || '', categoriaSobra: dd.categoriaSobra || '' },
-    categorias: dd.categorias, anos: dd.anos, recorrencias: dd.recorrencias || [], cartoes: dd.cartoes || [],
+    categorias: dd.categorias, anos: dd.anos, recorrencias: dd.recorrencias || [], cartoes: dd.cartoes || [], caixinha: dd.caixinha || [],
   };
   baixar(`financas-backup-${hojeIso()}.json`, JSON.stringify(d, null, 1), 'application/json');
   LS.gravar('ultimo-backup', d.exportadoEm);

@@ -1,5 +1,5 @@
 /* ================================================================
-   Recorrências, cartões e importação
+   Recorrências, cartões, caixinha e importação
    ================================================================ */
 
 /** Ano e mês no formato aaaamm (ex.: 202611), como número. */
@@ -95,6 +95,51 @@ function apagarCartao_(m, id) {
     m.sujo.cartoes = true;
   }
 }
+
+/** Valida um movimento da caixinha; valor assinado: positivo guarda, negativo resgata. */
+function validarCaixinha_(e) {
+  if (!e || typeof e !== 'object') throw new Error('movimento da caixinha vazio');
+  var id = String(e.id);
+  if (!RE_ID.test(id)) throw new Error('id de movimento da caixinha inválido');
+  var ano = inteiro_(e.ano, 1900, 2200, 'ano');
+  var mes = inteiro_(e.mes, 1, 12, 'mês');
+  var dia = (e.dia === null || e.dia === undefined || e.dia === '') ? null : inteiro_(e.dia, 1, 31, 'dia');
+  if (dia !== null && dia > diasNoMes_(ano, mes)) throw new Error('dia inválido para o mês: ' + dia);
+  var valor = arred_(Number(e.valor));
+  if (!isFinite(valor) || valor === 0 || Math.abs(valor) >= 1e9) throw new Error('valor inválido');
+  return {
+    id: id, ano: ano, mes: mes, dia: dia,
+    descricao: texto_(e.descricao).trim().slice(0, 300), valor: valor,
+  };
+}
+
+/** Saldo da caixinha sem o movimento dado, para editar e apagar sem se contar. */
+function saldoCaixinhaSem_(m, id) {
+  var s = 0;
+  m.caixinha.forEach(function (c) { if (c.id !== id) s += c.valor; });
+  return arred_(s);
+}
+
+function salvarCaixinha_(m, e) {
+  var novo = validarCaixinha_(e);
+  if (arred_(saldoCaixinhaSem_(m, novo.id) + novo.valor) < 0) {
+    throw new Error('o saldo da caixinha não pode ficar negativo');
+  }
+  var i = indice_(m.caixinha, 'id', novo.id);
+  if (i >= 0) m.caixinha[i] = novo; else m.caixinha.push(novo);
+  m.sujo.caixinha = true;
+}
+
+/** Apaga o movimento; recusa se o saldo ficaria negativo sem ele. Id que não existe não é erro. */
+function apagarCaixinha_(m, id) {
+  id = String(id);
+  var i = indice_(m.caixinha, 'id', id);
+  if (i < 0) return;
+  if (saldoCaixinhaSem_(m, id) < 0) throw new Error('apagar deixaria o saldo da caixinha negativo');
+  m.caixinha.splice(i, 1);
+  m.sujo.caixinha = true;
+}
+
 /**
  * Importa um backup JSON (formato da versão 1 ou 2).
  * modo "substituir" troca tudo; "mesclar" acrescenta e atualiza pelo id.
@@ -114,6 +159,7 @@ function importar_(m, op) {
     planos: { aceitos: 0, ignorados: 0 },
     recorrencias: { aceitas: 0, ignoradas: 0 },
     cartoes: { aceitas: 0, ignoradas: 0 },
+    caixinha: { aceitos: 0, ignorados: 0 },
     motivos: [],
   };
   function motivo_(texto) { if (resumo.motivos.length < 5) resumo.motivos.push(texto); }
@@ -192,6 +238,29 @@ function importar_(m, op) {
     }
   });
 
+  var caixinha = [];
+  (Array.isArray(d.caixinha) ? d.caixinha : []).forEach(function (x, i) {
+    try {
+      var mov = validarCaixinha_(x);
+      var j = indice_(caixinha, 'id', mov.id);
+      if (j >= 0) caixinha[j] = mov; else caixinha.push(mov);
+      resumo.caixinha.aceitos++;
+    } catch (e) {
+      resumo.caixinha.ignorados++;
+      motivo_('movimento da caixinha ' + ((x && typeof x === 'object' && x.id !== undefined) ? x.id : '#' + (i + 1)) + ': ' + msg_(e));
+    }
+  });
+  if (caixinha.length || !mesclar) {
+    var cxFinal = mesclar ? m.caixinha.slice() : [];
+    caixinha.forEach(function (x) {
+      var j = indice_(cxFinal, 'id', x.id);
+      if (j >= 0) cxFinal[j] = x; else cxFinal.push(x);
+    });
+    if (arred_(cxFinal.reduce(function (s, x) { return s + x.valor; }, 0)) < 0) {
+      throw new Error('a caixinha do backup deixaria o saldo negativo');
+    }
+  }
+
   if (mesclar) {
     cats.forEach(function (c) {
       var i = indice_(m.cats, 'id', c.id);
@@ -210,12 +279,17 @@ function importar_(m, op) {
       var i = indice_(m.cartoes, 'id', c.id);
       if (i >= 0) m.cartoes[i] = c; else m.cartoes.push(c);
     });
+    caixinha.forEach(function (x) {
+      var i = indice_(m.caixinha, 'id', x.id);
+      if (i >= 0) m.caixinha[i] = x; else m.caixinha.push(x);
+    });
   } else {
     m.cats = cats;
     m.lanc = lanc;
     m.orc = orc;
     m.rec = recs;
     m.cartoes = cartoes;
+    m.caixinha = caixinha;
     Object.keys(m.cfg).forEach(function (k) { if (ehMarca_(k) || ehFechado_(k) || ehPular_(k)) delete m.cfg[k]; });
   }
   var fechados = d.config && d.config.fechados;
@@ -261,6 +335,6 @@ function importar_(m, op) {
   if (nome && (!mesclar || !nomeAtual)) m.cfg.nome = nome.slice(0, 60);
   var tema = d.config && d.config.tema;
   if (!mesclar && TEMAS.indexOf(tema) >= 0) m.cfg.tema = tema;
-  m.sujo.categorias = m.sujo.lancamentos = m.sujo.orcamento = m.sujo.recorrencias = m.sujo.cartoes = m.sujo.config = true;
+  m.sujo.categorias = m.sujo.lancamentos = m.sujo.orcamento = m.sujo.recorrencias = m.sujo.cartoes = m.sujo.caixinha = m.sujo.config = true;
   return resumo;
 }

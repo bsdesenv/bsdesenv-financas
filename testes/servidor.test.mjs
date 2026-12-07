@@ -942,3 +942,121 @@ test('limite do sincronizar: lote acima de MAX_OPS (501) é recusado e nada é g
   assert.equal(planilha.ler('lancamentos').length, 2000);
   assert.equal(ctx.estado().revisao, revAntes);
 });
+
+test('caixinha: planilha sem a aba abre sem criá-la; a primeira gravação cria a aba', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  let d = JSON.parse(ctx.carregar());
+  assert.deepEqual(d.caixinha, []);
+  assert.ok(!planilha.abas.has('caixinha'), 'a aba só nasce na primeira gravação');
+
+  const r = sinc(ctx, 0, [cx('c202611')]);
+  assert.equal(r.aplicadas, 1);
+  assert.deepEqual(planilha.abas.get('caixinha').dados[0], cabecalhoCx);
+  assert.deepEqual(planilha.ler('caixinha')[0], ['c202611', 2026, 11, 30, 'Sobra de novembro', 100]);
+
+  d = JSON.parse(ctx.carregar());
+  assert.deepEqual(d.caixinha, [{ id: 'c202611', ano: 2026, mes: 11, dia: 30, descricao: 'Sobra de novembro', valor: 100 }]);
+  assert.equal(d.anos['2026'].lancamentos.length, 3, 'a caixinha não entra em anos');
+});
+
+test('caixinha: cria, edita pelo id, apaga e recusa o inválido', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  let r = sinc(ctx, 0, [cx('c202611'), cx('cmanual1', { valor: -40, descricao: 'Resgate' })]);
+  assert.equal(r.aplicadas, 2);
+  assert.equal(planilha.ler('caixinha').length, 2);
+
+  r = sinc(ctx, 1, [cx('c202611', { valor: 150 })]);
+  assert.equal(r.aplicadas, 1);
+  assert.equal(planilha.ler('caixinha').filter((x) => x[0] === 'c202611').length, 1, 'o mesmo id atualiza');
+  assert.equal(planilha.ler('caixinha').find((x) => x[0] === 'c202611')[5], 150);
+
+  r = sinc(ctx, 2, [cx('cmanual1', { valor: -200 })]);
+  assert.equal(r.rejeitadas.length, 1);
+  assert.match(r.rejeitadas[0].motivo, /saldo da caixinha não pode ficar negativo/);
+
+  const invalidos = [
+    cx('z1', { valor: 0 }),
+    cx('z2', { valor: 1e9 }),
+    cx('z3', { mes: 13 }),
+    cx('z4', { mes: 11, dia: 31 }),
+    cx('z5', { ano: 1899 }),
+    cx('<x>'),
+  ];
+  r = sinc(ctx, 2, invalidos);
+  assert.equal(r.aplicadas, 0);
+  assert.equal(r.rejeitadas.length, 6);
+  assert.equal(planilha.ler('caixinha').length, 2, 'nada inválido foi gravado');
+
+  r = sinc(ctx, 2, [{ t: 'caixinha-', id: 'cmanual1' }]);
+  assert.equal(r.aplicadas, 1);
+  assert.equal(planilha.ler('caixinha').length, 1);
+});
+
+test('caixinha: apagar recusa se o saldo ficaria negativo', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  sinc(ctx, 0, [cx('c202611', { valor: 100 }), cx('cmanual1', { valor: -60 })]);
+  const r = sinc(ctx, 1, [{ t: 'caixinha-', id: 'c202611' }]);
+  assert.equal(r.rejeitadas.length, 1);
+  assert.match(r.rejeitadas[0].motivo, /negativo/);
+  assert.equal(planilha.ler('caixinha').length, 2);
+});
+
+test('caixinha: importar v4, v3 e os modos mesclar e substituir', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  const base = {
+    versao: 4,
+    categorias: [{ id: 'mercado', nome: 'Mercado', grupo: 'variavel', ordem: 1 }],
+    anos: { 2026: { lancamentos: [], orcamento: {} } },
+    caixinha: [
+      { id: 'c202611', ano: 2026, mes: 11, dia: 30, descricao: 'Sobra de novembro', valor: 100 },
+      { id: 'cmanual1', ano: 2026, mes: 12, dia: 1, descricao: 'Guardado', valor: -40 },
+    ],
+  };
+
+  let r = sinc(ctx, 0, [{ t: 'importar', dados: base, modo: 'substituir', confirmado: true }]);
+  assert.equal(r.aplicadas, 1);
+  assert.deepEqual(r.importacao.caixinha, { aceitos: 2, ignorados: 0 });
+  assert.deepEqual(JSON.parse(r.dados).caixinha.map((x) => x.id), ['c202611', 'cmanual1']);
+
+  r = sinc(ctx, 1, [{ t: 'importar', modo: 'mesclar', confirmado: true, dados: {
+    ...base,
+    caixinha: [
+      { id: 'c202611', ano: 2026, mes: 11, dia: 30, descricao: 'Sobra de novembro', valor: 150 },
+      { id: 'cmanual2', ano: 2026, mes: 12, dia: 2, descricao: 'Guardado', valor: -20 },
+    ],
+  } }]);
+  const d = JSON.parse(r.dados);
+  assert.deepEqual(d.caixinha.map((x) => x.id), ['c202611', 'cmanual1', 'cmanual2']);
+  assert.equal(d.caixinha.find((x) => x.id === 'c202611').valor, 150);
+
+  r = sinc(ctx, 2, [{ t: 'importar', modo: 'substituir', confirmado: true, dados: {
+    ...base, caixinha: [{ id: 'c202611', ano: 2026, mes: 11, dia: 30, descricao: 'Sobra de novembro', valor: 150 }],
+  } }]);
+  assert.deepEqual(JSON.parse(r.dados).caixinha.map((x) => x.id), ['c202611']);
+
+  r = sinc(ctx, 3, [{ t: 'importar', modo: 'mesclar', confirmado: true, dados: { versao: 3, categorias: base.categorias, anos: base.anos } }]);
+  assert.deepEqual(JSON.parse(r.dados).caixinha.map((x) => x.id), ['c202611'], 'backup antigo sem o campo preserva no mesclar');
+
+  r = sinc(ctx, 4, [{ t: 'importar', modo: 'substituir', confirmado: true, dados: { versao: 3, categorias: base.categorias, anos: base.anos } }]);
+  assert.deepEqual(JSON.parse(r.dados).caixinha, [], 'backup antigo sem o campo zera no substituir');
+
+  r = sinc(ctx, 5, [{ t: 'importar', modo: 'substituir', confirmado: true, dados: {
+    ...base, caixinha: [{ id: 'cxruim', ano: 2026, mes: 11, dia: 30, descricao: 'x', valor: 0 }],
+  } }]);
+  assert.equal(r.importacao.caixinha.aceitos, 0);
+  assert.equal(r.importacao.caixinha.ignorados, 1);
+  assert.ok(r.importacao.motivos.some((t) => /movimento da caixinha cxruim/.test(t)));
+
+  r = sinc(ctx, 6, [{ t: 'importar', modo: 'substituir', confirmado: true, dados: {
+    ...base, caixinha: [{ id: 'cxneg', ano: 2026, mes: 11, dia: 30, descricao: 'x', valor: -100 }],
+  } }]);
+  assert.equal(r.rejeitadas.length, 1);
+  assert.match(r.rejeitadas[0].motivo, /caixinha do backup deixaria o saldo negativo/);
+  assert.deepEqual(planilha.ler('caixinha'), [], 'a importação recusada não gravou nada');
+});
+
+const cx = (id, extra = {}) => ({
+  t: 'caixinha',
+  e: { id, ano: 2026, mes: 11, dia: 30, descricao: 'Sobra de novembro', valor: 100, ...extra },
+});
+const cabecalhoCx = ['id', 'ano', 'mes', 'dia', 'descricao', 'valor'];

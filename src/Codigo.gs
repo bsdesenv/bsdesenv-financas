@@ -19,6 +19,7 @@ var CABECALHOS = {
   config: ['chave', 'valor'],
   recorrencias: ['id', 'categoriaId', 'descricao', 'valor', 'dia', 'inicio', 'fim', 'ativa', 'automatico'],
   cartoes: ['id', 'nome', 'fechamento', 'vencimento', 'limite', 'ativo'],
+  caixinha: ['id', 'ano', 'mes', 'dia', 'descricao', 'valor'],
 };
 var GRUPOS = ['fixo', 'variavel', 'renda'];
 var TEMAS = ['auto', 'claro', 'escuro'];

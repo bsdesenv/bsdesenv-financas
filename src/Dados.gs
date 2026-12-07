@@ -121,7 +121,20 @@ function lerModelo_() {
       };
     });
 
-  return { cfg: lerConfig_(), cats: cats, lanc: lanc, orc: orc, rec: rec, cartoes: cartoes, sujo: {} };
+  var caixinha = linhasOpcionais_('caixinha')
+    .filter(function (l) { return l[0] !== '' && l[0] !== null; })
+    .map(function (l) {
+      return {
+        id: String(l[0]),
+        ano: Number(l[1]),
+        mes: Number(l[2]),
+        dia: (l[3] === '' || l[3] === null) ? null : Number(l[3]),
+        descricao: texto_(l[4]),
+        valor: arred_(num_(l[5])),
+      };
+    });
+
+  return { cfg: lerConfig_(), cats: cats, lanc: lanc, orc: orc, rec: rec, cartoes: cartoes, caixinha: caixinha, sujo: {} };
 }
 
 /** Sim/não da planilha: vazio vale o padrão; checkbox (true) e 1 valem 1. */
@@ -155,6 +168,11 @@ function gravarModelo_(m) {
   if (m.sujo.cartoes) {
     escrever_('cartoes', m.cartoes.map(function (c) {
       return [c.id, celulaTexto_(c.nome), c.fechamento, c.vencimento, c.limite === null ? '' : c.limite, c.ativo];
+    }));
+  }
+  if (m.sujo.caixinha) {
+    escrever_('caixinha', m.caixinha.map(function (c) {
+      return [c.id, c.ano, c.mes, c.dia === null ? '' : c.dia, celulaTexto_(c.descricao), c.valor];
     }));
   }
   if (m.sujo.config) escreverConfig_(m.cfg);
@@ -214,6 +232,9 @@ function paraCliente_(m) {
         id: c.id, nome: c.nome, fechamento: c.fechamento, vencimento: c.vencimento,
         limite: c.limite, ativo: c.ativo === 1,
       };
+    }),
+    caixinha: m.caixinha.map(function (c) {
+      return { id: c.id, ano: c.ano, mes: c.mes, dia: c.dia, descricao: c.descricao, valor: c.valor };
     }),
     anos: anos,
   };

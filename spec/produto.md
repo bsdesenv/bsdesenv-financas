@@ -29,7 +29,7 @@ Não há papel gravado no banco nem autorização em camadas: a planilha pertenc
 | Planejar | Define valores planejados por categoria/mês, com "Copiar de" | Tela de planejamento |
 | Ajustes | Abre num índice (Geral, Categorias, Cartões, Seus dados, Atualizações, Diagnósticos); no computador, índice e seção lado a lado. Categorias é uma lista de leitura: tocar numa linha abre o painel de edição, e **Ordenar** muda a posição dentro do grupo. Configura tema, atualização, versão e dados de exemplo; backup (JSON v3), CSVs e importação | Tela de ajustes |
 | Fechamento | Fecha o mês passado, guarda a sobra realizada e pode levá-la como renda ao mês seguinte ou guardá-la na caixinha | Folha "Fechar {mês}" |
-| Caixinha | Saldo à parte, com movimentos próprios; no fechamento, recebe a sobra como destino alternativo a levá-la ao mês seguinte | Folha "Caixinha" |
+| Caixinha | Saldo à parte e permanente; recebe a sobra no fechamento e dinheiro de fora; o resgate vira lançamento no mês e o sistema o divide em sobra do ano e renda extra | Folha "Caixinha"; Extrato abre o resgate somente leitura |
 
 ## Entidades e prefixos de coluna
 
@@ -38,12 +38,12 @@ Não há papel gravado no banco nem autorização em camadas: a planilha pertenc
 | Lançamento | `lancamentos` | — | `id`, `ano`, `mes`, `dia`, `categoriaId`, `descricao`, `valor` |
 | Categoria | `categorias` | — | `id`, `nome`, `grupo`, `ordem` |
 | Orçamento/Plano | `orcamento` | — | `ano`, `categoriaId`, `mes`, `valor` |
-| Configuração | `config` | — | `chave`, `valor` (inclui `revisao`, `atualizadoEm`, `categoriaGuardar`, `categoriaSobra`, e as marcas `encerrada:`, `fechado:` e `pular:`) |
+| Configuração | `config` | — | `chave`, `valor` (inclui `revisao`, `atualizadoEm`, `categoriaGuardar`, `categoriaSobra`, `categoriaResgate`, e as marcas `encerrada:`, `fechado:` e `pular:`) |
 | Recorrência | `recorrencias` (opcional, nasce na primeira gravação) | — | `id`, `categoriaId`, `descricao`, `valor`, `dia`, `inicio`, `fim` (aaaamm), `ativa`, `automatico` |
 | Cartão de crédito | `cartoes` (opcional, nasce na primeira gravação; 3.2.0) | — | `id` (`k` + 10 caracteres `[a-z0-9]`), `nome`, `fechamento` (1–31), `vencimento` (1–31), `limite` (opcional), `ativo`. Lançamento de cartão tem id `k<cartao>_<id>`, sem coluna nova |
-| Movimento da caixinha | `caixinha` (opcional, nasce na primeira gravação; 3.8.0) | — | `id`, `ano`, `mes`, `dia`, `descricao`, `valor` (assinado: positivo guarda, negativo resgata) |
+| Movimento da caixinha | `caixinha` (opcional, nasce na primeira gravação; 3.8.0) | — | `id`, `ano`, `mes`, `dia`, `descricao`, `valor` (sempre positivo; o resgate é lançamento na categoria `categoriaResgate`) |
 
-A caixinha é um array separado (`caixinha`) no JSON do cliente; não entra em `anos`, e nenhum cálculo mensal a lê.
+A caixinha é um array separado (`caixinha`) no JSON do cliente; não entra em `anos`, e nenhum cálculo mensal lê o saldo. O resgate é lançamento comum e a parte dele que é sobra do ano sai do resultado (R-011).
 
 **Fatura** (3.2.0) não é entidade gravada: é o agrupamento dos lançamentos de um cartão pelo mês de pagamento, mostrado no Mês. O total aparece, nunca é somado de novo, e a fatura não vira conta a mais.
 

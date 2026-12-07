@@ -226,10 +226,14 @@ Se a sobra mudar depois do fechamento, por exemplo porque outra pessoa ou outro 
 A **Caixinha** é um saldo separado, para o dinheiro que você quer deixar fora do orçamento. Ela não é a meta de Guardar: a meta é um plano do mês; a caixinha é o dinheiro já guardado, com vida própria.
 
 - No fechamento, escolha **Guardar R$ X na caixinha**. O app cria o movimento **Sobra de {mês}**, com a data do último dia do mês. O mês continua mostrando a mesma sobra realizada.
-- A caixinha **não vira renda do mês seguinte** e não entra no disponível, na sobra, na meta, nas médias nem nos totais do ano. É por isso que ela não aparece no Extrato nem na Planilha.
+- O saldo da caixinha **não vira renda do mês seguinte** e não entra no disponível, na sobra, na meta, nas médias nem nos totais do ano. Só o que você resgata volta ao orçamento.
 - Quando há pelo menos um movimento, o Início mostra o cartão **Caixinha** entre **O que falta pagar** e **Plano do mês**, com o saldo e o botão **Abrir**. No mês fechado, o herói mostra **Na caixinha: R$ X**, **Levada para {mês}** ou **Deixada em {mês}**.
-- Na folha da caixinha, use **Guardar** e **Resgatar** para lançar movimentos; toque num movimento para editar ou apagar. O saldo é a soma dos valores, e um resgate maior que o saldo é recusado.
-- **Resgatar** só baixa o saldo da caixinha; não devolve o valor ao disponível do mês. Se quiser usar o dinheiro no orçamento, lance a renda ou ajuste o plano à mão.
+- O topo da folha mostra o **Saldo**, a **Sobra de {ano} disponível** e a **Renda extra**. A lista marca cada sobra com o selo **Sobra**, o dinheiro de fora com **Renda extra** e cada resgate com a divisão.
+- **Guardar** é para dinheiro de fora, que nunca passou pelo orçamento: só aceita valor positivo e conta como renda extra quando você resgatar.
+- **Resgatar** leva o dinheiro para o mês da data escolhida, como um lançamento **Resgate Caixinha** no Extrato. Você não escolhe a origem: a folha mostra antes "R$ X da sobra de {ano} · R$ Y renda extra" e o máximo da data.
+- A parte que veio da sobra do mesmo ano, de meses anteriores, não conta de novo na sobra do mês nem na linha **Renda** do ano; a renda extra conta. No ano novo, o resgate é todo renda extra até existir sobra fechada daquele ano.
+- O saldo nunca fica negativo em nenhuma data: um resgate antes de a sobra existir, acima do máximo ou um apagar que deixaria o saldo negativo são recusados. Num mês fechado com a sobra na caixinha, o resgate é recusado; em outro mês fechado, o primeiro toque avisa.
+- Para editar ou apagar um resgate, toque nele na caixinha. No Extrato, ele abre só para leitura, com **Abrir caixinha**. Todo gravar oferece **Desfazer**.
 - Fechar o mês de novo regrava o movimento de fechamento. Trocar o destino remove o anterior: **Levar** e **Caixinha** são exclusivos.
 
 ### Extrato

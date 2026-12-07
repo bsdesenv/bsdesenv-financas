@@ -448,7 +448,7 @@ devs: 1
 - executor: pleno
 - decidir: como encaixar o roteiro novo no e2e da caixinha sem repetir os passos de fechamento
 
-### T-040 — Spec, documentação e changelog [pendente]
+### T-040 — Spec, documentação e changelog [concluida]
 - refs: US-020, US-021, US-022
 - depende: T-039
 - motivo_depende: a doc descreve o fluxo que o e2e de T-039 provou

@@ -14,7 +14,10 @@ Entra aqui o termo que um recém-chegado entenderia errado, e principalmente **o
 | **variável** | Categoria de despesa que varia de mês a mês (ex.: mercado, lazer). Um dos valores de `GRUPOS`. |
 | **economia** | Categoria de despesa negativa/sobra guardada no mês. Fechamento do mês guarda a sobra realizada aqui. |
 | **meta** | Plano mensal da categoria Guardar; o que falta dela fica reservado no disponível. Não é saldo nem caixinha. |
-| **caixinha** | Saldo à parte, formado por movimentos próprios (positivo guarda, negativo resgata). No fechamento, é um destino alternativo a transportar a sobra. Não entra em renda, disponível, sobra, meta, médias nem totais do ano. |
+| **caixinha** | Saldo à parte e permanente, formado por entradas positivas: a sobra do fechamento e o dinheiro de fora. No fechamento, é um destino alternativo a transportar a sobra. O saldo não entra em renda, disponível, sobra, meta, médias nem totais do ano; o que volta ao orçamento é o resgate. |
+| **sobra do ano** | Parte do saldo da caixinha vinda de fechamentos do ano do resgate, em meses anteriores a ele, ainda não usada por outro resgate. Abate o resgate: é transferência, não renda nova. |
+| **renda extra** | Parte do resgate que a sobra do ano não cobre: dinheiro de fora ou de anos anteriores. Conta no resultado e na sugestão de meta. |
+| **resgate caixinha** | Lançamento de renda na categoria técnica Resgate Caixinha (`categoriaResgate`), no mês de destino, criado pela folha da caixinha. O sistema o divide em sobra do ano e renda extra. |
 | **plano / orçamento** | Valor planejado para uma categoria em um mês, guardado na aba `orcamento`. "Plano" é o nome na UI; "orçamento" é o nome da aba. |
 | **lançamento** | Uma entrada na aba `lancamentos`: despesa, receita ou transferência, com data e categoria. |
 | **categoria** | Uma entrada na aba `categorias`, com nome, grupo (`fixo`, `variavel`, `renda`) e ordem. |

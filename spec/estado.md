@@ -12,7 +12,7 @@ Branch de trabalho: `main`. Branch principal: `main`.
 | Tema | Situação |
 |---|---|
 | Plano financeiro e UX | Em revisão: a sessão atual trabalha na revisão do plano financeiro e da experiência de uso do app. |
-| Caixinha | Implementada no branch `caixinha` (07/12/2026), aguardando revisão para a `main`: saldo à parte, fora dos cálculos; no fechamento, **Levar / Caixinha / Deixar** são exclusivos. |
+| Caixinha | Implementada no branch `caixinha` (07/12/2026), aguardando revisão para a `main`: saldo à parte, fora dos cálculos; no fechamento, **Levar / Caixinha / Deixar** são exclusivos. Resgate (07/12/2026): lançamento na Resgate Caixinha, dividido sozinho em sobra do ano e renda extra. |
 | Versão 3.2.0 | Publicada em 25/11/2026: cartão de crédito com fatura no Mês, Diagnósticos, impressão do Mês e testes de acessibilidade locais (axe, 200% de zoom, só teclado, capturas em 320/390/1440). |
 | Versão 3.1.0 | Publicada em 25/11/2026 (planejamento de verdade: recorrências, parcelas, sobra levada, importar extrato). O app avisa quando houver nova versão; o instalador faz atualização preservando dados. |
 

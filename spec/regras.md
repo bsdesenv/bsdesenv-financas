@@ -111,6 +111,7 @@ Quatro regras do domínio não se negociam por tela ou conveniência:
 - **Parcelas.** A soma das parcelas é exatamente o total da compra, em centavos inteiros; a sobra do arredondamento vai para a primeira.
 - **Sobra transportada.** O lançamento de sobra levada de um mês ao seguinte entra no disponível e na sobra daquele mês, mas fica fora dos totais de renda do ano, da meta de Guardar e das médias.
 - **Categoria da sobra.** É sempre de renda e não pode ser apagada nem virar gasto (`config.categoriaSobra`, validada no servidor).
+- **Categoria do resgate.** Resgate Caixinha (`config.categoriaResgate`) segue a regra da categoria da sobra e, além disso, não aceita plano nem recorrência (R-011).
 
 **Cartão:** a fatura é um agrupamento, nunca uma conta a mais; o lançamento de cartão entra no mês de pagamento (regime de caixa).
 
@@ -120,10 +121,20 @@ Quatro regras do domínio não se negociam por tela ou conveniência:
 
 ---
 
-## R-011 — A caixinha fica fora dos cálculos
+## R-011 — A caixinha fica fora dos cálculos; o resgate conta só o que é novo
 
-A caixinha é um saldo à parte, formado por movimentos próprios. Nenhum total mensal ou anual, disponível, sobra, meta ou média lê a caixinha. No fechamento, **Levar** e **Caixinha** são exclusivos; fechar de novo atualiza o destino escolhido e remove o outro. O movimento de fechamento é registro de destino, não despesa nem renda. O saldo não pode ficar negativo.
+A caixinha é um saldo à parte, permanente, formado por entradas positivas: a sobra do fechamento (`cAAAAMM`) e o dinheiro de fora (Guardar).
 
-**Por quê:** dinheiro guardado à parte que voltasse ao orçamento seria contado duas vezes, e a pessoa decidiria pelo número errado.
+1. O **saldo** da caixinha não entra em nenhum total, disponível, sobra, meta ou média.
+2. O **resgate** é um lançamento no mês de destino; entra na renda recebida, no disponível e na sobra realizada.
+3. A parte do resgate coberta por sobras do **mesmo ano, de meses anteriores ao do resgate**, é transferência: fica fora do resultado do mês e do ano, da linha Renda da Planilha e do CSV e da sugestão de meta.
+4. A parte não coberta é **renda extra** e conta nesses números.
+5. Resgate para um ano novo começa sem abatimento: o saldo vindo de anos anteriores é extra. Vale o ano do mês de destino.
+6. O resgate é um lançamento só, na categoria técnica Resgate Caixinha (`config.categoriaResgate`); cria-se, edita-se e apaga-se pela caixinha; o Extrato é somente leitura. A categoria é de renda, não apaga, não sai de renda e não tem plano nem recorrência.
+7. O saldo corrido da caixinha nunca fica negativo, em nenhuma data; a divisão é recalculada quando uma sobra ou um resgate muda. Mês fechado com destino Caixinha recusa criar, editar ou apagar resgate nele; outro destino pede o segundo toque e regrava a marca `fechado:`.
 
-**Como fazer em vez disso:** use o array `S.dados.caixinha`, as operações `caixinha`/`caixinha-` e o teste de regressão em `testes/dominio.test.mjs` e no e2e; para o destino, use `planoDestino()` e `guardarNaCaixinha()` no fechamento. Nova conta que leia a caixinha fora da tela dela entra com teste.
+No fechamento, **Levar**, **Caixinha** e **Deixar** são exclusivos; fechar de novo atualiza o destino escolhido e remove o outro. O movimento de fechamento é registro de destino, não despesa nem renda.
+
+**Por quê:** a mesma sobra não pode contar duas vezes no mesmo ano; dinheiro de fora, ou de anos anteriores, é renda nova quando volta ao orçamento; e ninguém deve precisar decidir isso na tela.
+
+**Como fazer em vez disso:** use `alocarResgates`, `saldoCorridoOk` e `folgaCaixinha` (`src/Dominio.html`), `resgatesCaixinha()`/`alocacaoCaixinha()` e o `resgateSobra` de `contasDoMes` (`src/Nucleo.html`), e `saldoCorridoOk_` no servidor; ordem do saldo corrido em `@ContratoResgate` (`spec/features/caixinha.md`). Conta nova que leia a renda do ano desconta `resgateSobra` junto do `transporte` e entra com teste em `testes/dominio.test.mjs` e no e2e.

@@ -2,6 +2,7 @@
 
 ### Adicionado
 - **Caixinha.** No fechamento, a sobra do mês pode ser guardada à parte, com saldo próprio, lançamentos e resgates. A caixinha fica fora do disponível, da sobra, da meta, das médias e dos totais do ano; **Levar** e **Caixinha** são destinos exclusivos.
+- **Resgate da caixinha.** Resgatar leva o dinheiro ao mês escolhido como um lançamento **Resgate Caixinha**. O sistema divide sozinho: a parte que veio da sobra do mesmo ano não conta de novo; o dinheiro de fora ou de anos anteriores conta como renda extra. **Guardar** passa a ser só dinheiro de fora, e o saldo nunca fica negativo em nenhuma data.
 - **Cartão da caixinha no Início.** Quando há movimento, o cartão mostra o saldo entre **O que falta pagar** e **Plano do mês**; o mês fechado mostra para onde a sobra foi.
 - **Backup formato 4.** Inclui a caixinha; a importação aceita os formatos 1 a 4.
 

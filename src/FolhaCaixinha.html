@@ -26,7 +26,7 @@ function abrirCaixinha() {
               const v = Number(x.valor) || 0;
               return `<button type="button" class="cx-item" data-f="editar" data-id="${esc(x.id)}">`
                 + `<span class="cx-item-txt"><strong>${esc(x.descricao || cxRotulo(x))}</strong><span>${cxData(x)}${fech ? ' · fechamento' : ''}</span></span>`
-                + `<span class="cx-item-valor ${v < 0 ? 'saida' : 'entrada'}">${v > 0 ? '+' : ''}${moeda(v)}</span>`
+                + `<span class="cx-item-valor ${v < 0 ? 'cx-saida' : 'cx-entrada'}">${v > 0 ? '+' : ''}${moeda(v)}</span>`
                 + `<span class="cx-item-seta" aria-hidden="true">${ic('dir', 16)}</span></button>`;
             }).join('')}</div>`
             : '<p class="sub cx-vazio">Nada guardado na caixinha ainda.</p>')

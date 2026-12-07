@@ -2723,6 +2723,18 @@ await caso('3.8.0 caixinha inicio: cartão no Início e destino no mês fechado 
   assert.ok(sobraLarg <= 0, 'sem transbordo no Início');
   await p.tap('.g-caixinha'); await folhaAberta(p);
   assert.ok((await p.$eval('.folha h2', (e) => e.textContent)).includes('Caixinha'));
+  const cxLayout = await p.$$eval('.cx-item', (itens) => itens.map((e) => {
+    const txt = e.querySelector('.cx-item-txt').getBoundingClientRect();
+    const val = e.querySelector('.cx-item-valor');
+    const v = val.getBoundingClientRect();
+    const c = getComputedStyle(val);
+    return { txtW: txt.width, valW: v.width, bg: c.backgroundColor, border: c.borderTopWidth };
+  }));
+  assert.equal(cxLayout.length, 1, 'um movimento');
+  assert.ok(cxLayout[0].txtW > 80, 'o texto do movimento tem largura: ' + JSON.stringify(cxLayout[0]));
+  assert.ok(cxLayout[0].valW < 200, 'o valor não ocupa a linha como campo: ' + JSON.stringify(cxLayout[0]));
+  assert.equal(cxLayout[0].bg, 'rgba(0, 0, 0, 0)', 'o valor não tem fundo de campo');
+  assert.equal(cxLayout[0].border, '0px', 'o valor não tem borda de campo');
   await p.click('.folha [data-f="fechar"]'); await semFolha(p);
   await p.evaluate(() => irParaMes(2026, 10)); await sleep(150);
   assert.ok((await p.$eval('#h-fecho', (e) => e.closest('section').innerText)).includes('Na caixinha'), 'destino no herói do mês fechado');

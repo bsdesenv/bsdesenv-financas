@@ -422,7 +422,7 @@ devs: 1
 - executor: pleno
 - decidir: onde esconder o campo de plano (`data-m="plano"`) e a recorrência da Resgate Caixinha
 
-### T-038 — Folha da caixinha com resgate e Extrato somente leitura [pendente]
+### T-038 — Folha da caixinha com resgate e Extrato somente leitura [concluida]
 - refs: AC-062, AC-063, AC-064, AC-068, AC-069
 - depende: T-035
 - motivo_depende: a folha usa `alocarResgates`, `folgaCaixinha`, `saldoCorridoOk`, `resgatesCaixinha` e `ehResgate` que T-035 cria

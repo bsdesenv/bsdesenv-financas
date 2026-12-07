@@ -1,34 +1,80 @@
 <script>
 'use strict';
 /* =====================================================================
-   FolhaCaixinha: saldo, lançar, editar e apagar movimentos
+   FolhaCaixinha: saldo, sobra e renda extra, guardar, resgatar, editar e apagar
    ===================================================================== */
 const cxData = (x) => `${x.dia ? dois(x.dia) + '/' : ''}${dois(x.mes)}/${x.ano}`;
-const cxRotulo = (x) => Number(x.valor) >= 0 ? 'Guardado' : 'Resgatado';
+const CX_FORA = 'Dinheiro de fora';
+const CX_RESGATE = 'Resgate da caixinha';
+/** "R$ X da sobra de {ano} · R$ Y renda extra" (sem o ano na lista). */
+const cxDivisao = (d, ano) => `${moeda(d.sobra)} da sobra${ano ? ' de ' + ano : ''} · ${moeda(d.extra)} renda extra`;
+/** Saldo, sobra do ano disponível em hoje (sobras de meses anteriores menos o que os resgates do ano já usaram) e renda extra. */
+function cxTopo(entradas, resgates, h) {
+  const aloc = alocarResgates(entradas, resgates);
+  const saldo = saldoCaixinha(entradas, resgates);
+  const sobras = entradas.reduce((s, e) => { const o = origemSobra(e); return o && o.ano === h.ano && o.mes < h.mes ? s + centavos(e.valor) : s; }, 0);
+  const usada = resgates.reduce((s, r) => (r.ano === h.ano ? s + centavos((aloc.get(r.id) || { sobra: 0 }).sobra) : s), 0);
+  const sobra = Math.max(0, sobras - usada) / 100;
+  return { saldo, sobra, extra: arred(saldo - sobra), aloc };
+}
+/** Mês fechado com a sobra na caixinha: recusa. Outro destino: pede o segundo toque. Devolve o texto ou null. */
+function cxChecarFechado(meses, estado) {
+  const cx = meses.find((x) => mesFechado(x.ano, x.mes) && caixinhaDe(x.ano, x.mes));
+  if (cx) return `${Mes(cx.mes)} está fechado com a sobra na caixinha. Feche o mês de novo com um valor menor e tente outra vez.`;
+  return pedirConfirmacaoFechado(meses, estado);
+}
+/** Marcas fechado: dos meses fechados (sem repetir), para refazer e para desfazer. */
+const cxMarcas = (meses) => meses
+  .filter((x, i, a) => mesFechado(x.ano, x.mes) && a.findIndex((y) => y.ano === x.ano && y.mes === x.mes) === i)
+  .map((x) => ({ ano: x.ano, mes: x.mes, v: S.dados.fechados[chaveFechado(x.ano, x.mes)] }));
+const cxReajustar = (marcas) => marcas.forEach((x) => atualizarFechamento(x.ano, x.mes));
+const cxRestaurar = (marcas) => marcas.forEach((x) => {
+  const c = chaveFechado(x.ano, x.mes);
+  if (S.dados.fechados[c] !== x.v) registrar({ t: 'cfg', k: 'fechado:' + c, v: String(x.v) });
+});
+const cxErro = (el, t) => { const e = $('#cx-erro', el); e.textContent = t; e.className = t ? 'entendi erro' : 'entendi'; };
+const cxLerData = (el) => {
+  const p = String($('#cx-data', el).value || '').split('-').map(Number);
+  return p[0] && p[1] && p[2] && dataValida(p[0], p[1], p[2]) ? { ano: p[0], mes: p[1], dia: p[2] } : null;
+};
+function cxItem(it, aloc) {
+  const seta = `<span class="cx-item-seta" aria-hidden="true">${ic('dir', 16)}</span>`;
+  if (it.r) {
+    const r = it.r; const d = aloc.get(r.id) || { sobra: 0, extra: r.valor };
+    const nota = r.descricao && r.descricao !== CX_RESGATE ? ` · ${esc(r.descricao)}` : '';
+    return `<button type="button" class="cx-item" data-f="resgate" data-id="${esc(r.id)}">`
+      + `<span class="cx-item-txt"><strong>Resgate para ${MESES[r.mes - 1]}</strong><span>${cxData(r)}${nota}</span></span>`
+      + `<span class="cx-item-valor cx-saida">${moeda(0 - r.valor)}</span>${seta}`
+      + `<span class="cx-item-div"><span class="selo cx-selo-div">${cxDivisao(d)}</span></span></button>`;
+  }
+  const x = it.x; const o = origemSobra(x);
+  return `<button type="button" class="cx-item" data-f="editar" data-id="${esc(x.id)}">`
+    + `<span class="cx-item-txt"><strong>${o ? `Sobra de ${MESES[o.mes - 1]}` : esc(x.descricao || CX_FORA)}</strong><span>${cxData(x)}</span>`
+    + `<span class="cx-selos">${o ? '<span class="selo">Sobra</span>' : '<span class="selo cx-extra">Renda extra</span>'}</span></span>`
+    + `<span class="cx-item-valor cx-entrada">+${moeda(x.valor)}</span>${seta}</button>`;
+}
 
 function abrirCaixinha() {
   abrirFolha({
     tipo: 'caixinha',
     montar(el) {
       const pintar = () => {
-        const lista = (S.dados.caixinha || []).slice().sort((a, b) =>
-          (b.ano - a.ano) || (b.mes - a.mes) || ((b.dia || 0) - (a.dia || 0)) || String(b.id).localeCompare(String(a.id)));
-        const saldo = saldoCaixinha(lista);
+        const h = hoje();
+        const entradas = S.dados.caixinha || []; const resgates = resgatesCaixinha();
+        const t = cxTopo(entradas, resgates, h);
+        const lista = entradas.map((x) => ({ x, ano: x.ano, mes: x.mes, dia: x.dia || 0, id: String(x.id) }))
+          .concat(resgates.map((r) => ({ r, ano: r.ano, mes: r.mes, dia: r.dia || 0, id: String(r.id) })))
+          .sort((a, b) => (b.ano - a.ano) || (b.mes - a.mes) || (b.dia - a.dia) || b.id.localeCompare(a.id));
         el.innerHTML = topoFolha('Caixinha', 'Dinheiro à parte')
           + '<div class="folha-corpo">'
-          + `<div class="cx-saldo"><div><span class="rotulo">Saldo</span><strong class="${saldo < 0 ? 'neg' : ''}">${moeda(saldo)}</strong></div>`
-          + '<p class="sub">Dinheiro à parte. Não entra no disponível, na sobra, na meta nem nas médias.</p></div>'
-          + `<div class="acoes cx-acoes"><button type="button" class="botao" data-f="novo" data-sinal="1">${ic('caixa', 18)}Guardar</button>`
-          + '<button type="button" class="botao fantasma" data-f="novo" data-sinal="-1">Resgatar</button></div>'
+          + `<div class="cx-saldo"><div><span class="rotulo">Saldo</span><strong class="${t.saldo < 0 ? 'neg' : ''}">${moeda(t.saldo)}</strong></div>`
+          + `<div class="cx-partes"><div class="cx-parte"><span>Sobra de ${h.ano} disponível</span><strong>${moeda(t.sobra)}</strong></div>`
+          + `<div class="cx-parte"><span>Renda extra</span><strong>${moeda(t.extra)}</strong></div></div>`
+          + '<p class="sub">Dinheiro à parte. O saldo não entra nas contas; o que você resgata entra no mês do resgate.</p></div>'
+          + `<div class="acoes cx-acoes"><button type="button" class="botao" data-f="novo">${ic('caixa', 18)}Guardar</button>`
+          + '<button type="button" class="botao fantasma" data-f="resgatar">Resgatar</button></div>'
           + (lista.length
-            ? `<div class="cx-lista">${lista.map((x) => {
-              const fech = x.id === idCaixinha(x.ano, x.mes);
-              const v = Number(x.valor) || 0;
-              return `<button type="button" class="cx-item" data-f="editar" data-id="${esc(x.id)}">`
-                + `<span class="cx-item-txt"><strong>${esc(x.descricao || cxRotulo(x))}</strong><span>${cxData(x)}${fech ? ' · fechamento' : ''}</span></span>`
-                + `<span class="cx-item-valor ${v < 0 ? 'cx-saida' : 'cx-entrada'}">${v > 0 ? '+' : ''}${moeda(v)}</span>`
-                + `<span class="cx-item-seta" aria-hidden="true">${ic('dir', 16)}</span></button>`;
-            }).join('')}</div>`
+            ? `<div class="cx-lista">${lista.map((it) => cxItem(it, t.aloc)).join('')}</div>`
             : '<p class="sub cx-vazio">Nada guardado na caixinha ainda.</p>')
           + '</div>';
       };
@@ -38,50 +84,57 @@ function abrirCaixinha() {
         const b = e.target.closest('[data-f]');
         if (!b) return;
         if (b.dataset.f === 'fechar') fecharFolha();
-        else if (b.dataset.f === 'novo') abrirMovimentoCaixinha(pintar, Number(b.dataset.sinal));
+        else if (b.dataset.f === 'novo') abrirMovimentoCaixinha(pintar);
+        else if (b.dataset.f === 'resgatar') abrirResgateCaixinha(pintar);
         else if (b.dataset.f === 'editar') {
           const x = (S.dados.caixinha || []).find((y) => y.id === b.dataset.id);
-          if (x) abrirMovimentoCaixinha(pintar, 0, x);
+          if (x) abrirMovimentoCaixinha(pintar, x);
+        } else if (b.dataset.f === 'resgate') {
+          const r = resgatesCaixinha().find((y) => y.id === b.dataset.id);
+          if (r) abrirResgateCaixinha(pintar, r);
         }
       });
     },
   });
 }
 
-function abrirMovimentoCaixinha(aoSalvar, sinal, entrada = null) {
+/** Guardar (dinheiro de fora, sempre positivo) ou editar uma entrada da caixinha. */
+function abrirMovimentoCaixinha(aoSalvar, entrada = null) {
   const h = hoje();
   const edicao = Boolean(entrada);
-  const s = entrada ? (Math.sign(Number(entrada.valor)) || 1) : (sinal >= 0 ? 1 : -1);
-  const valor = entrada ? Math.abs(Number(entrada.valor)) : 0;
-  const data = entrada ? { ano: entrada.ano, mes: entrada.mes, dia: entrada.dia || h.dia } : h;
-  const titulo = edicao ? 'Editar movimento' : s > 0 ? 'Guardar na caixinha' : 'Resgatar da caixinha';
-  const rotulo = edicao ? (s > 0 ? 'Guardar' : 'Resgatar') : s > 0 ? 'Guardar' : 'Resgatar';
+  const sobra = edicao && origemSobra(entrada);
+  const valor = edicao ? Math.abs(Number(entrada.valor)) : 0;
+  const data = edicao ? { ano: entrada.ano, mes: entrada.mes, dia: entrada.dia || h.dia } : h;
   abrirFolha({
     tipo: 'movimento-caixinha',
     montar(el) {
-      el.innerHTML = topoFolha(titulo, 'Caixinha')
+      el.innerHTML = topoFolha(edicao ? 'Editar movimento' : 'Guardar na caixinha', 'Caixinha')
         + '<div class="folha-corpo">'
         + `<label class="campo">Valor<input class="entrada valor" id="cx-valor" inputmode="decimal" autocomplete="off" value="${valor ? num(valor) : ''}" placeholder="0,00" data-autofoco></label>`
-        + `<label class="campo">Descrição (opcional)<input class="entrada" id="cx-desc" maxlength="300" autocomplete="off" value="${esc(entrada ? entrada.descricao : (s > 0 ? 'Guardado' : 'Resgatado'))}"></label>`
+        + `<label class="campo">Descrição (opcional)<input class="entrada" id="cx-desc" maxlength="300" autocomplete="off" value="${esc(edicao ? entrada.descricao : '')}" placeholder="${CX_FORA}"></label>`
         + `<label class="campo">Data<input type="date" id="cx-data" value="${isoData(data.ano, data.mes, data.dia || h.dia)}"></label>`
+        + (sobra ? '' : '<p class="sub">Conta como renda extra quando você resgatar.</p>')
         + '<p class="entendi" id="cx-erro" aria-live="polite"></p></div>'
         + '<footer class="folha-rodape linha">'
         + (edicao ? `<button type="button" class="botao perigo" data-f="apagar">${ic('lixeira', 18)}Apagar</button>` : '')
-        + `<button type="button" class="botao primario" data-f="salvar" style="flex:1">${edicao ? 'Salvar' : rotulo}</button></footer>`;
-      const erro = (t) => { $('#cx-erro', el).textContent = t; };
+        + `<button type="button" class="botao primario" data-f="salvar" style="flex:1">${edicao ? 'Salvar' : 'Guardar'}</button></footer>`;
       const ler = () => {
         const v = paraNumero($('#cx-valor', el).value);
         if (!(v > 0)) return { erro: 'Digite um valor maior que zero.' };
-        const p = String($('#cx-data', el).value || '').split('-').map(Number);
-        if (!p[0] || !p[1] || !p[2] || !dataValida(p[0], p[1], p[2])) return { erro: 'Escolha uma data válida.' };
+        const d = cxLerData(el);
+        if (!d) return { erro: 'Escolha uma data válida.' };
         const desc = $('#cx-desc', el).value.trim().slice(0, 300);
-        return { valor: arred(v * s), ano: p[0], mes: p[1], dia: p[2], descricao: desc || rotulo };
+        return { valor: arred(v), ...d, descricao: desc || (edicao ? entrada.descricao : CX_FORA) };
       };
       el.addEventListener('click', (e) => {
         const b = e.target.closest('[data-f]');
         if (!b) return;
         if (b.dataset.f === 'fechar') { fecharFolha(); return; }
+        const entradas = S.dados.caixinha || [];
         if (b.dataset.f === 'apagar' && entrada) {
+          if (!saldoCorridoOk(entradas.filter((y) => y.id !== entrada.id), resgatesCaixinha())) {
+            cxErro(el, 'Não dá para apagar: o saldo da caixinha ficaria negativo em alguma data. Reduza antes os resgates.'); return;
+          }
           registrar({ t: 'caixinha-', id: entrada.id });
           fecharFolha();
           if (aoSalvar) aoSalvar();
@@ -90,17 +143,109 @@ function abrirMovimentoCaixinha(aoSalvar, sinal, entrada = null) {
         }
         if (b.dataset.f !== 'salvar') return;
         const d = ler();
-        if (d.erro) { erro(d.erro); return; }
-        const saldo = saldoCaixinha(S.dados.caixinha);
-        const semEste = entrada ? arred(saldo - Number(entrada.valor)) : saldo;
-        if (d.valor < 0 && arred(semEste + d.valor) < 0) { erro('O saldo da caixinha não pode ficar negativo.'); return; }
+        if (d.erro) { cxErro(el, d.erro); return; }
         const ev = { id: entrada ? entrada.id : novoIdCaixinha(), ...d };
+        const sem = entrada ? entradas.filter((y) => y.id !== entrada.id) : entradas;
+        if (!saldoCorridoOk(sem.concat(ev), resgatesCaixinha())) { cxErro(el, 'Esse valor deixaria o saldo da caixinha negativo em alguma data.'); return; }
         registrar({ t: 'caixinha', e: ev });
         fecharFolha();
         if (aoSalvar) aoSalvar();
-        aviso(entrada ? 'Movimento atualizado.' : (s > 0 ? 'Guardado na caixinha.' : 'Resgatado da caixinha.'), {
+        aviso(entrada ? 'Movimento atualizado.' : 'Guardado na caixinha.', {
           acao: 'Desfazer',
           fn: () => { if (entrada) registrar({ t: 'caixinha', e: entrada }); else registrar({ t: 'caixinha-', id: ev.id }); if (aoSalvar) aoSalvar(); },
+        });
+      });
+    },
+  });
+}
+
+/** Resgatar da caixinha (novo) ou editar um resgate: lançamento na categoria Resgate Caixinha, no mês de destino. */
+function abrirResgateCaixinha(aoSalvar, resgate = null) {
+  const h = hoje();
+  const edicao = Boolean(resgate);
+  const data = edicao ? { ano: resgate.ano, mes: resgate.mes, dia: resgate.dia || h.dia } : h;
+  const ID_NOVO = '~novo';
+  abrirFolha({
+    tipo: 'resgate-caixinha',
+    montar(el) {
+      const estado = { fechado: null };
+      el.innerHTML = topoFolha(edicao ? 'Editar resgate' : 'Resgatar da caixinha', 'Caixinha')
+        + '<div class="folha-corpo">'
+        + `<label class="campo">Valor<input class="entrada valor" id="cx-valor" inputmode="decimal" autocomplete="off" value="${edicao ? num(resgate.valor) : ''}" placeholder="0,00" data-autofoco></label>`
+        + `<label class="campo">Data do resgate<input type="date" id="cx-data" value="${isoData(data.ano, data.mes, data.dia)}"></label>`
+        + `<label class="campo">Descrição (opcional)<input class="entrada" id="cx-desc" maxlength="300" autocomplete="off" value="${esc(edicao ? resgate.descricao : '')}" placeholder="${CX_RESGATE}"></label>`
+        + '<div class="nota nota-info cx-previa" id="cx-previa" aria-live="polite"></div>'
+        + '<p class="entendi" id="cx-erro" aria-live="polite"></p></div>'
+        + '<footer class="folha-rodape linha">'
+        + (edicao ? `<button type="button" class="botao perigo" data-f="apagar">${ic('lixeira', 18)}Apagar</button>` : '')
+        + `<button type="button" class="botao primario" data-f="salvar" style="flex:1">${edicao ? 'Salvar' : 'Resgatar'}</button></footer>`;
+      const idAtual = edicao ? resgate.id : ID_NOVO;
+      const previa = () => {
+        const box = $('#cx-previa', el); const d = cxLerData(el);
+        const v = paraNumero($('#cx-valor', el).value);
+        if (!d) { box.className = 'nota nota-aviso cx-previa'; box.innerHTML = '<div><strong>Escolha uma data válida.</strong></div>'; return; }
+        const entradas = S.dados.caixinha || []; const todos = resgatesCaixinha();
+        const folga = folgaCaixinha(entradas, todos, { ...d, id: idAtual });
+        let titulo = 'Digite o valor para ver a divisão.';
+        if (v > 0) {
+          const sim = todos.filter((r) => r.id !== idAtual).concat({ id: idAtual, ano: d.ano, mes: d.mes, dia: d.dia, valor: v });
+          titulo = cxDivisao(alocarResgates(entradas, sim).get(idAtual), d.ano);
+        }
+        box.className = `nota ${centavos(v || 0) > centavos(folga) ? 'nota-aviso' : 'nota-info'} cx-previa`;
+        box.innerHTML = `<div><strong>${titulo}</strong><span>Máximo nesta data: ${moeda(folga)}.</span></div>`;
+      };
+      previa();
+      el.addEventListener('input', () => { cxErro(el, ''); previa(); });
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-f]');
+        if (!b) return;
+        if (b.dataset.f === 'fechar') { fecharFolha(); return; }
+        const ach = edicao ? acharLanc(resgate.id) : null;
+        if (edicao && !ach) { cxErro(el, 'Esse resgate não existe mais.'); return; }
+        const antes = ach ? { ...ach.l, ano: ach.ano } : null;
+        if (b.dataset.f === 'apagar' && edicao) {
+          const meses = [{ ano: resgate.ano, mes: resgate.mes }];
+          const msg = cxChecarFechado(meses, estado);
+          if (msg) { cxErro(el, msg); return; }
+          const marcas = cxMarcas(meses);
+          registrar({ t: 'lanc-', id: resgate.id });
+          cxReajustar(marcas);
+          fecharFolha();
+          if (aoSalvar) aoSalvar();
+          aviso('Resgate apagado.', { acao: 'Desfazer', fn: () => { registrar({ t: 'lanc', l: antes }); cxRestaurar(marcas); if (aoSalvar) aoSalvar(); } });
+          return;
+        }
+        if (b.dataset.f !== 'salvar') return;
+        const v = paraNumero($('#cx-valor', el).value);
+        if (!(v > 0)) { cxErro(el, 'Digite um valor maior que zero.'); return; }
+        const d = cxLerData(el);
+        if (!d) { cxErro(el, 'Escolha uma data válida.'); return; }
+        const valor = arred(v);
+        const id = edicao ? resgate.id : novoId();
+        const folga = folgaCaixinha(S.dados.caixinha || [], resgatesCaixinha(), { ...d, id });
+        if (centavos(valor) > centavos(folga)) { cxErro(el, `Acima do máximo para essa data: ${moeda(folga)}.`); return; }
+        const mudaMes = !edicao || centavos(valor) !== centavos(resgate.valor) || d.ano !== resgate.ano || d.mes !== resgate.mes;
+        const meses = mudaMes ? [{ ano: d.ano, mes: d.mes }].concat(edicao ? [{ ano: resgate.ano, mes: resgate.mes }] : []) : [];
+        const msg = cxChecarFechado(meses, estado);
+        if (msg) { cxErro(el, msg); return; }
+        const marcas = cxMarcas(meses);
+        let cid = S.dados.categoriaResgate;
+        const existe = Boolean(cid && catPorId(cid) && catPorId(cid).grupo === 'renda');
+        const ops = []; const volta = [];
+        if (!existe) {
+          cid = idUnico('Resgate Caixinha');
+          const ordem = Math.max(0, ...S.dados.categorias.map((c) => c.ordem)) + 1;
+          ops.push({ t: 'cat', c: { id: cid, nome: 'Resgate Caixinha', grupo: 'renda', ordem } }, { t: 'cfg', k: 'categoriaResgate', v: cid });
+        }
+        ops.push({ t: 'lanc', l: { id, ano: d.ano, mes: d.mes, dia: d.dia, categoriaId: cid, descricao: $('#cx-desc', el).value.trim().slice(0, 300) || CX_RESGATE, valor } });
+        volta.push(antes ? { t: 'lanc', l: antes } : { t: 'lanc-', id });
+        if (!existe) volta.push({ t: 'cfg', k: 'categoriaResgate', v: '' }, { t: 'cat-', id: cid });
+        registrarLote(ops);
+        cxReajustar(marcas);
+        fecharFolha();
+        if (aoSalvar) aoSalvar();
+        aviso(edicao ? 'Resgate atualizado.' : `${moeda(valor)} resgatados para ${MESES[d.mes - 1]}.`, {
+          acao: 'Desfazer', fn: () => { registrarLote(volta); cxRestaurar(marcas); if (aoSalvar) aoSalvar(); },
         });
       });
     },

@@ -1252,7 +1252,22 @@ button.onde-linha:hover { background: var(--cartao-2); }
 .cx-item:hover { background: var(--cartao-2); border-radius: 10px; }
 .cx-item-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
 .cx-item-txt strong { font-size: 0.9375rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cx-item-txt span { font-size: 0.75rem; color: var(--tinta-3); }
+.cx-item-txt > span { font-size: 0.75rem; color: var(--tinta-3); }
+.cx-selos { display: flex; margin-top: 3px; }
+.selo.cx-extra { background: var(--aviso-fundo); color: var(--aviso-tinta); }
+.cx-item { flex-wrap: wrap; }
+.cx-item-div { flex: 1 0 100%; display: flex; }
+.selo.cx-selo-div { white-space: normal; overflow-wrap: anywhere; border-radius: 10px; padding: 3px 9px; line-height: 1.35; }
+.cx-partes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.cx-parte { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px; border-radius: 12px; background: var(--chip); }
+.cx-parte span { font-size: 0.75rem; color: var(--tinta-3); overflow-wrap: anywhere; }
+.cx-parte strong { font-size: 0.9375rem; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cx-previa > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.cx-leitura { display: flex; flex-direction: column; }
+.cx-leitura-linha { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linha-2); font-size: 0.9375rem; }
+.cx-leitura-linha:first-child { border-top: 0; }
+.cx-leitura-linha span { color: var(--tinta-3); flex: none; }
+.cx-leitura-linha strong { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-width: 0; }
 .cx-item-valor { font-size: 0.9375rem; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cx-item-valor.cx-entrada { color: var(--ok); }
 .cx-item-valor.cx-saida { color: var(--perigo); }

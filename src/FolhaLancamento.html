@@ -97,7 +97,7 @@ function abrirNovo(opc = {}) {
         // Todas as categorias, mais usadas primeiro. A escolhida sempre aparece.
         // Escolher uma categoria de renda também muda o tipo para Renda; escolher
         // uma de gasto volta para Gasto. No computador, as 8 primeiras e "Todas".
-        const todas = todasPorUso();
+        const todas = todasPorUso().filter((c) => !ehResgate(c));
         let lista = teclado || st.todas ? todas : todas.slice(0, 8);
         if (!lista.some((c) => c.id === st.cat)) { const sel = todas.find((c) => c.id === st.cat); if (sel) lista = lista.concat(sel); }
         $('#nv-cats', el).innerHTML = todas.length
@@ -368,10 +368,36 @@ function copiarLancamento(orig, destino, estadoFechado, avisarErro) {
   });
   return true;
 }
+/** Resgate da caixinha no Extrato: somente leitura. Edita-se e apaga-se pela caixinha. */
+function abrirResgateLeitura(l, ano) {
+  abrirFolha({
+    tipo: 'resgate-leitura',
+    montar(el) {
+      const d = alocarResgates(S.dados.caixinha || [], resgatesCaixinha()).get(l.id) || { sobra: 0, extra: l.valor };
+      el.innerHTML = topoFolha('Resgate Caixinha', 'Somente leitura')
+        + '<div class="folha-corpo">'
+        + '<div class="cx-leitura">'
+        + `<div class="cx-leitura-linha"><span>Valor</span><strong>${moeda(l.valor)}</strong></div>`
+        + `<div class="cx-leitura-linha"><span>Mês</span><strong>${Mes(l.mes)} de ${ano}</strong></div>`
+        + (l.descricao ? `<div class="cx-leitura-linha"><span>Descrição</span><strong>${esc(l.descricao)}</strong></div>` : '')
+        + '</div>'
+        + `<div class="nota nota-info cx-previa"><div><strong>${cxDivisao(d, ano)}</strong></div></div>`
+        + '<p class="sub">Para editar ou apagar este resgate, abra a caixinha.</p></div>'
+        + '<footer class="folha-rodape"><button type="button" class="botao primario" data-f="caixinha">Abrir caixinha</button></footer>';
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-f]');
+        if (!b) return;
+        if (b.dataset.f === 'fechar') fecharFolha();
+        else if (b.dataset.f === 'caixinha') { fecharFolha(); abrirCaixinha(); }
+      });
+    },
+  });
+}
 function abrirEditar(id) {
   const achado = acharLanc(id);
   if (!achado) { aviso('Esse lançamento não existe mais.'); return; }
   const { l, ano } = achado;
+  if (ehResgate(catPorId(l.categoriaId))) { abrirResgateLeitura(l, ano); return; }
   const original = { ...l, ano };
   const ehParcela = ehIdParcela(l.id);
   const cartaoEd = cartaoDoId(l.id);
@@ -380,7 +406,7 @@ function abrirEditar(id) {
     montar(el) {
       const c = catPorId(l.categoriaId);
       const opcoes = ORDEM_GRUPOS.map((g) => {
-        const lista = catsDoGrupo(g);
+        const lista = catsDoGrupo(g).filter((x) => !ehResgate(x));
         return lista.length ? `<optgroup label="${GRUPOS[g]}">${lista.map((x) => `<option value="${esc(x.id)}"${x.id === l.categoriaId ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}</optgroup>` : '';
       }).join('');
       const bp = baseParcela(l.descricao);

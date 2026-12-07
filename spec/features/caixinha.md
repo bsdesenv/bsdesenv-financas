@@ -1,6 +1,6 @@
 # Feature: Caixinha
 
-> status: em-implementacao
+> status: implementada
 > Nota: plano em `docs/plans/071226-caixinha.md`. Aprovado pelo usuário em 07/12/2026 (“execute”), no branch `caixinha`. As suposições ASM-023 a ASM-030 foram confirmadas e as perguntas QF-003 a QF-005 fechadas com as respostas propostas.
 > Resgate (US-020 a US-022): plano `docs/plans/071226-caixinha-resgate.md`, aprovado em 07/12/2026 (“execute”).
 
@@ -219,8 +219,8 @@ Definido aqui; servidor e cliente implementam a mesma regra. O porquê está em 
 - **Entrada:** linha da aba `caixinha`, sempre `valor > 0`. Origem pelo id: `cAAAAMM` (`idCaixinha`) é **sobra** do mês de origem; qualquer outro id é **fora**. Sem coluna nova.
 - **Resgate:** lançamento comum `{ id, ano, mes, dia, categoriaId, descricao, valor > 0 }` com `categoriaId === config.categoriaResgate`, no mês de destino. Nenhum movimento negativo na caixinha.
 - **Categoria técnica:** `cfg categoriaResgate` aponta para uma categoria de renda, protegida como a da sobra (não apaga, não sai de renda), sem plano (`orc`) e sem recorrência (`rec`). Nasce no primeiro resgate, no mesmo lote do `lanc` (`cat` + `cfg` + `lanc`, molde `FolhaMes.html:30`). No cliente: `S.dados.categoriaResgate`, `ehResgate(c)`, `ehTecnica(c) = ehSobra(c) || ehResgate(c)`.
-- **Ordem:** chave `(ano, mes, dia, peso, id)`; peso 0 = fora, 1 = resgate, 2 = sobra; a sobra usa dia 32 (fim do mês de origem).
-- **Saldo corrido:** somando entradas (+) e resgates (−) nessa ordem, nenhum ponto fica abaixo de zero. Vale para `lanc`/`lanc-` que tocam a categoria (a nova ou a antiga), `caixinha`, `caixinha-` e `importar`. Cliente `saldoCorridoOk(entradas, resgates)`; servidor `saldoCorridoOk_(caixinha, resgates)`.
+- **Ordem:** chave `(ano, mes, dia, peso, id)`; peso 0 = fora, 1 = resgate, 2 = sobra; a sobra usa dia 32 (fim do mês de origem) e tira ano e mês do id, nos dois lados; a folha não deixa mudar a data de uma sobra.
+- **Saldo corrido:** somando entradas (+) e resgates (−) nessa ordem, nenhum ponto fica abaixo de zero. Vale para `lanc` na categoria, `cfg categoriaResgate`, `caixinha`, `caixinha-`, `importar` e o fechamento (que confere antes de registrar a marca `fechado:`); mover para fora da categoria ou apagar um resgate só aumenta o saldo. Cliente `saldoCorridoOk(entradas, resgates)`; servidor `saldoCorridoOk_(caixinha, resgates)`.
 - **Alocação:** `alocarResgates(entradas, resgates)`, pura, conta em centavos e devolve `Map id → { sobra, extra }` em reais. Para cada resgate em ordem: `disponivel = max(0, sobras do mesmo ano com mes < mes do resgate − usada[ano])`; `sobra = min(valor, disponivel)`; `extra = valor − sobra`; `usada[ano] += sobra`.
 - **Folga:** `folgaCaixinha(entradas, resgates, { ano, mes, dia, id })`, em reais: o menor saldo corrido da posição do resgate em diante, sem o resgate de mesmo `id`. É o valor máximo do formulário.
 - **Saldo:** `saldoCaixinha(entradas, resgates = [])` = Σ entradas − Σ resgates. Nucleo: `resgatesCaixinha()` lista os lançamentos da categoria de todos os anos como `{ id, ano, mes, dia, descricao, valor }`; `alocacaoCaixinha()` memoriza a alocação até a próxima alteração.

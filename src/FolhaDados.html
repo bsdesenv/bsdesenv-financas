@@ -187,12 +187,12 @@ function abrirImportarExtrato() {
       const existentes = [];
       for (const [a, b] of Object.entries(S.dados.anos)) {
         for (const l of b.lancamentos) {
-          hist.push({ descricao: l.descricao, categoriaId: l.categoriaId });
+          if (!ehResgate({ id: l.categoriaId })) hist.push({ descricao: l.descricao, categoriaId: l.categoriaId });
           existentes.push({ id: l.id, ano: Number(a), mes: l.mes, dia: l.dia, valor: l.valor, descricao: l.descricao });
         }
       }
       const opcao = (c) => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`;
-      const opcoesGrupos = ORDEM_GRUPOS.map((g) => (catsDoGrupo(g).length ? `<optgroup label="${esc(GRUPOS[g])}">${catsDoGrupo(g).map(opcao).join('')}</optgroup>` : '')).join('');
+      const opcoesGrupos = ORDEM_GRUPOS.map((g) => { const cs = catsDoGrupo(g).filter((c) => !ehResgate(c)); return cs.length ? `<optgroup label="${esc(GRUPOS[g])}">${cs.map(opcao).join('')}</optgroup>` : ''; }).join('');
       const marcavel = (l) => l.status === 'nova' || l.status === 'possivel-duplicada';
       const selecionada = (l) => marcavel(l) && l.marcado && Boolean(l.cat);
       const msg = (t) => { $('#ie-msg', el).textContent = t; };

@@ -174,14 +174,17 @@ function abrirFechamento(ano, mes) {
           const k = 'fechado:' + chaveFechado(ano, mes);
           const antes = fechamentoDe(ano, mes);
           const sobra = resumo(ano, mes).sobraRealizada;
-          registrar({ t: 'cfg', k, v: sobra.toFixed(2) });
           const marcado = el.querySelector('input[name="fech-destino"]:checked');
           const escolha = marcado && !marcado.disabled ? marcado.value : 'deixar';
-          if (escolha === 'caixinha') {
-            const antesCx = caixinhaDe(ano, mes);
-            const depoisCx = arred(saldoCaixinha(S.dados.caixinha, resgatesCaixinha()) - (antesCx ? Number(antesCx.valor) : 0) + (sobra > 0 ? arred(sobra) : 0));
-            if (depoisCx < 0) { aviso('A caixinha não tem saldo para essa atualização. Ajuste a caixinha antes de fechar.', { tipo: 'erro' }); return; }
+          // Saldo corrido da caixinha como ficaria depois do fechamento; recusa antes de registrar qualquer coisa.
+          const idCx = idCaixinha(ano, mes);
+          const valorCx = escolha === 'caixinha' && sobra > 0 ? arred(sobra) : 0;
+          if (caixinhaDe(ano, mes) || valorCx) {
+            const depois = (S.dados.caixinha || []).filter((x) => x.id !== idCx);
+            if (valorCx) depois.push({ id: idCx, ano, mes, dia: diasNoMes(ano, mes), valor: valorCx });
+            if (!saldoCorridoOk(depois, resgatesCaixinha())) { aviso('A caixinha não tem saldo para essa atualização. Ajuste a caixinha antes de fechar.', { tipo: 'erro' }); return; }
           }
+          registrar({ t: 'cfg', k, v: sobra.toFixed(2) });
           const lv = escolha === 'levar' ? levarSobra(ano, mes, sobra) : levarSobra(ano, mes, 0);
           const cx = escolha === 'caixinha' ? guardarNaCaixinha(ano, mes, sobra) : guardarNaCaixinha(ano, mes, 0);
           fecharFolha();

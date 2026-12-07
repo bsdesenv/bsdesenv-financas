@@ -778,6 +778,27 @@ test('saldoCorridoOk: recusa resgate antes da sobra; sobra entra no fim do mês 
   assert.equal(D.saldoCorridoOk([], []), true);
 });
 
+// Mesmos casos de testes/servidor.test.mjs (paridade com saldoCorridoOk_): o veredito tem de ser igual.
+const casosSaldoCorrido = [
+  ['sobra com ano/mes diferentes do id, resgate antes da origem', [{ id: 'c202610', ano: 2026, mes: 3, dia: 28, valor: 4700 }], [{ id: 'r', ano: 2026, mes: 5, dia: 1, valor: 100 }], false],
+  ['sobra com ano/mes diferentes do id, resgate depois da origem', [{ id: 'c202610', ano: 2026, mes: 3, dia: 28, valor: 4700 }], [{ id: 'r', ano: 2026, mes: 11, dia: 1, valor: 4700 }], true],
+  ['sobra de ano diferente do id, resgate antes da origem', [{ id: 'c202610', ano: 2025, mes: 10, dia: 31, valor: 100 }], [{ id: 'r', ano: 2026, mes: 1, dia: 1, valor: 100 }], false],
+  ['sobra de ano diferente do id, resgate depois da origem', [{ id: 'c202610', ano: 2025, mes: 10, dia: 31, valor: 100 }], [{ id: 'r', ano: 2026, mes: 11, dia: 1, valor: 100 }], true],
+  ['resgate no último dia do mês da sobra', [{ id: 'c202610', ano: 2026, mes: 10, dia: 31, valor: 4700 }], [{ id: 'r', ano: 2026, mes: 10, dia: 31, valor: 100 }], false],
+  ['resgate antes da sobra', [{ id: 'c202610', ano: 2026, mes: 10, dia: 31, valor: 4700 }], [{ id: 'r', ano: 2026, mes: 3, dia: 10, valor: 100 }], false],
+  ['resgate no mesmo dia de entrada de fora', [{ id: 'f', ano: 2026, mes: 3, dia: 10, valor: 100 }], [{ id: 'r', ano: 2026, mes: 3, dia: 10, valor: 100 }], true],
+  ['resgate um dia antes de entrada de fora', [{ id: 'f', ano: 2026, mes: 3, dia: 10, valor: 100 }], [{ id: 'r', ano: 2026, mes: 3, dia: 9, valor: 100 }], false],
+  ['entrada de fora sem dia, resgate no dia 1', [{ id: 'f', ano: 2026, mes: 3, dia: '', valor: 100 }], [{ id: 'r', ano: 2026, mes: 3, dia: 1, valor: 100 }], true],
+  ['entrada de fora no dia 5, resgate sem dia', [{ id: 'f', ano: 2026, mes: 3, dia: 5, valor: 100 }], [{ id: 'r', ano: 2026, mes: 3, dia: '', valor: 100 }], false],
+  ['entrada e resgate sem dia', [{ id: 'f', ano: 2026, mes: 3, dia: '', valor: 100 }], [{ id: 'r', ano: 2026, mes: 3, dia: '', valor: 100 }], true],
+  ['dois resgates estouram o saldo', [{ id: 'c202610', ano: 2026, mes: 10, dia: 31, valor: 4700 }], [{ id: 'r1', ano: 2026, mes: 11, dia: 1, valor: 2000 }, { id: 'r2', ano: 2026, mes: 12, dia: 1, valor: 2800 }], false],
+  ['vazio', [], [], true],
+];
+
+test('saldoCorridoOk: casos de paridade com o servidor', () => {
+  for (const [nome, entradas, resgates, esperado] of casosSaldoCorrido) assert.equal(D.saldoCorridoOk(entradas, resgates), esperado, nome);
+});
+
 test('folgaCaixinha: menor saldo corrido da posição em diante, sem o próprio resgate', () => {
   const entradas = [foraCx('f1', 2026, 1, 1, 1000), foraCx('f2', 2026, 6, 1, 500)];
   const resgates = [resg('a', 2026, 3, 1, 300), resg('b', 2026, 8, 1, 900)];

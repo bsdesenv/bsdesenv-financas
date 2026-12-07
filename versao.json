@@ -5,6 +5,7 @@
   "data": "2026-12-07",
   "novidades": [
     "Caixinha",
+    "Resgate da caixinha",
     "Cartão da caixinha no Início",
     "Backup formato 4"
   ],
@@ -38,8 +39,8 @@
       "tipo": "SERVER_JS",
       "caminho": "src/Cadastros.gs",
       "editor": "Cadastros.gs",
-      "bytes": 17470,
-      "sha256": "e7502639967e10c2e057765f44c9b40fe5f616bafe5892d21b4bb502e5a704d3"
+      "bytes": 17618,
+      "sha256": "847d70e90eac7deace5c518a9b20df219ff44da97f691adbf48204a5528c5603"
     },
     {
       "nome": "Utilidades",
@@ -142,16 +143,16 @@
       "tipo": "HTML",
       "caminho": "src/FolhaMes.html",
       "editor": "FolhaMes.html",
-      "bytes": 23265,
-      "sha256": "67245eaa7d76cece116a469ba78279fe3029fcdf1064556d436d4b48969ae234"
+      "bytes": 23522,
+      "sha256": "5a5a44e0b9ae775fdbd96408546b1652e56645a85dd78f36cd0d7cf8ce8fbbfc"
     },
     {
       "nome": "FolhaDados",
       "tipo": "HTML",
       "caminho": "src/FolhaDados.html",
       "editor": "FolhaDados.html",
-      "bytes": 29865,
-      "sha256": "1e2f0b16ccff1b997dc83b3ab93ec100d56a2605a0fa911938fc4f8e943ea81a"
+      "bytes": 29946,
+      "sha256": "d7713eff45d94b59a5745f5c55604b9cdc5131cf31a2ab976f0206ad32b5f8fc"
     },
     {
       "nome": "App",

@@ -119,7 +119,7 @@ function validarCaixinha_(e) {
 
 /**
  * Saldo corrido da caixinha: nenhum ponto abaixo de zero, na ordem (ano, mes, dia, peso, id).
- * Peso 0 = entrada de fora; 1 = resgate; 2 = sobra (id cAAAAMM), no dia 32 do mês de origem.
+ * Peso 0 = entrada de fora; 1 = resgate; 2 = sobra (id cAAAAMM), no dia 32 do mês de origem (ano e mês vêm do id, não dos campos).
  * Dia vazio conta como 0 (antes do dia 1). Conta em centavos.
  * `resgates` são lançamentos da categoria de resgate; resgate com valor não positivo reprova.
  */
@@ -128,8 +128,9 @@ function saldoCorridoOk_(caixinha, resgates) {
   var i;
   for (i = 0; i < caixinha.length; i++) {
     var c = caixinha[i];
-    var sobra = /^c\d{6}$/.test(c.id);
-    itens.push({ ano: Number(c.ano), mes: Number(c.mes), dia: sobra ? 32 : (Number(c.dia) || 0), peso: sobra ? 2 : 0, id: String(c.id), cent: Math.round(Number(c.valor) * 100) });
+    var origem = /^c(\d{4})(\d{2})$/.exec(String(c.id));
+    var sobra = Boolean(origem);
+    itens.push({ ano: sobra ? Number(origem[1]) : Number(c.ano), mes: sobra ? Number(origem[2]) : Number(c.mes), dia: sobra ? 32 : (Number(c.dia) || 0), peso: sobra ? 2 : 0, id: String(c.id), cent: Math.round(Number(c.valor) * 100) });
   }
   for (i = 0; i < resgates.length; i++) {
     var r = resgates[i];

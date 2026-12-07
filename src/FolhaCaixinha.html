@@ -112,8 +112,8 @@ function abrirMovimentoCaixinha(aoSalvar, entrada = null) {
         + '<div class="folha-corpo">'
         + `<label class="campo">Valor<input class="entrada valor" id="cx-valor" inputmode="decimal" autocomplete="off" value="${valor ? num(valor) : ''}" placeholder="0,00" data-autofoco></label>`
         + `<label class="campo">Descrição (opcional)<input class="entrada" id="cx-desc" maxlength="300" autocomplete="off" value="${esc(edicao ? entrada.descricao : '')}" placeholder="${CX_FORA}"></label>`
-        + `<label class="campo">Data<input type="date" id="cx-data" value="${isoData(data.ano, data.mes, data.dia || h.dia)}"></label>`
-        + (sobra ? '' : '<p class="sub">Conta como renda extra quando você resgatar.</p>')
+        + `<label class="campo">Data<input type="date" id="cx-data" value="${isoData(data.ano, data.mes, data.dia || h.dia)}"${sobra ? ' disabled' : ''}></label>`
+        + (sobra ? '<p class="sub">A data fica fixa: a sobra pertence ao mês em que foi guardada.</p>' : '<p class="sub">Conta como renda extra quando você resgatar.</p>')
         + '<p class="entendi" id="cx-erro" aria-live="polite"></p></div>'
         + '<footer class="folha-rodape linha">'
         + (edicao ? `<button type="button" class="botao perigo" data-f="apagar">${ic('lixeira', 18)}Apagar</button>` : '')

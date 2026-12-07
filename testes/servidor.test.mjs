@@ -5,6 +5,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
 import { criarServidor } from './gas-mock.mjs';
 
 /** Planilha no formato exato da versão 1 (como a de quem já usa o app). */
@@ -1157,7 +1161,7 @@ test('resgate: sobra tem dia 32 e só cobre resgate de mês posterior; caixinha 
   r = sinc(ctx, r.revisao, [cx('c202611', { valor: 99.99 })]);
   assert.match(r.rejeitadas[0].motivo, /saldo da caixinha não pode ficar negativo em nenhuma data/, 'editar entrada para menos');
   r = sinc(ctx, r.revisao, [cx('c202611', { mes: 12, dia: 1 })]);
-  assert.equal(r.rejeitadas.length, 1, 'mudar a data da entrada para depois do resgate');
+  assert.equal(r.rejeitadas.length, 0, 'a data de uma sobra não conta na ordem: o id cAAAAMM fixa o mês de origem');
   r = sinc(ctx, r.revisao, [cx('cmanual1', { valor: 5, mes: 12, dia: 1 })]);
   assert.equal(r.aplicadas, 1, 'entrada nova passa');
   r = sinc(ctx, r.revisao, [{ t: 'caixinha-', id: 'c202611' }, { t: 'caixinha-', id: 'cmanual1' }]);
@@ -1207,3 +1211,38 @@ const cx = (id, extra = {}) => ({
   e: { id, ano: 2026, mes: 11, dia: 30, descricao: 'Sobra de novembro', valor: 100, ...extra },
 });
 const cabecalhoCx = ['id', 'ano', 'mes', 'dia', 'descricao', 'valor'];
+
+// Mesmos casos de testes/dominio.test.mjs.
+const casosSaldoCorrido = [
+  ['sobra com ano/mes diferentes do id, resgate antes da origem', [{ id: 'c202610', ano: 2026, mes: 3, dia: 28, valor: 4700 }], [{ id: 'r', ano: 2026, mes: 5, dia: 1, valor: 100 }], false],
+  ['sobra com ano/mes diferentes do id, resgate depois da origem', [{ id: 'c202610', ano: 2026, mes: 3, dia: 28, valor: 4700 }], [{ id: 'r', ano: 2026, mes: 11, dia: 1, valor: 4700 }], true],
+  ['sobra de ano diferente do id, resgate antes da origem', [{ id: 'c202610', ano: 2025, mes: 10, dia: 31, valor: 100 }], [{ id: 'r', ano: 2026, mes: 1, dia: 1, valor: 100 }], false],
+  ['sobra de ano diferente do id, resgate depois da origem', [{ id: 'c202610', ano: 2025, mes: 10, dia: 31, valor: 100 }], [{ id: 'r', ano: 2026, mes: 11, dia: 1, valor: 100 }], true],
+  ['resgate no último dia do mês da sobra', [{ id: 'c202610', ano: 2026, mes: 10, dia: 31, valor: 4700 }], [{ id: 'r', ano: 2026, mes: 10, dia: 31, valor: 100 }], false],
+  ['resgate antes da sobra', [{ id: 'c202610', ano: 2026, mes: 10, dia: 31, valor: 4700 }], [{ id: 'r', ano: 2026, mes: 3, dia: 10, valor: 100 }], false],
+  ['resgate no mesmo dia de entrada de fora', [{ id: 'f', ano: 2026, mes: 3, dia: 10, valor: 100 }], [{ id: 'r', ano: 2026, mes: 3, dia: 10, valor: 100 }], true],
+  ['resgate um dia antes de entrada de fora', [{ id: 'f', ano: 2026, mes: 3, dia: 10, valor: 100 }], [{ id: 'r', ano: 2026, mes: 3, dia: 9, valor: 100 }], false],
+  ['entrada de fora sem dia, resgate no dia 1', [{ id: 'f', ano: 2026, mes: 3, dia: '', valor: 100 }], [{ id: 'r', ano: 2026, mes: 3, dia: 1, valor: 100 }], true],
+  ['entrada de fora no dia 5, resgate sem dia', [{ id: 'f', ano: 2026, mes: 3, dia: 5, valor: 100 }], [{ id: 'r', ano: 2026, mes: 3, dia: '', valor: 100 }], false],
+  ['entrada e resgate sem dia', [{ id: 'f', ano: 2026, mes: 3, dia: '', valor: 100 }], [{ id: 'r', ano: 2026, mes: 3, dia: '', valor: 100 }], true],
+  ['dois resgates estouram o saldo', [{ id: 'c202610', ano: 2026, mes: 10, dia: 31, valor: 4700 }], [{ id: 'r1', ano: 2026, mes: 11, dia: 1, valor: 2000 }, { id: 'r2', ano: 2026, mes: 12, dia: 1, valor: 2800 }], false],
+  ['vazio', [], [], true],
+];
+
+/** O saldoCorridoOk do cliente (src/Dominio.html, trecho <dominio>), num contexto isolado. */
+function dominioDoCliente() {
+  const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const fonte = fs.readFileSync(path.join(raiz, 'src', 'Dominio.html'), 'utf8');
+  const ini = fonte.indexOf('/* <dominio>'); const fim = fonte.indexOf('/* </dominio> */');
+  assert.ok(ini > 0 && fim > ini);
+  return vm.runInNewContext(`${fonte.slice(ini, fim)}\n;({ saldoCorridoOk })`, { TextDecoder });
+}
+
+test('saldoCorridoOk_ (servidor) e saldoCorridoOk (cliente) dão o mesmo veredito', () => {
+  const { ctx } = criarServidor(planilhaV1());
+  const cliente = dominioDoCliente();
+  for (const [nome, entradas, resgates, esperado] of casosSaldoCorrido) {
+    assert.equal(ctx.saldoCorridoOk_(entradas, resgates), esperado, `servidor: ${nome}`);
+    assert.equal(cliente.saldoCorridoOk(entradas, resgates), esperado, `cliente: ${nome}`);
+  }
+});

@@ -1,0 +1,109 @@
+<script>
+'use strict';
+/* =====================================================================
+   FolhaCaixinha: saldo, lançar, editar e apagar movimentos
+   ===================================================================== */
+const cxData = (x) => `${x.dia ? dois(x.dia) + '/' : ''}${dois(x.mes)}/${x.ano}`;
+const cxRotulo = (x) => Number(x.valor) >= 0 ? 'Guardado' : 'Resgatado';
+
+function abrirCaixinha() {
+  abrirFolha({
+    tipo: 'caixinha',
+    montar(el) {
+      const pintar = () => {
+        const lista = (S.dados.caixinha || []).slice().sort((a, b) =>
+          (b.ano - a.ano) || (b.mes - a.mes) || ((b.dia || 0) - (a.dia || 0)) || String(b.id).localeCompare(String(a.id)));
+        const saldo = saldoCaixinha(lista);
+        el.innerHTML = topoFolha('Caixinha', 'Dinheiro à parte')
+          + '<div class="folha-corpo">'
+          + `<div class="cx-saldo"><div><span class="rotulo">Saldo</span><strong class="${saldo < 0 ? 'neg' : ''}">${moeda(saldo)}</strong></div>`
+          + '<p class="sub">Dinheiro à parte. Não entra no disponível, na sobra, na meta nem nas médias.</p></div>'
+          + `<div class="acoes cx-acoes"><button type="button" class="botao" data-f="novo" data-sinal="1">${ic('caixa', 18)}Guardar</button>`
+          + '<button type="button" class="botao fantasma" data-f="novo" data-sinal="-1">Resgatar</button></div>'
+          + (lista.length
+            ? `<div class="cx-lista">${lista.map((x) => {
+              const fech = x.id === idCaixinha(x.ano, x.mes);
+              const v = Number(x.valor) || 0;
+              return `<button type="button" class="cx-item" data-f="editar" data-id="${esc(x.id)}">`
+                + `<span class="cx-item-txt"><strong>${esc(x.descricao || cxRotulo(x))}</strong><span>${cxData(x)}${fech ? ' · fechamento' : ''}</span></span>`
+                + `<span class="cx-item-valor ${v < 0 ? 'saida' : 'entrada'}">${v > 0 ? '+' : ''}${moeda(v)}</span>`
+                + `<span class="cx-item-seta" aria-hidden="true">${ic('dir', 16)}</span></button>`;
+            }).join('')}</div>`
+            : '<p class="sub cx-vazio">Nada guardado na caixinha ainda.</p>')
+          + '</div>';
+      };
+      pintar();
+      this.atualizar = pintar;
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-f]');
+        if (!b) return;
+        if (b.dataset.f === 'fechar') fecharFolha();
+        else if (b.dataset.f === 'novo') abrirMovimentoCaixinha(pintar, Number(b.dataset.sinal));
+        else if (b.dataset.f === 'editar') {
+          const x = (S.dados.caixinha || []).find((y) => y.id === b.dataset.id);
+          if (x) abrirMovimentoCaixinha(pintar, 0, x);
+        }
+      });
+    },
+  });
+}
+
+function abrirMovimentoCaixinha(aoSalvar, sinal, entrada = null) {
+  const h = hoje();
+  const edicao = Boolean(entrada);
+  const s = entrada ? (Math.sign(Number(entrada.valor)) || 1) : (sinal >= 0 ? 1 : -1);
+  const valor = entrada ? Math.abs(Number(entrada.valor)) : 0;
+  const data = entrada ? { ano: entrada.ano, mes: entrada.mes, dia: entrada.dia || h.dia } : h;
+  const titulo = edicao ? 'Editar movimento' : s > 0 ? 'Guardar na caixinha' : 'Resgatar da caixinha';
+  const rotulo = edicao ? (s > 0 ? 'Guardar' : 'Resgatar') : s > 0 ? 'Guardar' : 'Resgatar';
+  abrirFolha({
+    tipo: 'movimento-caixinha',
+    montar(el) {
+      el.innerHTML = topoFolha(titulo, 'Caixinha')
+        + '<div class="folha-corpo">'
+        + `<label class="campo">Valor<input class="entrada valor" id="cx-valor" inputmode="decimal" autocomplete="off" value="${valor ? num(valor) : ''}" placeholder="0,00" data-autofoco></label>`
+        + `<label class="campo">Descrição (opcional)<input class="entrada" id="cx-desc" maxlength="300" autocomplete="off" value="${esc(entrada ? entrada.descricao : (s > 0 ? 'Guardado' : 'Resgatado'))}"></label>`
+        + `<label class="campo">Data<input type="date" id="cx-data" value="${isoData(data.ano, data.mes, data.dia || h.dia)}"></label>`
+        + '<p class="entendi" id="cx-erro" aria-live="polite"></p></div>'
+        + '<footer class="folha-rodape linha">'
+        + (edicao ? `<button type="button" class="botao perigo" data-f="apagar">${ic('lixeira', 18)}Apagar</button>` : '')
+        + `<button type="button" class="botao primario" data-f="salvar" style="flex:1">${edicao ? 'Salvar' : rotulo}</button></footer>`;
+      const erro = (t) => { $('#cx-erro', el).textContent = t; };
+      const ler = () => {
+        const v = paraNumero($('#cx-valor', el).value);
+        if (!(v > 0)) return { erro: 'Digite um valor maior que zero.' };
+        const p = String($('#cx-data', el).value || '').split('-').map(Number);
+        if (!p[0] || !p[1] || !p[2] || !dataValida(p[0], p[1], p[2])) return { erro: 'Escolha uma data válida.' };
+        const desc = $('#cx-desc', el).value.trim().slice(0, 300);
+        return { valor: arred(v * s), ano: p[0], mes: p[1], dia: p[2], descricao: desc || rotulo };
+      };
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-f]');
+        if (!b) return;
+        if (b.dataset.f === 'fechar') { fecharFolha(); return; }
+        if (b.dataset.f === 'apagar' && entrada) {
+          registrar({ t: 'caixinha-', id: entrada.id });
+          fecharFolha();
+          if (aoSalvar) aoSalvar();
+          aviso('Movimento apagado da caixinha.', { acao: 'Desfazer', fn: () => { registrar({ t: 'caixinha', e: entrada }); if (aoSalvar) aoSalvar(); } });
+          return;
+        }
+        if (b.dataset.f !== 'salvar') return;
+        const d = ler();
+        if (d.erro) { erro(d.erro); return; }
+        const saldo = saldoCaixinha(S.dados.caixinha);
+        const semEste = entrada ? arred(saldo - Number(entrada.valor)) : saldo;
+        if (d.valor < 0 && arred(semEste + d.valor) < 0) { erro('O saldo da caixinha não pode ficar negativo.'); return; }
+        const ev = { id: entrada ? entrada.id : novoIdCaixinha(), ...d };
+        registrar({ t: 'caixinha', e: ev });
+        fecharFolha();
+        if (aoSalvar) aoSalvar();
+        aviso(entrada ? 'Movimento atualizado.' : (s > 0 ? 'Guardado na caixinha.' : 'Resgatado da caixinha.'), {
+          acao: 'Desfazer',
+          fn: () => { if (entrada) registrar({ t: 'caixinha', e: entrada }); else registrar({ t: 'caixinha-', id: ev.id }); if (aoSalvar) aoSalvar(); },
+        });
+      });
+    },
+  });
+}
+</script>

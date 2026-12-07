@@ -20,6 +20,7 @@ const D = vm.runInNewContext(`${fonte.slice(ini, fim)}
   recorrenciasDoMes, situacaoContas, dividirParcelas, lerOFX, lerCSV, lerDataBr, lerValorBr, hash53, idImportado,
   classificarExtrato, sugerirCategoria, lerVezes, montarDescParcela, baseParcela, ehIdParcela, planoParcelas, diaQuitado,
   mesMais, mesDaFatura, diaDoVencimento, idNoCartao, cartaoDoId, lancamentosDoCartao, faturaDoCartao, limiteUsado, novoIdCartao, sinaisDaPlanilha,
+  idCaixinha, saldoCaixinha, caixinhaDoMes,
   decodificarTexto, adivinharColunasCSV, extratoDeCSV, inverterSinal, valorDoExtrato })`, { TextDecoder });
 
 /** Objetos de outro contexto: compara pelo conteúdo. */
@@ -694,4 +695,31 @@ test('cartão sinaisDaPlanilha: sem ano anterior, pendenciasDoMes só para meses
   assert.equal(r.recorrencias, 0);
   assert.equal(r.cartoes, 0);
   assert.deepEqual(js(r.mesesPassadosComPendencia), []);
+});
+
+test('caixinha: id do fechamento, saldo assinado e movimento do mês', () => {
+  assert.equal(D.idCaixinha(2026, 11), 'c202611');
+  assert.equal(D.idCaixinha(2026, 1), 'c202601');
+  assert.equal(D.saldoCaixinha([]), 0);
+  assert.equal(D.saldoCaixinha([{ valor: 100 }, { valor: -40.5 }]), 59.5);
+  assert.equal(D.saldoCaixinha([{ valor: 0.1 }, { valor: 0.2 }]), 0.3);
+  const lista = [{ id: 'c202611', ano: 2026, mes: 11, dia: 30, descricao: 'Sobra de novembro', valor: 100 }];
+  assert.deepEqual(D.caixinhaDoMes(lista, 2026, 11), lista[0]);
+  assert.equal(D.caixinhaDoMes(lista, 2026, 12), null);
+  assert.equal(D.caixinhaDoMes(undefined, 2026, 11), null);
+});
+
+test('caixinha não entra no índice do ano nem nos cálculos do mês', () => {
+  const bloco = {
+    lancamentos: [{ id: 'l1', mes: 11, dia: 1, categoriaId: 'mercado', descricao: '', valor: 100 }],
+    orcamento: { mercado: { 11: 300 } },
+    caixinha: [{ id: 'c202611', ano: 2026, mes: 11, dia: 30, descricao: 'Sobra de novembro', valor: 1000 }],
+  };
+  const idx = D.indexarAno(bloco);
+  assert.equal(idx.cel.size, 1);
+  assert.equal(idx.lanc.length, 1);
+  const r = D.contasDoMes({ cats: CATS, idx, ano: 2026, mes: 11, hoje: HOJE, gid: 'guardar', caixinha: bloco.caixinha });
+  const base = D.contasDoMes({ cats: CATS, idx, ano: 2026, mes: 11, hoje: HOJE, gid: 'guardar' });
+  assert.deepEqual(js(r), js(base));
+  assert.equal(r.disponivel, base.disponivel);
 });

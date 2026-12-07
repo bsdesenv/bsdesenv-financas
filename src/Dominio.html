@@ -693,5 +693,18 @@ function inverterSinal(linhas) {
 function valorDoExtrato(valor, renda) {
   return arred(renda ? valor : 0 - valor) || 0;
 }
+/** Id do movimento de fechamento da caixinha: cAAAAMM. */
+const idCaixinha = (ano, mes) => `c${ano}${dois(mes)}`;
+/** Id de um movimento manual da caixinha: c + sufixo aleatório. */
+const novoIdCaixinha = () => 'c' + (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).slice(0, 12);
+/** Saldo da caixinha: soma dos valores assinados. */
+function saldoCaixinha(lista) {
+  return arred((lista || []).reduce((s, x) => s + (Number(x.valor) || 0), 0));
+}
+/** O movimento de fechamento de um mês, se existir. */
+function caixinhaDoMes(lista, ano, mes) {
+  const id = idCaixinha(ano, mes);
+  return (lista || []).find((x) => x && x.id === id) || null;
+}
 /* </dominio> */
 </script>

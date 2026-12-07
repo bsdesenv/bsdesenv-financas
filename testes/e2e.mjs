@@ -2567,9 +2567,9 @@ await caso('3.1.0 transporte de sobra: fechar outubro leva a sobra para novembro
   const p = await abrir(a, PC, montarPagina(a, 'sobra'));
   await pronto(p);
   await p.evaluate(() => abrirFechamento(2026, 10)); await folhaAberta(p);
-  assert.equal(await p.$eval('#fech-levar', (e) => e.hidden), false, 'com sobra, a opção de levar aparece');
+  assert.equal(await p.$eval('#fech-destino', (e) => e.hidden), false, 'com sobra, o destino aparece');
   assert.ok((await p.$eval('#fech-levar-t', (e) => e.textContent)).includes('Levar ' + moeda(4700) + ' para Novembro'), await p.$eval('#fech-levar-t', (e) => e.textContent));
-  assert.equal(await p.$eval('#fech-levar-cb', (e) => e.checked), true, 'já vem marcada');
+  assert.equal(await p.$eval('#fech-d-levar', (e) => e.checked), true, 'já vem marcado');
   await p.click('#fech-ok'); await semFolha(p); await sincronizado(p);
   const s = linhasSobra(a);
   assert.equal(s.length, 1, 'um lançamento da sobra');
@@ -2600,13 +2600,14 @@ await caso('3.1.0 transporte de sobra: desmarcar a caixa fecha sem levar; refech
   const p = await abrir(a, PC, montarPagina(a, 'sobra-2'));
   await pronto(p);
   await p.evaluate(() => abrirFechamento(2026, 10)); await folhaAberta(p);
-  await p.click('#fech-levar-cb');
+  await p.click('#fech-d-deixar');
   await p.click('#fech-ok'); await semFolha(p); await sincronizado(p);
   assert.equal(linhasSobra(a).length, 0, 'sem levar, nada entra em novembro');
   assert.ok(configDe(a, 'fechado:2026-10'), 'o mês fechou');
   await p.evaluate(() => registrar({ t: 'lanc', l: { id: 'sa3', ano: 2026, mes: 10, dia: 8, categoriaId: 'mercado', descricao: 'Mais feira', valor: 200 } }));
   await sincronizado(p);
   await p.evaluate(() => abrirFechamento(2026, 10)); await folhaAberta(p);
+  await p.click('#fech-d-levar');
   await p.click('#fech-ok'); await semFolha(p); await sincronizado(p);
   assert.equal(linhasSobra(a).length, 1);
   assert.equal(linhasSobra(a)[0][6], 4500, '5.000 − 300 − 200');
@@ -2617,6 +2618,118 @@ await caso('3.1.0 transporte de sobra: desmarcar a caixa fecha sem levar; refech
   await p.click('#fech-ok'); await semFolha(p); await sincronizado(p);
   assert.equal(linhasSobra(a).length, 1, 'continua um só');
   assert.equal(linhasSobra(a)[0][6], 4400);
+  await p.close();
+});
+
+
+/* ---------- 3.8.0: caixinha ---------- */
+await caso('3.8.0 caixinha fechamento: guardar a sobra de outubro na caixinha e não virar renda de novembro', async () => {
+  const dados = { nome: 'Caixinha', categorias: catsBase(), anos: { 2026: { lancamentos: [
+    { id: 'cx1', mes: 10, dia: 5, categoriaId: 'salario', descricao: '', valor: 5000 },
+    { id: 'cx2', mes: 10, dia: 6, categoriaId: 'mercado', descricao: 'Feira', valor: 300 },
+  ], orcamento: {} } } };
+  const a = criarAmbiente(abasDoBackup(dados));
+  const p = await abrir(a, PC, montarPagina(a, 'caixinha-fechamento'));
+  await pronto(p);
+  await p.evaluate(() => abrirFechamento(2026, 10)); await folhaAberta(p);
+  assert.equal(await p.$eval('#fech-destino', (e) => e.hidden), false, 'com sobra, o destino aparece');
+  assert.ok((await p.$eval('#fech-caixinha-t', (e) => e.textContent)).includes('Guardar ' + moeda(4700) + ' na caixinha'), await p.$eval('#fech-caixinha-t', (e) => e.textContent));
+  assert.ok((await p.$eval('#fech-caixinha-n', (e) => e.textContent)).includes(moeda(0) + ' → ' + moeda(4700)), 'mostra o saldo resultante');
+  await p.click('#fech-d-caixinha');
+  await p.click('#fech-ok'); await semFolha(p); await sincronizado(p);
+  const cx = a.servidor.planilha.ler('caixinha');
+  assert.equal(cx.length, 1, 'um movimento de fechamento');
+  assert.deepEqual(cx[0], ['c202610', 2026, 10, 31, 'Sobra de outubro', 4700]);
+  assert.equal(linhasSobra(a).length, 0, 'não vira renda de novembro');
+  assert.equal(Number(configDe(a, 'fechado:2026-10')[1]), 4700);
+  const r = await p.evaluate(() => { const x = resumo(2026, 11); return { disp: x.disponivel, renda: x.renda, transporte: x.transporte }; });
+  assert.deepEqual(r, { disp: 0, renda: 0, transporte: 0 }, 'novembro não recebe a sobra');
+  await irPara(p, 'inicio');
+  assert.ok(await p.$('.g-caixinha'), 'o cartão da caixinha aparece no Início');
+  assert.ok((await p.$eval('.g-caixinha', (e) => e.innerText)).includes(moeda(4700)));
+  await p.evaluate(() => irParaMes(2026, 10)); await sleep(150);
+  assert.ok((await p.$eval('#h-fecho', (e) => e.closest('section').innerText)).includes('Na caixinha'), 'o mês fechado mostra o destino');
+  await p.close();
+});
+
+await caso('3.8.0 caixinha movimentos: lançar, editar, resgatar acima do saldo e apagar com Desfazer', async () => {
+  const dados = { nome: 'Movimentos', categorias: catsBase(), anos: { 2026: { lancamentos: [
+    { id: 'cx3', mes: 10, dia: 5, categoriaId: 'salario', descricao: '', valor: 5000 },
+    { id: 'cx4', mes: 10, dia: 6, categoriaId: 'mercado', descricao: 'Feira', valor: 300 },
+  ], orcamento: {} } } };
+  const abas = abasDoBackup(dados);
+  abas.caixinha = [['id', 'ano', 'mes', 'dia', 'descricao', 'valor'], ['c202610', 2026, 10, 31, 'Sobra de outubro', 4700]];
+  const a = criarAmbiente(abas);
+  const p = await abrir(a, PC, montarPagina(a, 'caixinha-movimentos'));
+  await pronto(p);
+  await p.click('.g-caixinha'); await folhaAberta(p);
+  assert.ok((await p.$eval('.folha', (e) => e.innerText)).includes(moeda(4700)));
+  assert.ok((await p.$eval('.folha', (e) => e.innerText)).includes('Sobra de outubro'));
+
+  await p.click('[data-f="novo"][data-sinal="1"]'); await folhaAberta(p);
+  await substituir(p, '#cx-valor', '20000');
+  await p.click('.folha [data-f="salvar"]');
+  await p.waitForFunction(() => !document.querySelector('#cx-valor')); await sincronizado(p);
+  assert.ok((await p.$eval('.folha', (e) => e.innerText)).includes(moeda(4900)), 'saldo 4.700 + 200');
+  let cx = a.servidor.planilha.ler('caixinha');
+  assert.equal(cx.length, 2);
+  let manual = cx.find((l) => l[0] !== 'c202610');
+  assert.deepEqual([manual[1], manual[2], manual[3], manual[4], manual[5]], [2026, 11, 18, 'Guardado', 200]);
+
+  await p.click(`.cx-item[data-id="${manual[0]}"]`); await folhaAberta(p);
+  assert.ok((await p.$$eval('.folha h2', (els) => els[els.length - 1].textContent)).includes('Editar movimento'));
+  await substituir(p, '#cx-valor', '15000');
+  await p.click('.folha [data-f="salvar"]');
+  await p.waitForFunction(() => !document.querySelector('#cx-valor')); await sincronizado(p);
+  assert.ok((await p.$eval('.folha', (e) => e.innerText)).includes(moeda(4850)), 'saldo 4.700 + 150');
+  manual = a.servidor.planilha.ler('caixinha').find((l) => l[0] !== 'c202610');
+  assert.equal(manual[5], 150);
+
+  await p.click('[data-f="novo"][data-sinal="-1"]'); await folhaAberta(p);
+  await substituir(p, '#cx-valor', '500000');
+  await p.click('.folha [data-f="salvar"]');
+  assert.ok((await p.$eval('#cx-erro', (e) => e.textContent)).includes('negativo'), 'resgate acima do saldo é recusado');
+  assert.ok(await p.$('#cx-valor'), 'a folha continua aberta');
+  await p.click('.folha [data-f="fechar"]');
+  await p.waitForFunction(() => !document.querySelector('#cx-valor')); await sincronizado(p);
+
+  await p.click(`.cx-item[data-id="${manual[0]}"]`); await folhaAberta(p);
+  await p.click('.folha [data-f="apagar"]');
+  await p.waitForFunction(() => !document.querySelector('#cx-valor')); await sincronizado(p);
+  assert.ok((await p.$eval('.folha', (e) => e.innerText)).includes(moeda(4700)), 'saldo volta a 4.700');
+  assert.equal(a.servidor.planilha.ler('caixinha').length, 1);
+  assert.ok(await p.$('.aviso .aviso-acao'), 'o aviso oferece Desfazer');
+  await p.keyboard.press('Escape'); await semFolha(p);
+  await p.$eval('.aviso .aviso-acao', (e) => e.click()); await sincronizado(p);
+  assert.equal(a.servidor.planilha.ler('caixinha').length, 2, 'Desfazer devolve o movimento');
+  assert.ok((await p.$eval('.g-caixinha', (e) => e.innerText)).includes(moeda(4850)));
+  await p.close();
+});
+
+await caso('3.8.0 caixinha inicio: cartão no Início e destino no mês fechado em 390 px', async () => {
+  const dados = { nome: 'Início', categorias: catsBase(), anos: { 2026: { lancamentos: [
+    { id: 'cx5', mes: 10, dia: 5, categoriaId: 'salario', descricao: '', valor: 5000 },
+    { id: 'cx6', mes: 10, dia: 6, categoriaId: 'mercado', descricao: 'Feira', valor: 300 },
+  ], orcamento: {} } } };
+  const abas = abasDoBackup(dados);
+  abas.caixinha = [['id', 'ano', 'mes', 'dia', 'descricao', 'valor'], ['c202610', 2026, 10, 31, 'Sobra de outubro', 4700]];
+  abas.config.push(['fechado:2026-10', '4700']);
+  const a = criarAmbiente(abas);
+  const p = await abrir(a, CEL, montarPagina(a, 'caixinha-inicio'));
+  await pronto(p);
+  assert.ok(await p.$('.g-caixinha'), 'cartão da caixinha no Início');
+  assert.ok((await p.$eval('.g-caixinha', (e) => e.innerText)).includes(moeda(4700)));
+  let sobraLarg = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.ok(sobraLarg <= 0, 'sem transbordo no Início');
+  await p.tap('.g-caixinha'); await folhaAberta(p);
+  assert.ok((await p.$eval('.folha h2', (e) => e.textContent)).includes('Caixinha'));
+  await p.click('.folha [data-f="fechar"]'); await semFolha(p);
+  await p.evaluate(() => irParaMes(2026, 10)); await sleep(150);
+  assert.ok((await p.$eval('#h-fecho', (e) => e.closest('section').innerText)).includes('Na caixinha'), 'destino no herói do mês fechado');
+  sobraLarg = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.ok(sobraLarg <= 0, 'sem transbordo no mês fechado');
+  await p.tap('[data-acao="caixinha"][data-foco="caixinha-mes"]'); await folhaAberta(p);
+  assert.ok((await p.$eval('.folha h2', (e) => e.textContent)).includes('Caixinha'));
   await p.close();
 });
 
@@ -2765,7 +2878,7 @@ await caso('3.1.0 importar extrato no celular: a folha cabe na tela, sem rolagem
   await p.close();
 });
 
-await caso('3.1.0 backup em Ajustes: último backup, JSON v3 com recorrências, dois CSV, e a prévia do backup conta recorrências', async () => {
+await caso('3.1.0 backup em Ajustes: último backup, JSON v4 com recorrências e caixinha, dois CSV, e a prévia do backup conta recorrências', async () => {
   const dados = { nome: 'Backup', categorias: catsBase(), anos: { 2026: { lancamentos: [
     { id: 'bk1', mes: 11, dia: 1, categoriaId: 'salario', descricao: '', valor: 5000 },
     { id: 'bk2', mes: 11, dia: 3, categoriaId: 'mercado', descricao: '=cmd injetado', valor: 80 },
@@ -2783,8 +2896,9 @@ await caso('3.1.0 backup em Ajustes: último backup, JSON v3 com recorrências, 
   assert.equal(baixados.length, 1);
   assert.match(baixados[0].nome, /^financas-backup-\d{4}-\d{2}-\d{2}\.json$/);
   const json = JSON.parse(baixados[0].conteudo);
-  assert.equal(json.versao, 3);
+  assert.equal(json.versao, 4);
   assert.equal(json.recorrencias.length, 1, 'as recorrências vão no backup');
+  assert.deepEqual(json.caixinha, [], 'a caixinha vazia também vai no backup');
   assert.ok('categoriaSobra' in json.config, 'config leva a categoria da sobra');
   assert.match(await p.$eval('#aj-backup', (e) => e.textContent), /^Último backup: \d{2}\/\d{2}\/\d{4} às \d{2}:\d{2}\.$/);
   await p.click('[data-acao="exportar-csv"]');

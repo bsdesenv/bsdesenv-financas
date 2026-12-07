@@ -138,6 +138,17 @@ function aplicarOp(d, op) {
       break;
     }
     case 'cartao-': d.cartoes = (d.cartoes || []).filter((x) => x.id !== op.id); break;
+    case 'caixinha': {
+      const e = op.e; d.caixinha = d.caixinha || [];
+      const n = {
+        id: String(e.id), ano: Number(e.ano), mes: Number(e.mes),
+        dia: ausente(e.dia) ? null : Number(e.dia), descricao: String(e.descricao ?? '').trim().slice(0, 300), valor: Number(e.valor),
+      };
+      const i = d.caixinha.findIndex((x) => x.id === n.id);
+      if (i >= 0) d.caixinha[i] = n; else d.caixinha.push(n);
+      break;
+    }
+    case 'caixinha-': d.caixinha = (d.caixinha || []).filter((x) => x.id !== op.id); break;
     case 'orc': {
       const o = blocoAno(d, String(op.ano)).orcamento;
       if (!op.valor) {

@@ -6,13 +6,24 @@
 /* ---------- Início ---------- */
 function telaInicio() {
   const r = resumo(S.ano, S.mes);
+  const cx = cartaoCaixinha();
   const blocos = r.fase === 'atual'
-    ? [cartaoHeroi(r), !r.qtd && !r.renda && !r.saidasPrevistas ? '' : cartaoPagar(r), cartaoPlanoMes(r), cartaoAvisos(r), cartaoOndeFoi(r), cartaoUltimos()]
+    ? [cartaoHeroi(r), !r.qtd && !r.renda && !r.saidasPrevistas ? '' : cartaoPagar(r), cx, cartaoPlanoMes(r), cartaoAvisos(r), cartaoOndeFoi(r), cartaoUltimos()]
     : r.fase === 'passado'
-      ? [cartaoHeroi(r), cartaoOndeFoi(r), cartaoUltimos()]
-      : [cartaoHeroi(r), cartaoCategorias(r), cartaoUltimos()];
-  return faixaVersaoHtml() + `<div class="grade-inicio fase-${r.fase}">${blocos.join('')}</div>`
+      ? [cartaoHeroi(r), cx, cartaoOndeFoi(r), cartaoUltimos()]
+      : [cartaoHeroi(r), cx, cartaoCategorias(r), cartaoUltimos()];
+  return faixaVersaoHtml() + `<div class="grade-inicio fase-${r.fase}${cx ? ' com-caixinha' : ''}">${blocos.join('')}</div>`
     + `<p class="ver-ano"><button type="button" class="link" data-acao="tela" data-tela="planilha" data-foco="ver-ano">${ic('planilha', 16)}Ver ${S.ano} na Planilha</button></p>`;
+}
+/** Cartão compacto da caixinha no Início; só aparece quando existe movimento. */
+function cartaoCaixinha() {
+  const lista = S.dados && S.dados.caixinha;
+  if (!lista || !lista.length) return '';
+  const saldo = saldoCaixinha(lista);
+  return `<button type="button" class="cartao g-caixinha cx-cartao" data-acao="caixinha" data-foco="abrir-caixinha" aria-label="Abrir a caixinha. Saldo ${moeda(saldo)}">`
+    + `<span class="cx-cartao-ic" aria-hidden="true">${ic('caixa', 22)}</span>`
+    + '<span class="cx-cartao-txt"><strong>Caixinha</strong><span>Dinheiro à parte, fora dos cálculos do mês</span></span>'
+    + `<span class="cx-cartao-dir"><strong>${moeda(saldo)}</strong><span class="cx-cartao-abrir">Abrir ${ic('dir', 16)}</span></span></button>`;
 }
 /** Aviso único da 2.8.0, para quem já usava o app: a regra mudou e o número também. */
 function avisoMudanca(r) {
@@ -108,9 +119,18 @@ function cartaoHeroi(r) {
       pendTxt += `<p class="sub">Alterado depois do fechamento: a sobra era ${moeda(guardada)}. <button type="button" class="link" ${dadosFechar} data-foco="fechar-mes">Fechar de novo</button></p>`;
     }
     const chipFechado = guardada !== null ? ' <span class="chip-fechado">Mês fechado</span>' : '';
+    const cxMov = caixinhaDoMes(S.dados.caixinha, S.ano, S.mes);
+    const leva = acharLanc('s' + S.ano + dois(S.mes));
+    const prox = deChave(chaveMes(S.ano, S.mes) + 1);
+    let destinoTxt = '';
+    if (guardada !== null) {
+      if (cxMov) destinoTxt = `<p class="sub heroi-destino">Na caixinha: <strong>${moeda(cxMov.valor)}</strong> <button type="button" class="link" data-acao="caixinha" data-foco="caixinha-mes">Ver</button></p>`;
+      else if (leva) destinoTxt = `<p class="sub heroi-destino">Levada para ${Mes(prox.mes)}: <strong>${moeda(leva.l.valor)}</strong></p>`;
+      else destinoTxt = `<p class="sub heroi-destino">Deixada em ${Mes(S.mes)}.</p>`;
+    }
     return `<section class="cartao g-heroi heroi" aria-labelledby="h-fecho"><h2 id="h-fecho" class="rotulo">${Mes(S.mes)} de ${S.ano} fechou ${sobra < 0 ? 'no vermelho' : 'com sobra'}${chipFechado}</h2>`
       + `<p class="numero-heroi${sobra < 0 ? ' negativo' : ''}">${moedaGrande(sobra)}</p>`
-      + `<p class="sub">Sobra realizada: entrou ${moeda(r.recebida)} e saiu ${moeda(r.jaSaiu)}${pctTxt}.</p>${pendTxt}</section>`;
+      + `<p class="sub">Sobra realizada: entrou ${moeda(r.recebida)} e saiu ${moeda(r.jaSaiu)}${pctTxt}.</p>${destinoTxt}${pendTxt}</section>`;
   }
   return `<section class="cartao g-heroi heroi" aria-labelledby="h-plano"><h2 id="h-plano" class="rotulo">Plano de ${m} de ${S.ano}</h2>`
     + `<p class="numero-heroi${r.disponivel < 0 ? ' negativo' : ''}">${moedaGrande(r.disponivel)}</p>`

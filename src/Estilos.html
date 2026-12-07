@@ -1161,6 +1161,10 @@ button.onde-linha:hover { background: var(--cartao-2); }
   .grade-inicio.fase-atual { grid-template-areas: "heroi heroi" "pagar pagar" "planos planos" "avisos avisos" "onde ultimos"; }
   .grade-inicio.fase-passado { grid-template-areas: "heroi heroi" "onde ultimos"; }
   .grade-inicio.fase-futuro { grid-template-areas: "heroi heroi" "cats ultimos"; }
+  .grade-inicio.com-caixinha.fase-atual { grid-template-areas: "heroi heroi" "pagar pagar" "caixinha caixinha" "planos planos" "avisos avisos" "onde ultimos"; }
+  .grade-inicio.com-caixinha.fase-passado { grid-template-areas: "heroi heroi" "caixinha caixinha" "onde ultimos"; }
+  .grade-inicio.com-caixinha.fase-futuro { grid-template-areas: "heroi heroi" "caixinha caixinha" "cats ultimos"; }
+  .g-caixinha { grid-area: caixinha; }
   .g-planos .lista-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
   .g-planos .lista-cats .linha-cat { margin-top: 0; }
 }
@@ -1186,6 +1190,27 @@ button.onde-linha:hover { background: var(--cartao-2); }
       "heroi heroi heroi heroi heroi heroi heroi cats cats cats cats cats"
       "ultimos ultimos ultimos ultimos ultimos ultimos ultimos cats cats cats cats cats";
   }
+  .grade-inicio.com-caixinha.fase-atual {
+    grid-template-areas:
+      "heroi heroi heroi heroi heroi heroi heroi pagar pagar pagar pagar pagar"
+      "caixinha caixinha caixinha caixinha caixinha caixinha caixinha caixinha caixinha caixinha caixinha caixinha"
+      "planos planos planos planos planos planos planos onde onde onde onde onde"
+      "planos planos planos planos planos planos planos ultimos ultimos ultimos ultimos ultimos"
+      "avisos avisos avisos avisos avisos avisos avisos ultimos ultimos ultimos ultimos ultimos";
+  }
+  .grade-inicio.com-caixinha.fase-passado {
+    grid-template-areas:
+      "heroi heroi heroi heroi heroi heroi heroi onde onde onde onde onde"
+      "caixinha caixinha caixinha caixinha caixinha caixinha caixinha caixinha caixinha caixinha caixinha caixinha"
+      "ultimos ultimos ultimos ultimos ultimos ultimos ultimos ultimos ultimos ultimos ultimos ultimos";
+  }
+  .grade-inicio.com-caixinha.fase-futuro {
+    grid-template-areas:
+      "heroi heroi heroi heroi heroi heroi heroi cats cats cats cats cats"
+      "caixinha caixinha caixinha caixinha caixinha caixinha caixinha caixinha caixinha caixinha caixinha caixinha"
+      "ultimos ultimos ultimos ultimos ultimos ultimos ultimos ultimos ultimos ultimos ultimos ultimos";
+  }
+  .g-caixinha { grid-area: caixinha; }
   .g-planos .lista-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
   .g-planos .lista-cats .linha-cat { margin-top: 0; }
 }
@@ -1201,6 +1226,38 @@ button.onde-linha:hover { background: var(--cartao-2); }
 .fech-txt span { font-size: 0.8125rem; color: var(--tinta-2); }
 .fech-botoes { display: flex; flex-wrap: wrap; gap: 6px; }
 .fech-sobra { font-size: 0.875rem; font-weight: 600; }
+.fech-destino { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.fech-destino .rotulo { margin-bottom: 2px; }
+.fech-destino .opcao { margin: 0; }
+.heroi-destino { margin-top: 6px; }
+/* Caixinha */
+.cx-cartao { flex-direction: row; align-items: center; gap: 12px; text-align: left; width: 100%; min-height: 64px; }
+.cx-cartao:hover, .cx-cartao:focus-visible { border-color: color-mix(in srgb, var(--acento) 42%, var(--linha)); }
+.cx-cartao-ic { width: 40px; height: 40px; border-radius: 12px; background: var(--acento-fraco); color: var(--acento-forte); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.cx-cartao-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.cx-cartao-txt strong { font-size: 0.9375rem; }
+.cx-cartao-txt span { font-size: 0.75rem; color: var(--tinta-3); overflow-wrap: anywhere; }
+.cx-cartao-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
+.cx-cartao-dir strong { font-size: 1.125rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cx-cartao-abrir { display: inline-flex; align-items: center; gap: 2px; font-size: 0.75rem; font-weight: 600; color: var(--acento-forte); }
+.cx-saldo { display: flex; flex-direction: column; gap: 3px; padding: 2px 0 12px; border-bottom: 1px solid var(--linha-2); }
+.cx-saldo > div { display: flex; align-items: baseline; gap: 8px; }
+.cx-saldo .rotulo { margin: 0; }
+.cx-saldo strong { font-size: 1.75rem; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.cx-saldo strong.neg { color: var(--perigo); }
+.cx-acoes { margin: 12px 0 4px; }
+.cx-lista { display: flex; flex-direction: column; margin-top: 8px; }
+.cx-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 2px; border-top: 1px solid var(--linha-2); text-align: left; }
+.cx-item:first-child { border-top: 0; }
+.cx-item:hover { background: var(--cartao-2); border-radius: 10px; }
+.cx-item-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.cx-item-txt strong { font-size: 0.9375rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cx-item-txt span { font-size: 0.75rem; color: var(--tinta-3); }
+.cx-item-valor { font-size: 0.9375rem; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cx-item-valor.entrada { color: var(--ok); }
+.cx-item-valor.saida { color: var(--perigo); }
+.cx-item-seta { color: var(--tinta-3); flex: none; }
+.cx-vazio { margin-top: 16px; }
 /* seletor de mês */
 .titulo-mes { font: inherit; color: inherit; background: transparent; border: 0; padding: 2px 8px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
 .titulo-mes:hover { background: var(--chip); }

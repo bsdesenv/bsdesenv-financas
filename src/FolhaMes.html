@@ -40,6 +40,38 @@ function levarSobra(ano, mes, sobra) {
   atualizarFechamento(prox.ano, prox.mes);
   return { valor, prox, desfazer: () => { registrarLote(volta); atualizarFechamento(prox.ano, prox.mes); } };
 }
+/** O movimento de fechamento da caixinha de um mês, se existir. */
+const caixinhaDe = (ano, mes) => caixinhaDoMes(S.dados && S.dados.caixinha, ano, mes);
+/** O estado do destino da sobra: transporte, caixinha e o que está selecionado. */
+function planoDestino(ano, mes, sobra) {
+  const prox = deChave(chaveMes(ano, mes) + 1);
+  const id = idSobra(ano, mes);
+  const achado = acharLanc(id);
+  const antesLevar = achado ? { ...achado.l, ano: achado.ano } : null;
+  const antesCaixinha = caixinhaDe(ano, mes);
+  const valor = sobra > 0 ? arred(sobra) : 0;
+  const atual = antesCaixinha ? 'caixinha' : antesLevar ? 'levar' : mesFechado(ano, mes) ? 'deixar' : 'levar';
+  return { prox, id, antesLevar, antesCaixinha, valor, atual };
+}
+/** Grava (ou atualiza, ou tira) a sobra na caixinha. Devolve { valor, desfazer } ou null. */
+function guardarNaCaixinha(ano, mes, sobra) {
+  const id = idCaixinha(ano, mes);
+  const antes = caixinhaDe(ano, mes);
+  const valor = sobra > 0 ? arred(sobra) : 0;
+  if (!valor && !antes) return null;
+  if (antes && valor && centavos(antes.valor) === centavos(valor)) return null;
+  const ops = []; const volta = [];
+  if (valor) {
+    ops.push({ t: 'caixinha', e: { id, ano, mes, dia: diasNoMes(ano, mes), descricao: `Sobra de ${MESES[mes - 1]}`, valor } });
+    volta.push(antes ? { t: 'caixinha', e: antes } : { t: 'caixinha-', id });
+  } else {
+    ops.push({ t: 'caixinha-', id });
+    volta.push({ t: 'caixinha', e: antes });
+  }
+  registrarLote(ops);
+  return { valor, desfazer: () => registrarLote(volta) };
+}
+
 /** Fechamento do mês: resolve cada plano sem lançamento, grava a sobra realizada e oferece levá-la ao mês seguinte. */
 function abrirFechamento(ano, mes) {
   const nm = MESES[mes - 1];
@@ -50,8 +82,15 @@ function abrirFechamento(ano, mes) {
       el.innerHTML = topoFolha(`Fechar ${nm} de ${ano}`, 'Fechamento do mês')
         + '<div class="folha-corpo"><p class="sub">Aqui ficam as contas que faltam pagar e os planos sem nenhum lançamento. Plano com gasto já fecha no que você gastou.</p>'
         + '<div class="fech-lista" id="fech-lista"></div>'
-        + '<label class="opcao" id="fech-levar" hidden><input type="checkbox" id="fech-levar-cb" checked><span><strong id="fech-levar-t"></strong>'
-        + '<span id="fech-levar-n">Entra no dia 1 como renda “Sobra do mês anterior”. Não conta como renda nova nos totais do ano.</span></span></label></div>'
+        + '<div class="fech-destino" id="fech-destino" hidden>'
+        + '<div class="rotulo">Para onde vai a sobra</div>'
+        + '<label class="opcao"><input type="radio" name="fech-destino" value="levar" id="fech-d-levar"><span><strong id="fech-levar-t"></strong>'
+        + '<span id="fech-levar-n">Entra no dia 1 como renda “Sobra do mês anterior”. Não conta como renda nova nos totais do ano.</span></span></label>'
+        + '<label class="opcao"><input type="radio" name="fech-destino" value="caixinha" id="fech-d-caixinha"><span><strong id="fech-caixinha-t"></strong>'
+        + '<span id="fech-caixinha-n"></span></span></label>'
+        + '<label class="opcao"><input type="radio" name="fech-destino" value="deixar" id="fech-d-deixar"><span><strong id="fech-deixar-t"></strong>'
+        + '<span id="fech-deixar-n">Sem destino. O valor não entra no mês seguinte nem na caixinha.</span></span></label>'
+        + '</div></div>'
         + '<footer class="folha-rodape linha"><span class="fech-sobra" id="fech-sobra"></span>'
         + `<button type="button" class="botao primario" data-f="fechar-mes" id="fech-ok">Fechar ${esc(nm)}</button></footer>`;
       const atualizar = () => {
@@ -74,12 +113,31 @@ function abrirFechamento(ano, mes) {
         }).join('') : itens.length ? '' : '<p class="sub">Nenhuma pendência. Dá para fechar o mês.</p>') + aviso0;
         $('#fech-sobra', el).textContent = `Sobra realizada: ${moeda(r.sobraRealizada)}`;
         $('#fech-ok', el).disabled = itens.length > 0;
-        const ps = planoSobra(ano, mes, r.sobraRealizada);
-        $('#fech-levar', el).hidden = !ps;
-        if (ps) {
-          const pm = Mes(ps.prox.mes);
-          $('#fech-levar-t', el).textContent = !ps.valor ? `Tirar de ${pm} a sobra levada (${moeda(ps.antes.valor)})`
-            : ps.antes ? `Atualizar a sobra levada para ${pm}: ${moeda(ps.valor)}` : `Levar ${moeda(ps.valor)} para ${pm}`;
+        const pd = planoDestino(ano, mes, r.sobraRealizada);
+        const cx = pd.antesCaixinha;
+        const mostrar = Boolean(pd.valor || pd.antesLevar || cx);
+        const bloco = $('#fech-destino', el);
+        bloco.hidden = !mostrar;
+        if (mostrar) {
+          const pm = Mes(pd.prox.mes);
+          const saldoAtual = saldoCaixinha(S.dados.caixinha);
+          const saldoDepois = arred(saldoAtual - (cx ? Number(cx.valor) : 0) + pd.valor);
+          $('#fech-levar-t', el).textContent = pd.valor
+            ? (pd.antesLevar ? `Atualizar a sobra levada para ${pm}: ${moeda(pd.valor)}` : `Levar ${moeda(pd.valor)} para ${pm}`)
+            : pd.antesLevar ? `Tirar de ${pm} a sobra levada (${moeda(pd.antesLevar.valor)})` : `Levar a sobra para ${pm}`;
+          $('#fech-caixinha-t', el).textContent = pd.valor
+            ? `Guardar ${moeda(pd.valor)} na caixinha`
+            : cx ? `Tirar da caixinha a sobra de ${Mes(mes)} (${moeda(cx.valor)})` : 'Guardar na caixinha';
+          $('#fech-caixinha-n', el).textContent = `Fica fora dos cálculos. Caixinha: ${moeda(saldoAtual)} → ${moeda(saldoDepois)}.`;
+          $('#fech-deixar-t', el).textContent = `Deixar a sobra em ${nm}`;
+          const levarCb = $('#fech-d-levar', el); const cxCb = $('#fech-d-caixinha', el);
+          levarCb.disabled = !pd.valor && !pd.antesLevar;
+          cxCb.disabled = !pd.valor && !cx;
+          const marcado = el.querySelector('input[name="fech-destino"]:checked');
+          let escolha = marcado && !marcado.disabled ? marcado.value : pd.atual;
+          const alvo = el.querySelector(`input[name="fech-destino"][value="${escolha}"]`);
+          if (!alvo || alvo.disabled) escolha = 'deixar';
+          el.querySelector(`input[name="fech-destino"][value="${escolha}"]`).checked = true;
         }
       };
       el.addEventListener('click', (e) => {
@@ -117,11 +175,22 @@ function abrirFechamento(ano, mes) {
           const antes = fechamentoDe(ano, mes);
           const sobra = resumo(ano, mes).sobraRealizada;
           registrar({ t: 'cfg', k, v: sobra.toFixed(2) });
-          const caixa = $('#fech-levar', el);
-          const lv = !caixa.hidden && $('#fech-levar-cb', el).checked ? levarSobra(ano, mes, sobra) : null;
+          const marcado = el.querySelector('input[name="fech-destino"]:checked');
+          const escolha = marcado && !marcado.disabled ? marcado.value : 'deixar';
+          if (escolha === 'caixinha') {
+            const antesCx = caixinhaDe(ano, mes);
+            const depoisCx = arred(saldoCaixinha(S.dados.caixinha) - (antesCx ? Number(antesCx.valor) : 0) + (sobra > 0 ? arred(sobra) : 0));
+            if (depoisCx < 0) { aviso('A caixinha não tem saldo para essa atualização. Ajuste a caixinha antes de fechar.', { tipo: 'erro' }); return; }
+          }
+          const lv = escolha === 'levar' ? levarSobra(ano, mes, sobra) : levarSobra(ano, mes, 0);
+          const cx = escolha === 'caixinha' ? guardarNaCaixinha(ano, mes, sobra) : guardarNaCaixinha(ano, mes, 0);
           fecharFolha();
-          const dito = !lv ? '' : lv.valor ? ` e ${moeda(lv.valor)} levados para ${Mes(lv.prox.mes)}` : ` e a sobra levada saiu de ${Mes(lv.prox.mes)}`;
-          aviso(`${Mes(mes)} fechado: sobra realizada ${moeda(sobra)}${dito}.`, { acao: 'Desfazer', fn: () => { registrar({ t: 'cfg', k, v: antes === null ? '' : antes.toFixed(2) }); if (lv) lv.desfazer(); } });
+          const dito = escolha === 'caixinha'
+            ? (sobra > 0 ? ` e ${moeda(arred(sobra))} guardados na caixinha` : ' e a sobra saiu da caixinha')
+            : escolha === 'levar'
+              ? (!lv ? '' : lv.valor ? ` e ${moeda(lv.valor)} levados para ${Mes(lv.prox.mes)}` : ` e a sobra levada saiu de ${Mes(lv.prox.mes)}`)
+              : ` e a sobra ficou em ${nm}`;
+          aviso(`${Mes(mes)} fechado: sobra realizada ${moeda(sobra)}${dito}.`, { acao: 'Desfazer', fn: () => { registrar({ t: 'cfg', k, v: antes === null ? '' : antes.toFixed(2) }); if (cx) cx.desfazer(); if (lv) lv.desfazer(); } });
         }
       });
       atualizar();

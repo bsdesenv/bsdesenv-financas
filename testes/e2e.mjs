@@ -2623,11 +2623,8 @@ await caso('3.1.0 transporte de sobra: desmarcar a caixa fecha sem levar; refech
 
 
 /* ---------- 3.8.0: caixinha ---------- */
-await caso('3.8.0 caixinha fechamento: guardar a sobra de outubro na caixinha e não virar renda de novembro', async () => {
-  const dados = { nome: 'Caixinha', categorias: catsBase(), anos: { 2026: { lancamentos: [
-    { id: 'cx1', mes: 10, dia: 5, categoriaId: 'salario', descricao: '', valor: 5000 },
-    { id: 'cx2', mes: 10, dia: 6, categoriaId: 'mercado', descricao: 'Feira', valor: 300 },
-  ], orcamento: {} } } };
+await caso('3.8.0 caixinha fechamento e resgate em PC: fechar outubro na caixinha e seguir o roteiro do resgate', async () => {
+  const dados = dadosCaixinha('Caixinha');
   const a = criarAmbiente(abasDoBackup(dados));
   const p = await abrir(a, PC, montarPagina(a, 'caixinha-fechamento'));
   await pronto(p);
@@ -2649,60 +2646,252 @@ await caso('3.8.0 caixinha fechamento: guardar a sobra de outubro na caixinha e 
   assert.ok((await p.$eval('.g-caixinha', (e) => e.innerText)).includes(moeda(4700)));
   await p.evaluate(() => irParaMes(2026, 10)); await sleep(150);
   assert.ok((await p.$eval('#h-fecho', (e) => e.closest('section').innerText)).includes('Na caixinha'), 'o mês fechado mostra o destino');
+  await roteiroResgate(p, a, 'PC');
   await p.close();
 });
 
-await caso('3.8.0 caixinha movimentos: lançar, editar, resgatar acima do saldo e apagar com Desfazer', async () => {
-  const dados = { nome: 'Movimentos', categorias: catsBase(), anos: { 2026: { lancamentos: [
-    { id: 'cx3', mes: 10, dia: 5, categoriaId: 'salario', descricao: '', valor: 5000 },
-    { id: 'cx4', mes: 10, dia: 6, categoriaId: 'mercado', descricao: 'Feira', valor: 300 },
+/** Roteiro do resgate (US-020 a US-022), partindo da caixinha com a sobra de outubro (R$ 4.700,00) e outubro fechado. Roda em PC e em 390 px. */
+function dadosCaixinha(nome) {
+  return { nome, categorias: catsBase(), anos: { 2026: { lancamentos: [
+    { id: 'cx1', mes: 10, dia: 5, categoriaId: 'salario', descricao: '', valor: 5000 },
+    { id: 'cx2', mes: 10, dia: 6, categoriaId: 'mercado', descricao: 'Feira', valor: 300 },
   ], orcamento: {} } } };
-  const abas = abasDoBackup(dados);
+}
+/** O mesmo estado que o fechamento de outubro na caixinha deixa na planilha. */
+function abasCaixinhaFechada(nome) {
+  const abas = abasDoBackup(dadosCaixinha(nome));
   abas.caixinha = [['id', 'ano', 'mes', 'dia', 'descricao', 'valor'], ['c202610', 2026, 10, 31, 'Sobra de outubro', 4700]];
-  const a = criarAmbiente(abas);
-  const p = await abrir(a, PC, montarPagina(a, 'caixinha-movimentos'));
-  await pronto(p);
-  await p.click('.g-caixinha'); await folhaAberta(p);
-  assert.ok((await p.$eval('.folha', (e) => e.innerText)).includes(moeda(4700)));
-  assert.ok((await p.$eval('.folha', (e) => e.innerText)).includes('Sobra de outubro'));
+  abas.config.push(['fechado:2026-10', '4700']);
+  return abas;
+}
+async function roteiroResgate(p, a, onde) {
+  const topo = (q) => q.$$eval('.folha', (els) => els[els.length - 1].innerText);
+  const partes = (q) => q.$$eval('.cx-parte strong', (els) => els.map((e) => e.textContent));
+  const saldoCx = (q) => q.$eval('.cx-saldo > div strong', (e) => e.textContent);
+  const semTransbordo = async (q, quando) => {
+    const sobra = await q.evaluate(() => Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, ...[...document.querySelectorAll('.folha')].map((f) => f.scrollWidth - f.clientWidth)));
+    assert.ok(sobra <= 0, `${onde}: transbordo de ${sobra}px ${quando}`);
+  };
+  /** O app seleciona o campo um instante depois do foco: espera isso passar, seleciona de novo e digita por cima. */
+  const valorCx = async (q, txt) => {
+    await q.$eval('#cx-valor', (e) => e.focus()); await sleep(100);
+    await q.$eval('#cx-valor', (e) => e.select()); await q.type('#cx-valor', txt);
+  };
+  const dataDe = (q, iso) => q.$eval('#cx-data', (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, iso);
+  const gravou = async (q) => { await q.waitForFunction(() => !document.querySelector('#cx-valor')); await sincronizado(q); };
+  const erroCx = (q) => q.$eval('#cx-erro', (e) => e.textContent);
+  const previa = (q) => q.$eval('#cx-previa', (e) => e.innerText);
+  const abrirCx = async (q) => { await irPara(q, 'inicio'); await q.click('.g-caixinha'); await folhaAberta(q); };
+  const resgates = () => { const c = configDe(a, 'categoriaResgate'); return c ? a.linhas().filter((l) => l[4] === c[1]) : []; };
+  const desfazer = async (q) => { await q.$eval('.aviso .aviso-acao', (e) => e.click()); await sincronizado(q); };
+  const novoResgate = async (q) => { await q.click('.cx-acoes [data-f="resgatar"]'); await folhaAberta(q); };
+  const divisao = (s, e, ano) => `${moeda(s)} da sobra${ano ? ' de ' + ano : ''} · ${moeda(e)} renda extra`;
 
-  await p.click('[data-f="novo"][data-sinal="1"]'); await folhaAberta(p);
-  await substituir(p, '#cx-valor', '20000');
+  /* topo e lista com só a sobra de outubro */
+  await abrirCx(p);
+  assert.ok((await p.$eval('.cx-saldo', (e) => e.innerText)).includes('Dinheiro à parte. O saldo não entra nas contas; o que você resgata entra no mês do resgate.'));
+  assert.equal(await saldoCx(p), moeda(4700));
+  assert.ok((await p.$eval('.cx-saldo', (e) => e.innerText)).includes('Sobra de 2026 disponível'));
+  assert.deepEqual(await partes(p), [moeda(4700), moeda(0)], 'sobra de 2026 disponível e renda extra');
+  assert.equal(await p.$$eval('.cx-item', (e) => e.length), 1);
+  assert.ok((await p.$eval('.cx-item', (e) => e.innerText)).includes('Sobra de outubro'));
+  assert.equal(await p.$eval('.cx-item .selo', (e) => e.textContent), 'Sobra');
+  await semTransbordo(p, 'na caixinha');
+
+  /* guardar de fora: só positivo, descrição vazia vira "Dinheiro de fora" */
+  await p.click('.cx-acoes [data-f="novo"]'); await folhaAberta(p);
+  assert.ok((await topo(p)).includes('Conta como renda extra quando você resgatar.'));
+  assert.equal(await p.$('[data-sinal]'), null, 'sem o sinal ±');
   await p.click('.folha [data-f="salvar"]');
-  await p.waitForFunction(() => !document.querySelector('#cx-valor')); await sincronizado(p);
-  assert.ok((await p.$eval('.folha', (e) => e.innerText)).includes(moeda(4900)), 'saldo 4.700 + 200');
-  let cx = a.servidor.planilha.ler('caixinha');
-  assert.equal(cx.length, 2);
-  let manual = cx.find((l) => l[0] !== 'c202610');
-  assert.deepEqual([manual[1], manual[2], manual[3], manual[4], manual[5]], [2026, 11, 18, 'Guardado', 200]);
+  assert.ok((await erroCx(p)).includes('maior que zero'), 'sem valor, recusa');
+  await valorCx(p, '500000');
+  await dataDe(p, '2026-09-10');
+  await semTransbordo(p, 'em Guardar');
+  await p.click('.folha [data-f="salvar"]'); await gravou(p);
+  const fora = a.servidor.planilha.ler('caixinha').find((l) => l[0] !== 'c202610');
+  assert.deepEqual([fora[1], fora[2], fora[3], fora[4], fora[5]], [2026, 9, 10, 'Dinheiro de fora', 5000]);
+  assert.equal(await saldoCx(p), moeda(9700));
+  assert.deepEqual(await partes(p), [moeda(4700), moeda(5000)]);
+  assert.ok((await p.$eval(`.cx-item[data-id="${fora[0]}"]`, (e) => e.innerText)).includes('Renda extra'), 'selo Renda extra');
 
-  await p.click(`.cx-item[data-id="${manual[0]}"]`); await folhaAberta(p);
+  /* guardar em dezembro, editar, apagar e Desfazer */
+  await p.click('.cx-acoes [data-f="novo"]'); await folhaAberta(p);
+  await valorCx(p, '150000');
+  await substituir(p, '#cx-desc', 'Extra de dezembro');
+  await dataDe(p, '2026-12-01');
+  await p.click('.folha [data-f="salvar"]'); await gravou(p);
+  const dez = a.servidor.planilha.ler('caixinha').find((l) => l[4] === 'Extra de dezembro');
+  await p.click(`.cx-item[data-id="${dez[0]}"]`); await folhaAberta(p);
   assert.ok((await p.$$eval('.folha h2', (els) => els[els.length - 1].textContent)).includes('Editar movimento'));
-  await substituir(p, '#cx-valor', '15000');
-  await p.click('.folha [data-f="salvar"]');
-  await p.waitForFunction(() => !document.querySelector('#cx-valor')); await sincronizado(p);
-  assert.ok((await p.$eval('.folha', (e) => e.innerText)).includes(moeda(4850)), 'saldo 4.700 + 150');
-  manual = a.servidor.planilha.ler('caixinha').find((l) => l[0] !== 'c202610');
-  assert.equal(manual[5], 150);
+  await valorCx(p, '100000');
+  await p.click('.folha [data-f="salvar"]'); await gravou(p);
+  assert.equal(a.servidor.planilha.ler('caixinha').find((l) => l[0] === dez[0])[5], 1000);
+  assert.equal(await saldoCx(p), moeda(10700), '4.700 + 5.000 + 1.000');
+  await p.click(`.cx-item[data-id="${dez[0]}"]`); await folhaAberta(p);
+  await p.click('.folha [data-f="apagar"]'); await gravou(p);
+  assert.equal(await saldoCx(p), moeda(9700));
+  assert.equal(a.servidor.planilha.ler('caixinha').length, 2);
+  await desfazer(p);
+  assert.equal(a.servidor.planilha.ler('caixinha').length, 3, 'Desfazer devolve o movimento');
+  assert.equal(await saldoCx(p), moeda(10700));
 
-  await p.click('[data-f="novo"][data-sinal="-1"]'); await folhaAberta(p);
-  await substituir(p, '#cx-valor', '500000');
+  /* resgatar: recusa antes da sobra e acima do máximo, prévia, divisão e lançamento no mês */
+  await novoResgate(p);
+  assert.ok((await topo(p)).includes('Resgatar da caixinha'));
+  assert.ok((await previa(p)).includes('Digite o valor para ver a divisão.'));
+  await valorCx(p, '10000');
+  await dataDe(p, '2026-03-01');
+  assert.ok((await previa(p)).includes('Máximo nesta data: ' + moeda(0)), await previa(p));
   await p.click('.folha [data-f="salvar"]');
-  assert.ok((await p.$eval('#cx-erro', (e) => e.textContent)).includes('negativo'), 'resgate acima do saldo é recusado');
-  assert.ok(await p.$('#cx-valor'), 'a folha continua aberta');
-  await p.click('.folha [data-f="fechar"]');
-  await p.waitForFunction(() => !document.querySelector('#cx-valor')); await sincronizado(p);
+  assert.ok((await erroCx(p)).includes('Acima do máximo'), 'antes da sobra, recusa');
+  await dataDe(p, '2026-11-18');
+  assert.ok((await previa(p)).includes('Máximo nesta data: ' + moeda(9700)), await previa(p));
+  await valorCx(p, '1000000');
+  await p.click('.folha [data-f="salvar"]');
+  assert.ok((await erroCx(p)).includes('Acima do máximo para essa data: ' + moeda(9700)), 'acima da folga, recusa');
+  assert.equal(resgates().length, 0, 'nada gravado');
+  await valorCx(p, '200000');
+  assert.ok((await previa(p)).includes(divisao(2000, 0, 2026)), await previa(p));
+  await semTransbordo(p, 'na prévia do resgate');
+  await p.click('.folha [data-f="salvar"]'); await gravou(p);
+  assert.ok((await textoAviso(p)).includes(moeda(2000) + ' resgatados para novembro'), await textoAviso(p));
+  const cid = configDe(a, 'categoriaResgate')[1];
+  assert.deepEqual(await p.evaluate((c) => { const x = catPorId(c); return { nome: x.nome, grupo: x.grupo }; }, cid), { nome: 'Resgate Caixinha', grupo: 'renda' });
+  assert.equal(resgates().length, 1);
+  assert.deepEqual([resgates()[0][1], resgates()[0][2], resgates()[0][3], resgates()[0][5], resgates()[0][6]], [2026, 11, 18, 'Resgate da caixinha', 2000]);
+  const idNov = resgates()[0][0];
+  assert.equal(await saldoCx(p), moeda(8700));
 
-  await p.click(`.cx-item[data-id="${manual[0]}"]`); await folhaAberta(p);
+  /* a divisão automática: dezembro usa o resto da sobra e o excedente é renda extra */
+  await novoResgate(p);
+  await valorCx(p, '300000');
+  await substituir(p, '#cx-desc', 'Fim de ano');
+  await dataDe(p, '2026-12-15');
+  assert.ok((await previa(p)).includes(divisao(2700, 300, 2026)), await previa(p));
+  assert.ok((await previa(p)).includes('Máximo nesta data: ' + moeda(8700)));
+  await p.click('.folha [data-f="salvar"]'); await gravou(p);
+  const idDez = resgates().find((l) => l[2] === 12)[0];
+  assert.equal(await saldoCx(p), moeda(5700));
+  assert.deepEqual(await partes(p), [moeda(0), moeda(5700)], 'a sobra de 2026 foi toda resgatada');
+  assert.ok((await p.$eval(`.cx-item[data-id="${idDez}"]`, (e) => e.innerText)).includes(divisao(2700, 300)), 'a lista mostra a divisão');
+  assert.ok((await p.$eval(`.cx-item[data-id="${idDez}"]`, (e) => e.innerText)).includes('Fim de ano'));
+  assert.ok((await p.$eval(`.cx-item[data-id="${idNov}"]`, (e) => e.innerText)).includes(divisao(2000, 0)));
+  await semTransbordo(p, 'na lista com resgates');
+  await fecharFolhas(p);
+
+  /* o mês e o ano descontam só a parte de sobra */
+  const r = await p.evaluate(() => { const f = (x) => ({ recebida: x.recebida, resgateSobra: x.resgateSobra, resultado: x.resultado }); return { nov: f(resumo(2026, 11)), dez: f(resumo(2026, 12)) }; });
+  assert.deepEqual(r.nov, { recebida: 2000, resgateSobra: 2000, resultado: 0 });
+  assert.deepEqual(r.dez, { recebida: 3000, resgateSobra: 2700, resultado: 300 }, 'renda recebida com o total; resultado só com a parte de renda extra');
+  await irPara(p, 'planilha');
+  const rodape = (nome) => p.$$eval('.planilha tfoot tr', (trs, n) => { const tr = trs.find((x) => x.querySelector('th').textContent === n); return [...tr.querySelectorAll('td')].map((x) => x.textContent); }, nome);
+  assert.equal(numDe((await rodape('Renda'))[11]), 300, 'a linha Renda de dezembro desconta R$ 2.700,00');
+  assert.equal(numDe((await rodape('Renda'))[10]), 0, 'a de novembro desconta os R$ 2.000,00');
+  assert.equal(numDe((await rodape('Sobra'))[11]), 300);
+
+  /* Extrato somente leitura, com Abrir caixinha */
+  await p.evaluate(() => irParaMes(2026, 12)); await sleep(120);
+  await irPara(p, 'extrato');
+  await p.click(`#extrato-lista .linha-lanc[data-id="${idDez}"]`); await folhaAberta(p);
+  const leitura = await topo(p);
+  assert.ok(leitura.includes('Resgate Caixinha') && leitura.includes('Somente leitura'), leitura);
+  assert.ok(leitura.includes(moeda(3000)) && leitura.includes('Dezembro de 2026'));
+  assert.ok(leitura.includes(divisao(2700, 300, 2026)), 'mostra a divisão');
+  assert.equal(await p.$('.folha [data-f="apagar"]'), null, 'sem apagar');
+  assert.equal(await p.$('.folha [data-f="salvar"]'), null, 'sem editar');
+  assert.equal(await p.$('#ed-valor'), null);
+  await semTransbordo(p, 'no Extrato somente leitura');
+  await p.click('.folha [data-f="caixinha"]');
+  await p.waitForFunction(() => [...document.querySelectorAll('.folha h2')].some((h) => h.textContent.includes('Caixinha') && !h.textContent.includes('Resgate')) && !document.querySelector('.folha [data-f="caixinha"]'));
+  await folhaAberta(p);
+  assert.equal(await saldoCx(p), moeda(5700), 'Abrir caixinha leva à folha da caixinha');
+  await p.click('.folha [data-f="fechar"]'); await semFolha(p);
+
+  /* mês fechado: dezembro fechado com Levar ou Deixar pede o segundo toque e a marca acompanha; Desfazer volta os dois */
+  const marca = Number(configDe(a, 'fechado:2026-10')[1]);
+  assert.equal(marca, 4700);
+  await p.evaluate(() => registrar({ t: 'cfg', k: 'fechado:2026-12', v: resumo(2026, 12).sobraRealizada.toFixed(2) })); await sincronizado(p);
+  const antesMarca = Number(configDe(a, 'fechado:2026-12')[1]);
+  await abrirCx(p); await novoResgate(p);
+  await valorCx(p, '10000');
+  await dataDe(p, '2026-12-20');
+  await p.click('.folha [data-f="salvar"]');
+  assert.ok((await erroCx(p)).includes('Dezembro está fechado. Toque de novo para alterar'), await erroCx(p));
+  assert.equal(resgates().length, 2, 'o primeiro toque só avisa');
+  await p.click('.folha [data-f="salvar"]'); await gravou(p);
+  assert.equal(resgates().length, 3, 'o segundo toque grava');
+  assert.equal(Number(configDe(a, 'fechado:2026-12')[1]), antesMarca + 100, 'a marca fechado: acompanha');
+  await desfazer(p);
+  assert.equal(resgates().length, 2, 'Desfazer volta o resgate');
+  assert.equal(Number(configDe(a, 'fechado:2026-12')[1]), antesMarca, 'e a marca');
+
+  /* editar, apagar e Desfazer o resgate; a divisão do outro acompanha */
+  await p.click(`.cx-item[data-id="${idNov}"]`); await folhaAberta(p);
+  assert.ok((await topo(p)).includes('Editar resgate'));
+  await valorCx(p, '100000');
+  assert.ok((await previa(p)).includes(divisao(1000, 0, 2026)), await previa(p));
+  await p.click('.folha [data-f="salvar"]'); await gravou(p);
+  assert.equal(resgates().find((l) => l[0] === idNov)[6], 1000);
+  assert.ok((await p.$eval(`.cx-item[data-id="${idDez}"]`, (e) => e.innerText)).includes(divisao(3000, 0)), 'dezembro passa a usar só sobra');
+  assert.equal(await saldoCx(p), moeda(6700));
+  await p.click(`.cx-item[data-id="${idNov}"]`); await folhaAberta(p);
+  await p.click('.folha [data-f="apagar"]'); await gravou(p);
+  assert.equal(resgates().length, 1, 'o resgate saiu do mês');
+  assert.equal(await saldoCx(p), moeda(7700));
+  assert.ok((await textoAviso(p)).includes('Resgate apagado'));
+  await desfazer(p);
+  assert.equal(resgates().length, 2, 'Desfazer devolve o resgate');
+  assert.equal(await saldoCx(p), moeda(6700));
+  assert.equal(configDe(a, 'categoriaResgate')[1], cid, 'a categoria continua a mesma');
+
+  /* virar o ano: tudo é renda extra em janeiro; a sobra de janeiro só abate fevereiro */
+  await novoResgate(p);
+  await valorCx(p, '70000');
+  await dataDe(p, '2027-01-15');
+  assert.ok((await previa(p)).includes(divisao(0, 700, 2027)), await previa(p));
+  await p.click('.folha [data-f="salvar"]'); await gravou(p);
+  assert.deepEqual(await p.evaluate(() => { const x = resumo(2027, 1); return { recebida: x.recebida, resgateSobra: x.resgateSobra, resultado: x.resultado }; }), { recebida: 700, resgateSobra: 0, resultado: 700 });
+  assert.equal(await saldoCx(p), moeda(6000));
+  await p.evaluate(() => {
+    registrar({ t: 'caixinha', e: { id: 'c202701', ano: 2027, mes: 1, dia: 31, descricao: 'Sobra de janeiro', valor: 500 } });
+    registrar({ t: 'cfg', k: 'fechado:2027-01', v: '500.00' });
+  });
+  await sincronizado(p);
+  await novoResgate(p);
+  await valorCx(p, '70000');
+  await dataDe(p, '2027-02-10');
+  assert.ok((await previa(p)).includes(divisao(500, 200, 2027)), await previa(p));
+  await p.click('.folha [data-f="salvar"]'); await gravou(p);
+  assert.equal(await saldoCx(p), moeda(5800), '6.000 + 500 − 700');
+  // janeiro fechado com a sobra na caixinha: recusa
+  await novoResgate(p);
+  await valorCx(p, '10000');
+  await dataDe(p, '2027-01-20');
+  await p.click('.folha [data-f="salvar"]');
+  assert.ok((await erroCx(p)).includes('Janeiro está fechado com a sobra na caixinha'), await erroCx(p));
+  assert.equal(resgates().length, 4, 'nada gravado em janeiro fechado na caixinha');
+  await semTransbordo(p, 'na recusa do mês fechado');
+  // esvaziada a caixinha, apagar o dinheiro de fora de setembro deixaria o saldo negativo
+  await p.keyboard.press('Escape'); await sleep(320);
+  await novoResgate(p);
+  await valorCx(p, '580000');
+  await dataDe(p, '2027-03-01');
+  assert.ok((await previa(p)).includes('Máximo nesta data: ' + moeda(5800)), await previa(p));
+  await p.click('.folha [data-f="salvar"]'); await gravou(p);
+  assert.equal(await saldoCx(p), moeda(0));
+  await p.click(`.cx-item[data-id="${fora[0]}"]`); await folhaAberta(p);
   await p.click('.folha [data-f="apagar"]');
-  await p.waitForFunction(() => !document.querySelector('#cx-valor')); await sincronizado(p);
-  assert.ok((await p.$eval('.folha', (e) => e.innerText)).includes(moeda(4700)), 'saldo volta a 4.700');
-  assert.equal(a.servidor.planilha.ler('caixinha').length, 1);
-  assert.ok(await p.$('.aviso .aviso-acao'), 'o aviso oferece Desfazer');
-  await p.keyboard.press('Escape'); await semFolha(p);
-  await p.$eval('.aviso .aviso-acao', (e) => e.click()); await sincronizado(p);
-  assert.equal(a.servidor.planilha.ler('caixinha').length, 2, 'Desfazer devolve o movimento');
-  assert.ok((await p.$eval('.g-caixinha', (e) => e.innerText)).includes(moeda(4850)));
+  assert.ok((await erroCx(p)).includes('ficaria negativo'), await erroCx(p));
+  assert.equal(a.servidor.planilha.ler('caixinha').length, 4, 'nada apagado');
+  await p.keyboard.press('Escape'); await sleep(320); await fecharFolhas(p);
+  assert.deepEqual(p.erros, [], 'sem erro de página');
+}
+
+await caso('3.8.0 caixinha resgate em 390 px: guardar, resgatar, mês e ano, mês fechado, virada, Extrato somente leitura, editar, apagar e Desfazer', async () => {
+  const a = criarAmbiente(abasCaixinhaFechada('Resgate celular'));
+  const p = await abrir(a, CEL, montarPagina(a, 'caixinha-resgate-celular'));
+  await pronto(p);
+  await roteiroResgate(p, a, '390 px');
   await p.close();
 });
 

@@ -435,7 +435,7 @@ devs: 1
 - executor: pleno
 - decidir: o layout da prévia da divisão e da folha somente leitura, no padrão das folhas existentes
 
-### T-039 — E2E do resgate [pendente]
+### T-039 — E2E do resgate [concluida]
 - refs: AC-062, AC-063, AC-064, AC-065, AC-066, AC-068, AC-069, AC-071
 - depende: T-036, T-037, T-038
 - motivo_depende: o roteiro passa pelo servidor, pelos cálculos e pela folha prontos

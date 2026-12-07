@@ -75,6 +75,9 @@ function catGuardar() {
 }
 const ehGuardar = (c) => { const g = catGuardar(); return Boolean(g && c && g.id === c.id); };
 const ehSobra = (c) => Boolean(c && S.dados && S.dados.categoriaSobra && S.dados.categoriaSobra === c.id);
+const ehResgate = (c) => Boolean(c && S.dados && S.dados.categoriaResgate && S.dados.categoriaResgate === c.id);
+/** Categoria técnica (Sobra do mês anterior, Resgate Caixinha): protegida, sem plano e fora da média. */
+const ehTecnica = (c) => ehSobra(c) || ehResgate(c);
 /** Grava na config o id da categoria de economia (uma vez), para ela não depender do nome. */
 function fixarGuardar() {
   if (!S.dados || S.dados.categoriaGuardar) return;
@@ -144,6 +147,7 @@ function aplicarOp(d, op) {
         id: String(e.id), ano: Number(e.ano), mes: Number(e.mes),
         dia: ausente(e.dia) ? null : Number(e.dia), descricao: String(e.descricao ?? '').trim().slice(0, 300), valor: Number(e.valor),
       };
+      if (!(n.valor > 0)) break;
       const i = d.caixinha.findIndex((x) => x.id === n.id);
       if (i >= 0) d.caixinha[i] = n; else d.caixinha.push(n);
       break;
@@ -257,7 +261,7 @@ async function verificarNovidades(forcar = false) {
 let memo = { v: -1 };
 function M() {
   const h = hoje(); const dia = h.ano * 10000 + h.mes * 100 + h.dia;
-  if (memo.v !== S.versao || memo.dia !== dia) memo = { v: S.versao, dia, anos: new Map(), resumos: new Map(), rec: new Map(), inicio: null, uso: null };
+  if (memo.v !== S.versao || memo.dia !== dia) memo = { v: S.versao, dia, anos: new Map(), resumos: new Map(), rec: new Map(), inicio: null, uso: null, resg: null, aloc: null };
   return memo;
 }
 function idxAno(ano) {
@@ -324,9 +328,35 @@ function pedirConfirmacaoFechado(meses, estado) {
 }
 /** Média do lançado nos 3 meses fechados antes do mês. Só sugestão: nunca entra nas contas sem você gravar como plano. */
 function media3(cid, ano, mes) {
-  if (ehSobra(catPorId(cid))) return 0;
+  if (ehTecnica(catPorId(cid))) return 0;
   const h = hoje();
   return mediaRealizada({ somaDe: (a, m) => celReal(cid, a, m).soma, alvo: chaveMes(ano, mes), atual: chaveMes(h.ano, h.mes), inicio: inicioDados() });
+}
+/** Resgates da caixinha: lançamentos da categoria Resgate Caixinha, de todos os anos. Guardados até a próxima alteração. */
+function resgatesCaixinha() {
+  const m = M();
+  if (!m.resg) {
+    const cid = S.dados && S.dados.categoriaResgate; m.resg = [];
+    if (cid) {
+      for (const [a, b] of Object.entries(S.dados.anos)) {
+        for (const l of b.lancamentos) {
+          if (l.categoriaId === cid) m.resg.push({ id: l.id, ano: Number(a), mes: l.mes, dia: l.dia, descricao: l.descricao, valor: l.valor });
+        }
+      }
+    }
+  }
+  return m.resg;
+}
+/** Divisão dos resgates em sobra e renda extra (alocarResgates), guardada até a próxima alteração: Map id → { sobra, extra }. */
+function alocacaoCaixinha() {
+  const m = M();
+  if (!m.aloc) m.aloc = alocarResgates((S.dados && S.dados.caixinha) || [], resgatesCaixinha());
+  return m.aloc;
+}
+/** Parte de sobra dos resgates de um mês, em centavos. */
+function resgateSobraDoMes(ano, mes) {
+  const aloc = alocacaoCaixinha();
+  return resgatesCaixinha().reduce((s, r) => (r.ano === ano && r.mes === mes ? s + centavos((aloc.get(r.id) || { sobra: 0 }).sobra) : s), 0);
 }
 /** Contas do mês (contasDoMes, na seção 1), guardadas até a próxima alteração ou a virada do dia. */
 function resumo(ano, mes) {
@@ -335,7 +365,7 @@ function resumo(ano, mes) {
     m.resumos.set(k, contasDoMes({
       cats: cats(), idx: idxAno(ano), ano, mes, hoje: hoje(), gid: (catGuardar() || {}).id || null,
       encerrada: (cid) => encerrada(ano, mes, cid),
-      recorrentes: recorrentesDoMes(ano, mes), sid: (S.dados && S.dados.categoriaSobra) || null,
+      recorrentes: recorrentesDoMes(ano, mes), sid: (S.dados && S.dados.categoriaSobra) || null, resgateSobra: resgateSobraDoMes(ano, mes),
     }));
   }
   return m.resumos.get(k);
@@ -370,7 +400,7 @@ function usoCategorias() {
 }
 function categoriasPorUso(renda) {
   const uso = usoCategorias();
-  return cats().filter((c) => (c.grupo === 'renda') === renda).sort((a, b) => (uso[b.id] || 0) - (uso[a.id] || 0) || a.ordem - b.ordem);
+  return cats().filter((c) => (c.grupo === 'renda') === renda && !ehResgate(c)).sort((a, b) => (uso[b.id] || 0) - (uso[a.id] || 0) || a.ordem - b.ordem);
 }
 function todasPorUso() {
   const uso = usoCategorias();

@@ -20,7 +20,7 @@ const D = vm.runInNewContext(`${fonte.slice(ini, fim)}
   recorrenciasDoMes, situacaoContas, dividirParcelas, lerOFX, lerCSV, lerDataBr, lerValorBr, hash53, idImportado,
   classificarExtrato, sugerirCategoria, lerVezes, montarDescParcela, baseParcela, ehIdParcela, planoParcelas, diaQuitado,
   mesMais, mesDaFatura, diaDoVencimento, idNoCartao, cartaoDoId, lancamentosDoCartao, faturaDoCartao, limiteUsado, novoIdCartao, sinaisDaPlanilha,
-  idCaixinha, saldoCaixinha, caixinhaDoMes,
+  idCaixinha, saldoCaixinha, caixinhaDoMes, alocarResgates, saldoCorridoOk, folgaCaixinha,
   decodificarTexto, adivinharColunasCSV, extratoDeCSV, inverterSinal, valorDoExtrato })`, { TextDecoder });
 
 /** Objetos de outro contexto: compara pelo conteúdo. */
@@ -697,11 +697,13 @@ test('cartão sinaisDaPlanilha: sem ano anterior, pendenciasDoMes só para meses
   assert.deepEqual(js(r.mesesPassadosComPendencia), []);
 });
 
-test('caixinha: id do fechamento, saldo assinado e movimento do mês', () => {
+test('caixinha: id do fechamento, saldo (entradas − resgates) e movimento do mês', () => {
   assert.equal(D.idCaixinha(2026, 11), 'c202611');
   assert.equal(D.idCaixinha(2026, 1), 'c202601');
   assert.equal(D.saldoCaixinha([]), 0);
-  assert.equal(D.saldoCaixinha([{ valor: 100 }, { valor: -40.5 }]), 59.5);
+  assert.equal(D.saldoCaixinha([{ valor: 100 }, { valor: 50 }]), 150);
+  assert.equal(D.saldoCaixinha([{ valor: 100 }], [{ valor: 40.5 }]), 59.5);
+  assert.equal(D.saldoCaixinha([{ valor: 0.3 }], [{ valor: 0.1 }, { valor: 0.2 }]), 0);
   assert.equal(D.saldoCaixinha([{ valor: 0.1 }, { valor: 0.2 }]), 0.3);
   const lista = [{ id: 'c202611', ano: 2026, mes: 11, dia: 30, descricao: 'Sobra de novembro', valor: 100 }];
   assert.deepEqual(D.caixinhaDoMes(lista, 2026, 11), lista[0]);
@@ -722,4 +724,80 @@ test('caixinha não entra no índice do ano nem nos cálculos do mês', () => {
   const base = D.contasDoMes({ cats: CATS, idx, ano: 2026, mes: 11, hoje: HOJE, gid: 'guardar' });
   assert.deepEqual(js(r), js(base));
   assert.equal(r.disponivel, base.disponivel);
+});
+
+/** Entrada da caixinha: sobra (id cAAAAMM) ou dinheiro de fora. */
+const sobraCx = (ano, mes, valor) => ({ id: D.idCaixinha(ano, mes), ano, mes, dia: 28, descricao: '', valor });
+const foraCx = (id, ano, mes, dia, valor) => ({ id, ano, mes, dia, descricao: '', valor });
+const resg = (id, ano, mes, dia, valor) => ({ id, ano, mes, dia, descricao: '', valor });
+const divisao = (m) => Object.fromEntries([...m].map(([k, v]) => [k, js(v)]));
+
+test('alocarResgates: tabela do plano (sobra do mesmo ano, antes do mês do resgate)', () => {
+  const entradas = [foraCx('f1', 2026, 9, 5, 5000), sobraCx(2026, 10, 4700), foraCx('f2', 2026, 12, 3, 1000)];
+  const resgates = [resg('r1', 2026, 11, 10, 2000), resg('r2', 2026, 12, 20, 3000), resg('r3', 2027, 1, 15, 700)];
+  assert.deepEqual(divisao(D.alocarResgates(entradas, resgates)), {
+    r1: { sobra: 2000, extra: 0 }, r2: { sobra: 2700, extra: 300 }, r3: { sobra: 0, extra: 700 },
+  });
+  assert.equal(D.saldoCaixinha(entradas, resgates.slice(0, 2)), 5700);
+  assert.equal(D.saldoCaixinha(entradas, resgates), 5000);
+});
+
+test('alocarResgates: não depende da ordem do array', () => {
+  const entradas = [foraCx('f1', 2026, 9, 5, 5000), sobraCx(2026, 10, 4700), foraCx('f2', 2026, 12, 3, 1000)];
+  const resgates = [resg('r2', 2026, 12, 20, 3000), resg('r1', 2026, 11, 10, 2000)];
+  assert.deepEqual(divisao(D.alocarResgates(entradas, resgates)), { r1: { sobra: 2000, extra: 0 }, r2: { sobra: 2700, extra: 300 } });
+  assert.equal(D.saldoCaixinha(entradas, resgates), 5700);
+});
+
+test('alocarResgates: sobra de 2027 abate o resgate de fev/2027; a de jan não abate o de jan; a de 2026 fica de fora', () => {
+  const entradas = [sobraCx(2026, 10, 700), sobraCx(2027, 1, 500)];
+  assert.deepEqual(divisao(D.alocarResgates(entradas, [resg('r', 2027, 2, 10, 700)])), { r: { sobra: 500, extra: 200 } });
+  assert.deepEqual(divisao(D.alocarResgates(entradas, [resg('r', 2027, 1, 31, 700)])), { r: { sobra: 0, extra: 700 } });
+});
+
+test('alocarResgates: apagar a sobra de out reclassifica nov e dez para extra', () => {
+  const resgates = [resg('r1', 2026, 11, 10, 2000), resg('r2', 2026, 12, 20, 3000)];
+  const fora = [foraCx('f1', 2026, 9, 5, 5000)];
+  assert.deepEqual(divisao(D.alocarResgates([...fora, sobraCx(2026, 10, 4700)], resgates)), { r1: { sobra: 2000, extra: 0 }, r2: { sobra: 2700, extra: 300 } });
+  assert.deepEqual(divisao(D.alocarResgates(fora, resgates)), { r1: { sobra: 0, extra: 2000 }, r2: { sobra: 0, extra: 3000 } });
+});
+
+test('alocarResgates: centavos sem erro de ponto flutuante', () => {
+  const m = D.alocarResgates([sobraCx(2026, 1, 0.3)], [resg('r', 2026, 2, 1, 0.1 + 0.2)]);
+  assert.deepEqual(js(m.get('r')), { sobra: 0.3, extra: 0 });
+});
+
+test('saldoCorridoOk: recusa resgate antes da sobra; sobra entra no fim do mês de origem', () => {
+  const entradas = [sobraCx(2026, 10, 4700)];
+  assert.equal(D.saldoCorridoOk(entradas, [resg('r', 2026, 3, 10, 100)]), false);
+  assert.equal(D.saldoCorridoOk(entradas, [resg('r', 2026, 10, 31, 100)]), false);
+  assert.equal(D.saldoCorridoOk(entradas, [resg('r', 2026, 11, 1, 4700)]), true);
+  assert.equal(D.saldoCorridoOk(entradas, [resg('r', 2026, 11, 1, 4700.01)]), false);
+  assert.equal(D.saldoCorridoOk([foraCx('f', 2026, 3, 10, 100)], [resg('r', 2026, 3, 10, 100)]), true);
+  assert.equal(D.saldoCorridoOk([foraCx('f', 2026, 3, 10, 100)], [resg('r', 2026, 3, 9, 100)]), false);
+  assert.equal(D.saldoCorridoOk([], []), true);
+});
+
+test('folgaCaixinha: menor saldo corrido da posição em diante, sem o próprio resgate', () => {
+  const entradas = [foraCx('f1', 2026, 1, 1, 1000), foraCx('f2', 2026, 6, 1, 500)];
+  const resgates = [resg('a', 2026, 3, 1, 300), resg('b', 2026, 8, 1, 900)];
+  assert.equal(D.folgaCaixinha(entradas, resgates, { ano: 2026, mes: 3, dia: 1, id: 'a' }), 600);
+  assert.equal(D.folgaCaixinha(entradas, resgates, { ano: 2026, mes: 8, dia: 1, id: 'b' }), 1200);
+  // posição nova (sem id existente): conta todos os resgates dali em diante
+  assert.equal(D.folgaCaixinha(entradas, resgates, { ano: 2026, mes: 2, dia: 1, id: 'novo' }), 300);
+  assert.equal(D.folgaCaixinha([], [], { ano: 2026, mes: 1, dia: 1, id: 'x' }), 0);
+  assert.equal(D.folgaCaixinha(entradas, [resg('z', 2026, 2, 1, 5000)], { ano: 2026, mes: 3, dia: 1, id: 'novo' }), 0);
+});
+
+test('contasDoMes: resgateSobra desconta só a sobra no resultado; recebida, disponível e sobraRealizada levam o total', () => {
+  const base = mes([['mercado', 400], ['salario', 7900], ['extra', 3000]]);
+  const bloco = { lancamentos: [['mercado', 400], ['salario', 7900], ['extra', 3000]].map(([categoriaId, valor], i) => ({ id: 'l' + i, mes: 11, dia: 1, categoriaId, descricao: '', valor })), orcamento: {} };
+  for (const [cid, v] of Object.entries(PLANOS)) bloco.orcamento[cid] = { 11: v };
+  const r = D.contasDoMes({ cats: CATS, idx: D.indexarAno(bloco), ano: 2026, mes: 11, hoje: HOJE, gid: 'guardar', resgateSobra: 270000 });
+  assert.equal(r.resgateSobra, 2700);
+  assert.equal(r.resultado, r2(base.resultado - 2700));
+  assert.equal(r.recebida, base.recebida);
+  assert.equal(r.disponivel, base.disponivel);
+  assert.equal(r.sobraRealizada, base.sobraRealizada);
+  assert.equal(base.resgateSobra, 0);
 });

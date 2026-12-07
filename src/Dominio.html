@@ -103,7 +103,8 @@ function indexarAno(bloco) {
  *   disponível  = renda − já saiu − contas a pagar (fixos) − falta guardar − ainda nos planos (variáveis)
  * Assim gastar dentro do plano não mexe no disponível, gastar fora dele reduz na mesma medida,
  * e receber parte de uma renda prevista não derruba o número.
- *   p = { cats, idx, ano, mes, hoje, gid, encerrada(cid), recorrentes (Map de recorrenciasDoMes), sid }
+ *   p = { cats, idx, ano, mes, hoje, gid, encerrada(cid), recorrentes (Map de recorrenciasDoMes), sid, resgateSobra (centavos) }
+ *   resgateSobra: parte de sobra dos resgates da caixinha no mês; só o resultado a desconta (o resgate é renda comum).
  * Plano do mês: o gravado vale; sem gravado, o das recorrências do mês (quando houver).
  */
 function contasDoMes(p) {
@@ -166,6 +167,7 @@ function contasDoMes(p) {
   const reservado = t.contasAPagar + t.faltaGuardar + t.nosPlanos;
   const disponivel = t.recebida + t.aReceber - t.jaSaiu - reservado;
   const transporteC = sid ? (idx.cel.get(sid + '|' + mes) || VAZIA).cent : 0;
+  const resgateSobraC = Math.round(Number(p.resgateSobra) || 0);
   const dias = diasNoMes(ano, mes);
   const restantes = f === 'atual' ? dias - h.dia + 1 : 0;
   const pendSaidas = pend.filter((x) => !x.renda).reduce((a, x) => a + x.cent, 0);
@@ -184,7 +186,7 @@ function contasDoMes(p) {
     // Regra até a 2.7: o lançado substitui o plano no primeiro lançamento. Só para o aviso "O que mudou".
     legado: { disponivel: R(t.legRenda - t.legSaidas) },
     rendaReal: R(t.recebida), gastoReal: R(t.jaSaiu), sobraReal: R(t.recebida - t.jaSaiu),
-    transporte: R(transporteC), resultado: R(t.recebida - t.jaSaiu - transporteC),
+    transporte: R(transporteC), resgateSobra: R(resgateSobraC), resultado: R(t.recebida - t.jaSaiu - transporteC - resgateSobraC),
   };
 }
 
@@ -697,9 +699,73 @@ function valorDoExtrato(valor, renda) {
 const idCaixinha = (ano, mes) => `c${ano}${dois(mes)}`;
 /** Id de um movimento manual da caixinha: c + sufixo aleatório. */
 const novoIdCaixinha = () => 'c' + (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).slice(0, 12);
-/** Saldo da caixinha: soma dos valores assinados. */
-function saldoCaixinha(lista) {
-  return arred((lista || []).reduce((s, x) => s + (Number(x.valor) || 0), 0));
+/** Saldo da caixinha: soma das entradas menos a soma dos resgates (lançamentos da categoria Resgate Caixinha). */
+function saldoCaixinha(entradas, resgates = []) {
+  const soma = (l) => (l || []).reduce((s, x) => s + centavos(x.valor), 0);
+  return (soma(entradas) - soma(resgates)) / 100;
+}
+/** Mês de origem de uma entrada de sobra (id cAAAAMM), ou null quando a entrada é dinheiro de fora. */
+function origemSobra(e) {
+  const m = /^c(\d{4})(\d{2})$/.exec(String((e && e.id) || ''));
+  return m ? { ano: Number(m[1]), mes: Number(m[2]) } : null;
+}
+/** Chave de ordem do contrato: (ano, mes, dia, peso, id). Peso 0 = fora, 1 = resgate, 2 = sobra (dia 32 do mês de origem). */
+function ordemCaixinha(a, b) {
+  return a.ano - b.ano || a.mes - b.mes || a.dia - b.dia || a.peso - b.peso || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+}
+/** Eventos do saldo corrido, em ordem: entradas (+) e resgates (−), em centavos. `sem` = id de resgate a ignorar. */
+function eventosCaixinha(entradas, resgates, sem) {
+  const ev = [];
+  for (const e of entradas || []) {
+    const o = origemSobra(e);
+    ev.push(o
+      ? { ano: o.ano, mes: o.mes, dia: 32, peso: 2, id: String(e.id), c: centavos(e.valor) }
+      : { ano: Number(e.ano), mes: Number(e.mes), dia: Number(e.dia) || 0, peso: 0, id: String(e.id), c: centavos(e.valor) });
+  }
+  for (const r of resgates || []) {
+    if (sem !== undefined && String(r.id) === String(sem)) continue;
+    ev.push({ ano: Number(r.ano), mes: Number(r.mes), dia: Number(r.dia) || 0, peso: 1, id: String(r.id), c: 0 - centavos(r.valor) });
+  }
+  return ev.sort(ordemCaixinha);
+}
+/**
+ * Divisão de cada resgate em parte da sobra e renda extra: Map id → { sobra, extra }, em reais.
+ * Sobra só vem de entradas cAAAAMM do mesmo ano com mês anterior ao do resgate, sem repetir o que um resgate já usou.
+ */
+function alocarResgates(entradas, resgates) {
+  const sobras = new Map(); const usada = new Map(); const saida = new Map();
+  for (const e of entradas || []) {
+    const o = origemSobra(e);
+    if (o) sobras.set(o.ano, (sobras.get(o.ano) || []).concat({ mes: o.mes, c: centavos(e.valor) }));
+  }
+  const ordem = (resgates || []).map((r) => ({ r, ano: Number(r.ano), mes: Number(r.mes), dia: Number(r.dia) || 0, peso: 1, id: String(r.id) })).sort(ordemCaixinha);
+  for (const x of ordem) {
+    const ate = (sobras.get(x.ano) || []).filter((s) => s.mes < x.mes).reduce((a, s) => a + s.c, 0);
+    const disponivel = Math.max(0, ate - (usada.get(x.ano) || 0));
+    const valor = centavos(x.r.valor);
+    const sobra = Math.min(valor, disponivel);
+    usada.set(x.ano, (usada.get(x.ano) || 0) + sobra);
+    saida.set(x.r.id, { sobra: sobra / 100, extra: (valor - sobra) / 100 });
+  }
+  return saida;
+}
+/** Nenhum ponto do saldo corrido (entradas e resgates na ordem do contrato) fica abaixo de zero. */
+function saldoCorridoOk(entradas, resgates) {
+  let saldo = 0;
+  for (const e of eventosCaixinha(entradas, resgates)) { saldo += e.c; if (saldo < 0) return false; }
+  return true;
+}
+/** Maior valor que um resgate pode ter na posição dada: o menor saldo corrido dali em diante, sem o resgate de mesmo id. Nunca negativo. */
+function folgaCaixinha(entradas, resgates, pos) {
+  const alvo = { ano: Number(pos.ano), mes: Number(pos.mes), dia: Number(pos.dia) || 0, peso: 1, id: String(pos.id) };
+  let saldo = 0; let menor = null;
+  for (const e of eventosCaixinha(entradas, resgates, pos.id)) {
+    if (ordemCaixinha(e, alvo) >= 0 && menor === null) menor = saldo;
+    saldo += e.c;
+    if (menor !== null) menor = Math.min(menor, saldo);
+  }
+  if (menor === null) menor = saldo;
+  return Math.max(0, menor) / 100;
 }
 /** O movimento de fechamento de um mês, se existir. */
 function caixinhaDoMes(lista, ano, mes) {

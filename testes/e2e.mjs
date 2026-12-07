@@ -2934,6 +2934,33 @@ await caso('3.8.0 caixinha inicio: cartão no Início e destino no mês fechado 
   await p.close();
 });
 
+await caso('3.8.0 caixinha fechamento recusa saldo negativo: levar a sobra de outubro com resgates em novembro e dezembro deixa a caixinha negativa e não grava nada', async () => {
+  const abas = abasCaixinhaFechada('Recusa');
+  const metade = arred(Number(abas.caixinha[1][5]) / 2);
+  abas.categorias.push(['resgate', 'Resgate Caixinha', 'renda', 9]);
+  abas.config.push(['categoriaResgate', 'resgate']);
+  abas.lancamentos.push(['rn1', 2026, 11, 10, 'resgate', 'Resgate de novembro', metade], ['rd1', 2026, 12, 10, 'resgate', 'Resgate de dezembro', metade]);
+  const a = criarAmbiente(abas);
+  const p = await abrir(a, PC, montarPagina(a, 'caixinha-fechamento-recusa'));
+  await pronto(p);
+  const marcaAntes = JSON.parse(JSON.stringify(configDe(a, 'fechado:2026-10')));
+  const cxAntes = JSON.parse(JSON.stringify(a.servidor.planilha.ler('caixinha')));
+  await p.evaluate(() => abrirFechamento(2026, 10)); await folhaAberta(p);
+  await p.click('#fech-d-levar');
+  await p.click('#fech-ok');
+  await p.waitForSelector('.aviso .aviso-txt');
+  assert.equal(await textoAviso(p), 'A caixinha não tem saldo para essa atualização. Ajuste a caixinha antes de fechar.', 'recusa o fechamento');
+  await sincronizado(p);
+  assert.deepEqual(await p.evaluate(() => S.dados.caixinha.map((x) => x.id)), ['c202610'], 'a caixinha continua com a sobra de outubro (cliente)');
+  assert.deepEqual(a.servidor.planilha.ler('caixinha'), cxAntes, 'a caixinha continua igual (servidor)');
+  assert.equal(linhasSobra(a).length, 0, 'não há transporte s202610 em novembro');
+  assert.equal(a.linhas().filter((l) => l[0] === 's202611').length, 0, 'não há lançamento s202611');
+  assert.deepEqual(configDe(a, 'fechado:2026-10'), marcaAntes, 'a marca fechado:2026-10 não mudou');
+  assert.deepEqual(p.erros, [], 'sem erro de página');
+  await fecharFolhas(p);
+  await p.close();
+});
+
 const CSV_EXTRATO = [
   'Data;Descrição;Valor',
   '05/11/2026;Mercado Central;-45,90',

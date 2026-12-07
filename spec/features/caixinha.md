@@ -396,7 +396,7 @@ devs: 1
 - executor: pleno
 - decidir: onde memorizar a alocação no `M()` do Nucleo e como o `resumo` soma a parte de sobra do mês
 
-### T-036 — Servidor: categoria técnica e saldo corrido [pendente]
+### T-036 — Servidor: categoria técnica e saldo corrido [concluida]
 - refs: AC-063, AC-069, AC-070
 - depende: T-034
 - motivo_depende: muda o contrato, operações e backup da caixinha no servidor que a 3.8.0 (T-025 a T-034) entregou

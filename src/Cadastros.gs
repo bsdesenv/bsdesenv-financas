@@ -44,6 +44,9 @@ function validarRec_(r, idsCategoria) {
 
 function salvarRec_(m, r) {
   var novo = validarRec_(r, mapaIds_(m.cats));
+  if (m.cfg.categoriaResgate && novo.categoriaId === m.cfg.categoriaResgate) {
+    throw new Error('a categoria do resgate da caixinha não tem recorrência');
+  }
   var i = indice_(m.rec, 'id', novo.id);
   if (i >= 0) m.rec[i] = novo; else m.rec.push(novo);
   m.sujo.recorrencias = true;
@@ -96,7 +99,7 @@ function apagarCartao_(m, id) {
   }
 }
 
-/** Valida um movimento da caixinha; valor assinado: positivo guarda, negativo resgata. */
+/** Valida uma entrada da caixinha; só valor positivo (o resgate é um lançamento na categoria técnica). */
 function validarCaixinha_(e) {
   if (!e || typeof e !== 'object') throw new Error('movimento da caixinha vazio');
   var id = String(e.id);
@@ -106,6 +109,7 @@ function validarCaixinha_(e) {
   var dia = (e.dia === null || e.dia === undefined || e.dia === '') ? null : inteiro_(e.dia, 1, 31, 'dia');
   if (dia !== null && dia > diasNoMes_(ano, mes)) throw new Error('dia inválido para o mês: ' + dia);
   var valor = arred_(Number(e.valor));
+  if (isFinite(valor) && valor < 0) throw new Error('a caixinha só aceita entrada positiva');
   if (!isFinite(valor) || valor === 0 || Math.abs(valor) >= 1e9) throw new Error('valor inválido');
   return {
     id: id, ano: ano, mes: mes, dia: dia,
@@ -113,31 +117,85 @@ function validarCaixinha_(e) {
   };
 }
 
-/** Saldo da caixinha sem o movimento dado, para editar e apagar sem se contar. */
-function saldoCaixinhaSem_(m, id) {
-  var s = 0;
-  m.caixinha.forEach(function (c) { if (c.id !== id) s += c.valor; });
-  return arred_(s);
+/**
+ * Saldo corrido da caixinha: nenhum ponto abaixo de zero, na ordem (ano, mes, dia, peso, id).
+ * Peso 0 = entrada de fora; 1 = resgate; 2 = sobra (id cAAAAMM), no dia 32 do mês de origem.
+ * Dia vazio conta como 0 (antes do dia 1). Conta em centavos.
+ * `resgates` são lançamentos da categoria de resgate; resgate com valor não positivo reprova.
+ */
+function saldoCorridoOk_(caixinha, resgates) {
+  var itens = [];
+  var i;
+  for (i = 0; i < caixinha.length; i++) {
+    var c = caixinha[i];
+    var sobra = /^c\d{6}$/.test(c.id);
+    itens.push({ ano: Number(c.ano), mes: Number(c.mes), dia: sobra ? 32 : (Number(c.dia) || 0), peso: sobra ? 2 : 0, id: String(c.id), cent: Math.round(Number(c.valor) * 100) });
+  }
+  for (i = 0; i < resgates.length; i++) {
+    var r = resgates[i];
+    if (!(Number(r.valor) > 0)) return false;
+    itens.push({ ano: Number(r.ano), mes: Number(r.mes), dia: Number(r.dia) || 0, peso: 1, id: String(r.id), cent: -Math.round(Number(r.valor) * 100) });
+  }
+  itens.sort(function (a, b) {
+    if (a.ano !== b.ano) return a.ano - b.ano;
+    if (a.mes !== b.mes) return a.mes - b.mes;
+    if (a.dia !== b.dia) return a.dia - b.dia;
+    if (a.peso !== b.peso) return a.peso - b.peso;
+    return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
+  });
+  var saldo = 0;
+  for (i = 0; i < itens.length; i++) {
+    saldo += itens[i].cent;
+    if (saldo < 0) return false;
+  }
+  return true;
+}
+
+/** Lançamentos da categoria de resgate (todos os anos); lista vazia se a categoria não existe na config. */
+function resgatesCaixinha_(lanc, categoriaResgate) {
+  if (!categoriaResgate) return [];
+  return lanc.filter(function (l) { return l.categoriaId === categoriaResgate; });
+}
+
+/** Cópia da lista com o item novo no lugar do de mesmo id (ou no fim). */
+function listaCom_(lista, novo) {
+  var out = lista.slice();
+  var i = indice_(out, 'id', novo.id);
+  if (i >= 0) out[i] = novo; else out.push(novo);
+  return out;
 }
 
 function salvarCaixinha_(m, e) {
   var novo = validarCaixinha_(e);
-  if (arred_(saldoCaixinhaSem_(m, novo.id) + novo.valor) < 0) {
-    throw new Error('o saldo da caixinha não pode ficar negativo');
+  if (!saldoCorridoOk_(listaCom_(m.caixinha, novo), resgatesCaixinha_(m.lanc, m.cfg.categoriaResgate))) {
+    throw new Error('o saldo da caixinha não pode ficar negativo em nenhuma data');
   }
   var i = indice_(m.caixinha, 'id', novo.id);
   if (i >= 0) m.caixinha[i] = novo; else m.caixinha.push(novo);
   m.sujo.caixinha = true;
 }
 
-/** Apaga o movimento; recusa se o saldo ficaria negativo sem ele. Id que não existe não é erro. */
+/** Apaga a entrada; recusa se o saldo corrido ficaria negativo sem ela. Id que não existe não é erro. */
 function apagarCaixinha_(m, id) {
   id = String(id);
   var i = indice_(m.caixinha, 'id', id);
   if (i < 0) return;
-  if (saldoCaixinhaSem_(m, id) < 0) throw new Error('apagar deixaria o saldo da caixinha negativo');
+  var resto = m.caixinha.filter(function (c) { return c.id !== id; });
+  if (!saldoCorridoOk_(resto, resgatesCaixinha_(m.lanc, m.cfg.categoriaResgate))) {
+    throw new Error('apagar deixaria o saldo da caixinha negativo em alguma data');
+  }
   m.caixinha.splice(i, 1);
   m.sujo.caixinha = true;
+}
+
+/** Cópia da lista base com os itens novos no lugar dos de mesmo id (ou no fim). */
+function listaMescla_(base, novos) {
+  var out = base.slice();
+  novos.forEach(function (n) {
+    var i = indice_(out, 'id', n.id);
+    if (i >= 0) out[i] = n; else out.push(n);
+  });
+  return out;
 }
 
 /**
@@ -178,6 +236,18 @@ function importar_(m, op) {
   if (!cats.length) throw new Error('o arquivo não tem categorias válidas');
 
   var ids = mapaIds_(mesclar ? m.cats.concat(cats) : cats);
+  var catsFinais = mesclar ? listaMescla_(m.cats, cats) : cats;
+  var rendaFinal_ = function (id) {
+    var k = indice_(catsFinais, 'id', id);
+    return k >= 0 && catsFinais[k].grupo === 'renda';
+  };
+  var resgateImp = d.config && texto_(d.config.categoriaResgate).trim();
+  var resgateFinal = m.cfg.categoriaResgate || '';
+  if (resgateImp && rendaFinal_(resgateImp) && (!mesclar || !resgateFinal)) {
+    resgateFinal = resgateImp;
+  } else if (resgateFinal && !rendaFinal_(resgateFinal)) {
+    resgateFinal = '';
+  }
   var lanc = [];
   var orc = [];
   Object.keys(d.anos).forEach(function (a) {
@@ -204,6 +274,7 @@ function importar_(m, op) {
         var v = arred_(Number(bruto));
         var nMes = Number(mes);
         if (!ids[cid]) return ignora_('categoria inexistente');
+        if (cid === resgateFinal) return ignora_('a categoria do resgate da caixinha não tem plano');
         if (!(nMes >= 1 && nMes <= 12) || Math.floor(nMes) !== nMes) return ignora_('mês inválido');
         if (!isFinite(v) || v < 0 || v >= 1e9) return ignora_('valor inválido');
         orc.push({ ano: String(Number(a)), categoriaId: cid, mes: nMes, valor: v });
@@ -216,6 +287,7 @@ function importar_(m, op) {
   (Array.isArray(d.recorrencias) ? d.recorrencias : []).forEach(function (r, i) {
     try {
       var rec = validarRec_(r, ids);
+      if (rec.categoriaId === resgateFinal) throw new Error('a categoria do resgate da caixinha não tem recorrência');
       var j = indice_(recs, 'id', rec.id);
       if (j >= 0) recs[j] = rec; else recs.push(rec);
       resumo.recorrencias.aceitas++;
@@ -250,15 +322,14 @@ function importar_(m, op) {
       motivo_('movimento da caixinha ' + ((x && typeof x === 'object' && x.id !== undefined) ? x.id : '#' + (i + 1)) + ': ' + msg_(e));
     }
   });
-  if (caixinha.length || !mesclar) {
-    var cxFinal = mesclar ? m.caixinha.slice() : [];
-    caixinha.forEach(function (x) {
-      var j = indice_(cxFinal, 'id', x.id);
-      if (j >= 0) cxFinal[j] = x; else cxFinal.push(x);
-    });
-    if (arred_(cxFinal.reduce(function (s, x) { return s + x.valor; }, 0)) < 0) {
-      throw new Error('a caixinha do backup deixaria o saldo negativo');
-    }
+  var cxFinal = mesclar ? listaMescla_(m.caixinha, caixinha) : caixinha;
+  var lancFinal = mesclar ? listaMescla_(m.lanc, lanc) : lanc;
+  var resgatesFinal = resgatesCaixinha_(lancFinal, resgateFinal);
+  if (resgatesFinal.some(function (l) { return !(l.valor > 0); })) {
+    throw new Error('o backup tem resgate da caixinha com valor negativo');
+  }
+  if (!saldoCorridoOk_(cxFinal, resgatesFinal)) {
+    throw new Error('a caixinha do backup deixaria o saldo negativo em alguma data');
   }
 
   if (mesclar) {
@@ -324,6 +395,7 @@ function importar_(m, op) {
   } else if (m.cfg.categoriaGuardar && indice_(m.cats, 'id', m.cfg.categoriaGuardar) < 0) {
     delete m.cfg.categoriaGuardar;
   }
+  if (resgateFinal) m.cfg.categoriaResgate = resgateFinal; else delete m.cfg.categoriaResgate;
   var sobra = d.config && texto_(d.config.categoriaSobra).trim();
   if (sobra && ehRenda_(m, sobra) && (!mesclar || !m.cfg.categoriaSobra)) {
     m.cfg.categoriaSobra = sobra;

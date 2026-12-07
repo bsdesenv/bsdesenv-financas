@@ -48,6 +48,13 @@ function mapaIds_(cats) {
 
 function salvarLanc_(m, l) {
   var novo = validarLanc_(l, l && l.ano, mapaIds_(m.cats));
+  var cr = m.cfg.categoriaResgate;
+  if (cr && novo.categoriaId === cr) {
+    if (!(novo.valor > 0)) throw new Error('o resgate da caixinha precisa ser positivo');
+    if (!saldoCorridoOk_(m.caixinha, resgatesCaixinha_(listaCom_(m.lanc, novo), cr))) {
+      throw new Error('o resgate deixaria o saldo da caixinha negativo em alguma data');
+    }
+  }
   var i = indice_(m.lanc, 'id', novo.id);
   if (i >= 0) m.lanc[i] = novo; else m.lanc.push(novo);
   m.sujo.lancamentos = true;
@@ -85,6 +92,9 @@ function salvarCat_(m, c) {
     if (nova.grupo !== 'renda' && m.cfg.categoriaSobra === nova.id) {
       throw new Error('a categoria da sobra transportada precisa ser de renda');
     }
+    if (nova.grupo !== 'renda' && m.cfg.categoriaResgate === nova.id) {
+      throw new Error('a categoria do resgate da caixinha precisa ser de renda');
+    }
     if ((antes === 'renda') !== (nova.grupo === 'renda')) {
       var usada = m.lanc.some(function (l) { return l.categoriaId === nova.id; });
       if (usada) throw new Error('a categoria tem lançamentos e não pode mudar entre renda e gasto');
@@ -99,6 +109,7 @@ function apagarCat_(m, id) {
   var usada = m.lanc.some(function (l) { return l.categoriaId === id; });
   if (m.cfg.categoriaGuardar && m.cfg.categoriaGuardar === id) throw new Error('a categoria de economia não pode ser apagada');
   if (m.cfg.categoriaSobra && m.cfg.categoriaSobra === id) throw new Error('a categoria da sobra transportada não pode ser apagada');
+  if (m.cfg.categoriaResgate && m.cfg.categoriaResgate === id) throw new Error('a categoria do resgate da caixinha não pode ser apagada');
   if (usada) throw new Error('a categoria tem lançamentos e não pode ser apagada');
   var recsCat = m.rec.filter(function (r) { return r.categoriaId === id; });
   if (recsCat.length) {
@@ -120,6 +131,7 @@ function salvarOrc_(m, op) {
   var mes = inteiro_(op.mes, 1, 12, 'mês');
   var cid = String(op.categoriaId);
   if (!mapaIds_(m.cats)[cid]) throw new Error('categoria inexistente: ' + cid);
+  if (m.cfg.categoriaResgate && cid === m.cfg.categoriaResgate) throw new Error('a categoria do resgate da caixinha não tem plano');
   var vazio = op.valor === null || op.valor === undefined || op.valor === '' || Number(op.valor) === 0;
   var valor = vazio ? 0 : arred_(Number(op.valor));
   if (!vazio && (!isFinite(valor) || valor < 0 || valor >= 1e9)) throw new Error('valor de plano inválido');
@@ -283,6 +295,20 @@ function salvarCfg_(m, chave, valor) {
     } else {
       if (!ehRenda_(m, vs)) throw new Error('categoria da sobra inválida: ' + vs);
       m.cfg.categoriaSobra = vs;
+    }
+  } else if (chave === 'categoriaResgate') {
+    var vr = texto_(valor).trim();
+    if (!vr) {
+      delete m.cfg.categoriaResgate;
+    } else {
+      if (!ehRenda_(m, vr)) throw new Error('categoria do resgate inválida: ' + vr);
+      if (m.orc.some(function (o) { return o.categoriaId === vr; }) || m.rec.some(function (r) { return r.categoriaId === vr; })) {
+        throw new Error('a categoria do resgate da caixinha não pode ter plano nem recorrência');
+      }
+      var resgatesNovos = resgatesCaixinha_(m.lanc, vr);
+      if (resgatesNovos.some(function (l) { return !(l.valor > 0); })) throw new Error('a categoria tem lançamento negativo e não serve de resgate');
+      if (!saldoCorridoOk_(m.caixinha, resgatesNovos)) throw new Error('os lançamentos da categoria deixariam o saldo da caixinha negativo em alguma data');
+      m.cfg.categoriaResgate = vr;
     }
   } else if (chave === 'tema') {
     if (TEMAS.indexOf(valor) < 0) throw new Error('tema inválido');

@@ -22,24 +22,24 @@
       "tipo": "SERVER_JS",
       "caminho": "src/Dados.gs",
       "editor": "Dados.gs",
-      "bytes": 8227,
-      "sha256": "8b27c12b1bfda63542f83e481ad17e099146c80fcd43c4a930025ee73fe1beb1"
+      "bytes": 8279,
+      "sha256": "5efb91e0e0057b42e82df8b9605bd48f6accebee5f160a2401a758332d1c3aa6"
     },
     {
       "nome": "Operacoes",
       "tipo": "SERVER_JS",
       "caminho": "src/Operacoes.gs",
       "editor": "Operacoes.gs",
-      "bytes": 11465,
-      "sha256": "c63ed0510bd53c43c7f86a63654170632f088ce355df6c62ec5baf915124c4ef"
+      "bytes": 13129,
+      "sha256": "9eca807d924e999a952e6c7bb35b2d9e99ab1500a5c8ccf76ab495d093de65e8"
     },
     {
       "nome": "Cadastros",
       "tipo": "SERVER_JS",
       "caminho": "src/Cadastros.gs",
       "editor": "Cadastros.gs",
-      "bytes": 14049,
-      "sha256": "75308665b67fca29f840d95988de8a2ae223733a4e94ffd8ae948547267e23dc"
+      "bytes": 17470,
+      "sha256": "e7502639967e10c2e057765f44c9b40fe5f616bafe5892d21b4bb502e5a704d3"
     },
     {
       "nome": "Utilidades",
@@ -70,16 +70,16 @@
       "tipo": "HTML",
       "caminho": "src/Dominio.html",
       "editor": "Dominio.html",
-      "bytes": 35829,
-      "sha256": "b468ac49c19f0eaaa82d14ddf6cc5d0280a29634967d5b594d5ad480da064e24"
+      "bytes": 39576,
+      "sha256": "62509dbcb02194077b9df9c23e33acd1b0c5f7d3e7748d901128cf1def2f8030"
     },
     {
       "nome": "Nucleo",
       "tipo": "HTML",
       "caminho": "src/Nucleo.html",
       "editor": "Nucleo.html",
-      "bytes": 20689,
-      "sha256": "494e090b8cd38be3e65be1e9e7f7040914cb5e2cfb26d7d7b8c260ed975714ee"
+      "bytes": 22227,
+      "sha256": "26fc8be8c90a26cbc4cc6bf5a60381c8d5ff3b41ba0d5fa2652dfc887acd2d20"
     },
     {
       "nome": "Componentes",

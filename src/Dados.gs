@@ -219,6 +219,7 @@ function paraCliente_(m) {
     fechados: fechados_(m.cfg),
     categoriaGuardar: m.cfg.categoriaGuardar || '',
     categoriaSobra: m.cfg.categoriaSobra || '',
+    categoriaResgate: m.cfg.categoriaResgate || '',
     atualizadoEm: m.cfg.atualizadoEm || '',
     categorias: m.cats.slice().sort(function (a, b) { return a.ordem - b.ordem; }),
     recorrencias: m.rec.map(function (r) {

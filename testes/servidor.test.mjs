@@ -961,7 +961,7 @@ test('caixinha: planilha sem a aba abre sem criá-la; a primeira gravação cria
 
 test('caixinha: cria, edita pelo id, apaga e recusa o inválido', () => {
   const { ctx, planilha } = criarServidor(planilhaV1());
-  let r = sinc(ctx, 0, [cx('c202611'), cx('cmanual1', { valor: -40, descricao: 'Resgate' })]);
+  let r = sinc(ctx, 0, [cx('c202611'), cx('cmanual1', { valor: 40, descricao: 'Guardado' })]);
   assert.equal(r.aplicadas, 2);
   assert.equal(planilha.ler('caixinha').length, 2);
 
@@ -972,7 +972,7 @@ test('caixinha: cria, edita pelo id, apaga e recusa o inválido', () => {
 
   r = sinc(ctx, 2, [cx('cmanual1', { valor: -200 })]);
   assert.equal(r.rejeitadas.length, 1);
-  assert.match(r.rejeitadas[0].motivo, /saldo da caixinha não pode ficar negativo/);
+  assert.match(r.rejeitadas[0].motivo, /só aceita entrada positiva/);
 
   const invalidos = [
     cx('z1', { valor: 0 }),
@@ -994,10 +994,10 @@ test('caixinha: cria, edita pelo id, apaga e recusa o inválido', () => {
 
 test('caixinha: apagar recusa se o saldo ficaria negativo', () => {
   const { ctx, planilha } = criarServidor(planilhaV1());
-  sinc(ctx, 0, [cx('c202611', { valor: 100 }), cx('cmanual1', { valor: -60 })]);
+  sinc(ctx, 0, [catResgate, cx('c202611', { valor: 100 }), cx('cmanual1', { valor: 20, mes: 12, dia: 1 }), cfgResgate, resgate('r1', { mes: 12, dia: 5, valor: 60 })]);
   const r = sinc(ctx, 1, [{ t: 'caixinha-', id: 'c202611' }]);
   assert.equal(r.rejeitadas.length, 1);
-  assert.match(r.rejeitadas[0].motivo, /negativo/);
+  assert.match(r.rejeitadas[0].motivo, /negativo em alguma data/);
   assert.equal(planilha.ler('caixinha').length, 2);
 });
 
@@ -1009,7 +1009,7 @@ test('caixinha: importar v4, v3 e os modos mesclar e substituir', () => {
     anos: { 2026: { lancamentos: [], orcamento: {} } },
     caixinha: [
       { id: 'c202611', ano: 2026, mes: 11, dia: 30, descricao: 'Sobra de novembro', valor: 100 },
-      { id: 'cmanual1', ano: 2026, mes: 12, dia: 1, descricao: 'Guardado', valor: -40 },
+      { id: 'cmanual1', ano: 2026, mes: 12, dia: 1, descricao: 'Guardado', valor: 40 },
     ],
   };
 
@@ -1022,7 +1022,7 @@ test('caixinha: importar v4, v3 e os modos mesclar e substituir', () => {
     ...base,
     caixinha: [
       { id: 'c202611', ano: 2026, mes: 11, dia: 30, descricao: 'Sobra de novembro', valor: 150 },
-      { id: 'cmanual2', ano: 2026, mes: 12, dia: 2, descricao: 'Guardado', valor: -20 },
+      { id: 'cmanual2', ano: 2026, mes: 12, dia: 2, descricao: 'Guardado', valor: 20 },
     ],
   } }]);
   const d = JSON.parse(r.dados);
@@ -1050,9 +1050,156 @@ test('caixinha: importar v4, v3 e os modos mesclar e substituir', () => {
   r = sinc(ctx, 6, [{ t: 'importar', modo: 'substituir', confirmado: true, dados: {
     ...base, caixinha: [{ id: 'cxneg', ano: 2026, mes: 11, dia: 30, descricao: 'x', valor: -100 }],
   } }]);
+  assert.equal(r.aplicadas, 1);
+  assert.equal(r.importacao.caixinha.ignorados, 1);
+  assert.ok(r.importacao.motivos.some((t) => /movimento da caixinha cxneg: a caixinha só aceita entrada positiva/.test(t)));
+  assert.deepEqual(planilha.ler('caixinha'), [], 'a entrada negativa não foi gravada');
+});
+
+const catResgate = { t: 'cat', c: { id: 'resg', nome: 'Resgate Caixinha', grupo: 'renda', ordem: 9 } };
+const cfgResgate = { t: 'cfg', k: 'categoriaResgate', v: 'resg' };
+const resgate = (id, extra = {}) => lanc(id, { mes: 12, dia: 5, categoriaId: 'resg', descricao: 'Resgate', valor: 50, ...extra });
+
+test('categoriaResgate: só renda existente, volta em carregar e protege a categoria', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  assert.equal(JSON.parse(ctx.carregar()).categoriaResgate, '');
+  let r = sinc(ctx, 0, [
+    { t: 'cfg', k: 'categoriaResgate', v: 'mercado' },
+    { t: 'cfg', k: 'categoriaResgate', v: 'fantasma' },
+    catResgate,
+    cfgResgate,
+  ]);
+  assert.deepEqual(r.rejeitadas.map((x) => x.i), [0, 1]);
+  assert.match(r.rejeitadas[0].motivo, /categoria do resgate inválida: mercado/);
+  assert.equal(JSON.parse(ctx.carregar()).categoriaResgate, 'resg');
+  assert.equal(cfgDe(planilha).categoriaResgate, 'resg');
+
+  r = sinc(ctx, r.revisao, [
+    { t: 'cat', c: { id: 'resg', nome: 'Resgate Caixinha', grupo: 'variavel', ordem: 9 } },
+    { t: 'cat-', id: 'resg' },
+  ]);
+  assert.equal(r.rejeitadas.length, 2);
+  assert.match(r.rejeitadas[0].motivo, /resgate da caixinha precisa ser de renda/);
+  assert.match(r.rejeitadas[1].motivo, /resgate da caixinha não pode ser apagada/);
+
+  r = sinc(ctx, r.revisao, [{ t: 'cfg', k: 'categoriaResgate', v: '' }]);
+  assert.equal(r.aplicadas, 1);
+  assert.equal(JSON.parse(ctx.carregar()).categoriaResgate, '');
+  assert.equal(cfgDe(planilha).categoriaResgate, undefined);
+});
+
+test('categoriaResgate: orc e rec na categoria são recusados', () => {
+  const { ctx } = criarServidor(planilhaV1());
+  let r = sinc(ctx, 0, [catResgate, cfgResgate]);
+  assert.equal(r.rejeitadas.length, 0);
+  r = sinc(ctx, r.revisao, [
+    { t: 'orc', ano: 2026, categoriaId: 'resg', mes: 4, valor: 100 },
+    { t: 'rec', r: { id: 'rsal2', categoriaId: 'resg', descricao: 'Extra', valor: 10, dia: 5, inicio: 202601, ativa: 1, automatico: 0 } },
+    { t: 'orc', ano: 2026, categoriaId: 'salario', mes: 4, valor: 100 },
+  ]);
+  assert.deepEqual(r.rejeitadas.map((x) => x.i), [0, 1]);
+  assert.match(r.rejeitadas[0].motivo, /resgate da caixinha não tem plano/);
+  assert.match(r.rejeitadas[1].motivo, /resgate da caixinha não tem recorrência/);
+});
+
+test('categoriaResgate: cfg recusa categoria com plano, recorrência ou lançamentos que estourariam o saldo', () => {
+  const { ctx } = criarServidor(planilhaV1());
+  let r = sinc(ctx, 0, [catResgate, { t: 'orc', ano: 2026, categoriaId: 'resg', mes: 3, valor: 100 }, cfgResgate]);
+  assert.deepEqual(r.rejeitadas.map((x) => x.i), [2]);
+  assert.match(r.rejeitadas[0].motivo, /não pode ter plano nem recorrência/);
+  r = sinc(ctx, r.revisao, [{ t: 'cfg', k: 'categoriaResgate', v: 'salario' }]);
+  assert.match(r.rejeitadas[0].motivo, /deixariam o saldo da caixinha negativo/, 'x0003 de 5000 em salário, sem caixinha');
+});
+
+test('resgate: lanc na categoria recusa saldo corrido negativo (nova, editada, movida e com id repetido)', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  sinc(ctx, 0, [catResgate, cfgResgate]);
+  let rev = ctx.estado().revisao;
+  const rg = (id, extra = {}) => resgate(id, { categoriaId: 'resg', ...extra });
+
+  let r = sinc(ctx, rev, [rg('r0')]);
+  assert.match(r.rejeitadas[0].motivo, /resgate deixaria o saldo da caixinha negativo em alguma data/, 'sem saldo');
+
+  r = sinc(ctx, r.revisao, [cx('cmanual1', { valor: 100, mes: 12, dia: 10 })]);
+  r = sinc(ctx, r.revisao, [rg('r1', { dia: 9 })]);
+  assert.match(r.rejeitadas[0].motivo, /negativo em alguma data/, 'resgate antes da entrada');
+  r = sinc(ctx, r.revisao, [rg('r1', { dia: 10, valor: 100 }), rg('r2', { dia: 10, valor: 0.01 })]);
+  assert.equal(r.aplicadas, 1, 'no mesmo dia o de fora vem antes; o centavo acima do saldo é recusado');
   assert.equal(r.rejeitadas.length, 1);
-  assert.match(r.rejeitadas[0].motivo, /caixinha do backup deixaria o saldo negativo/);
-  assert.deepEqual(planilha.ler('caixinha'), [], 'a importação recusada não gravou nada');
+
+  r = sinc(ctx, r.revisao, [rg('r1', { dia: 10, valor: 100.01 })]);
+  assert.equal(r.rejeitadas.length, 1, 'editar para mais passa do saldo');
+  r = sinc(ctx, r.revisao, [rg('r1', { dia: 10, valor: 40 })]);
+  assert.equal(r.aplicadas, 1);
+  assert.equal(planilha.ler('lancamentos').filter((l) => l[4] === 'resg').length, 1, 'o mesmo id atualiza');
+
+  r = sinc(ctx, r.revisao, [lanc('x0002', { categoriaId: 'resg', valor: 500, mes: 12, dia: 11 })]);
+  assert.equal(r.rejeitadas.length, 1, 'mover lançamento comum para a categoria confere o saldo');
+  r = sinc(ctx, r.revisao, [rg('r3', { valor: -5, dia: 11 })]);
+  assert.match(r.rejeitadas[0].motivo, /precisa ser positivo/);
+
+  r = sinc(ctx, r.revisao, [lanc('r1', { categoriaId: 'mercado', valor: 40 })]);
+  assert.equal(r.aplicadas, 1, 'tirar o lançamento da categoria só aumenta o saldo');
+  r = sinc(ctx, r.revisao, [rg('r1', { dia: 10, valor: 40 }), { t: 'lanc-', id: 'r1' }]);
+  assert.equal(r.aplicadas, 2, 'apagar resgate não é conferido');
+  assert.equal(planilha.ler('lancamentos').filter((l) => l[4] === 'resg').length, 0);
+});
+
+test('resgate: sobra tem dia 32 e só cobre resgate de mês posterior; caixinha e caixinha- conferem a ordem', () => {
+  const { ctx } = criarServidor(planilhaV1());
+  sinc(ctx, 0, [catResgate, cfgResgate, cx('c202611', { valor: 100 })]);
+  const rg = (id, extra = {}) => resgate(id, { categoriaId: 'resg', ...extra });
+  let r = sinc(ctx, ctx.estado().revisao, [rg('rn', { mes: 11, dia: 30, valor: 10 })]);
+  assert.equal(r.rejeitadas.length, 1, 'resgate no mês da sobra vem antes dela (dia 32)');
+  r = sinc(ctx, r.revisao, [rg('rd', { mes: 12, dia: 1, valor: 100 })]);
+  assert.equal(r.aplicadas, 1);
+
+  r = sinc(ctx, r.revisao, [cx('c202611', { valor: 99.99 })]);
+  assert.match(r.rejeitadas[0].motivo, /saldo da caixinha não pode ficar negativo em nenhuma data/, 'editar entrada para menos');
+  r = sinc(ctx, r.revisao, [cx('c202611', { mes: 12, dia: 1 })]);
+  assert.equal(r.rejeitadas.length, 1, 'mudar a data da entrada para depois do resgate');
+  r = sinc(ctx, r.revisao, [cx('cmanual1', { valor: 5, mes: 12, dia: 1 })]);
+  assert.equal(r.aplicadas, 1, 'entrada nova passa');
+  r = sinc(ctx, r.revisao, [{ t: 'caixinha-', id: 'c202611' }, { t: 'caixinha-', id: 'cmanual1' }]);
+  assert.equal(r.rejeitadas.length, 1, 'caixinha- que deixe negativo é recusado');
+  assert.match(r.rejeitadas[0].motivo, /apagar deixaria o saldo da caixinha negativo em alguma data/);
+});
+
+test('importar: restaura categoriaResgate e recusa saldo corrido negativo e resgate negativo', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  const base = {
+    versao: 4,
+    categorias: [{ id: 'salario', nome: 'Salário', grupo: 'renda', ordem: 1 }, { id: 'mercado', nome: 'Mercado', grupo: 'variavel', ordem: 2 }],
+    caixinha: [{ id: 'c202611', ano: 2026, mes: 11, dia: 30, descricao: 'Sobra', valor: 100 }],
+    config: { categoriaResgate: 'salario' },
+  };
+  const anos = (lancamentos, orcamento = {}) => ({ 2026: { lancamentos, orcamento } });
+  const rg = (id, valor, mes = 12, dia = 1) => ({ id, mes, dia, categoriaId: 'salario', descricao: 'Resgate', valor });
+
+  let r = sinc(ctx, 0, [{ t: 'importar', modo: 'substituir', confirmado: true, dados: { ...base, anos: anos([rg('r1', 100)]) } }]);
+  assert.equal(r.aplicadas, 1);
+  assert.equal(JSON.parse(r.dados).categoriaResgate, 'salario');
+  assert.equal(cfgDe(planilha).categoriaResgate, 'salario');
+
+  r = sinc(ctx, r.revisao, [{ t: 'importar', modo: 'substituir', confirmado: true, dados: { ...base, anos: anos([rg('r1', 100.01)]) } }]);
+  assert.match(r.rejeitadas[0].motivo, /caixinha do backup deixaria o saldo negativo em alguma data/);
+  r = sinc(ctx, r.revisao, [{ t: 'importar', modo: 'substituir', confirmado: true, dados: { ...base, anos: anos([rg('r1', 50, 11, 30)]) } }]);
+  assert.match(r.rejeitadas[0].motivo, /negativo em alguma data/, 'resgate antes da sobra');
+  r = sinc(ctx, r.revisao, [{ t: 'importar', modo: 'substituir', confirmado: true, dados: { ...base, anos: anos([rg('r1', -10)]) } }]);
+  assert.match(r.rejeitadas[0].motivo, /resgate da caixinha com valor negativo/);
+
+  r = sinc(ctx, r.revisao, [{ t: 'importar', modo: 'mesclar', confirmado: true, dados: { ...base, anos: anos([rg('r2', 0.01, 12, 1)]) } }]);
+  assert.match(r.rejeitadas[0].motivo, /negativo em alguma data/, 'mesclar soma ao que já existe');
+
+  r = sinc(ctx, r.revisao, [{ t: 'importar', modo: 'substituir', confirmado: true, dados: { ...base, anos: anos([], { salario: { 3: 100 } }), recorrencias: [{ id: 'rsal', categoriaId: 'salario', descricao: 'x', valor: 1, dia: 1, inicio: 202601, ativa: 1, automatico: 0 }] } }]);
+  assert.equal(r.aplicadas, 1);
+  assert.equal(r.importacao.planos.ignorados, 1);
+  assert.equal(r.importacao.recorrencias.ignoradas, 1);
+  assert.ok(r.importacao.motivos.some((t) => /resgate da caixinha não tem plano/.test(t)));
+
+  const outro = criarServidor(planilhaV1());
+  r = sinc(outro.ctx, 0, [{ t: 'importar', modo: 'substituir', confirmado: true, dados: { ...base, config: { categoriaResgate: 'mercado' }, anos: anos([]) } }]);
+  assert.equal(JSON.parse(r.dados).categoriaResgate, '', 'categoria que não é de renda não vira resgate');
 });
 
 const cx = (id, extra = {}) => ({

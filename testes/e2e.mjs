@@ -32,9 +32,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------- ambiente: servidor + página ---------- */
 // `copiada: false` deixa a cópia da versão por fazer, para os cenários dela; nos outros, o app já abriu uma vez e o cartão do atalho não aparece.
+// A marca de cópia recente (10 min) sai junto: sem isso, a primeira abertura da página mostraria o cartão em todo cenário.
 function criarAmbiente(abas, { copiada = true } = {}) {
   const servidor = criarServidor(abas);
-  if (copiada) servidor.ctx.carregar();
+  if (copiada) { servidor.ctx.carregar(); servidor.planilha.cache.itens.clear(); }
   const amb = { servidor, falhar: false };
   amb.ponte = async (fn, args) => {
     await sleep(25);

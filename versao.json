@@ -1,11 +1,12 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.8.1",
-  "ref": "v3.8.1",
+  "versao": "3.8.2",
+  "ref": "v3.8.2",
   "data": "2026-12-07",
   "novidades": [
-    "Atualização da 3.8.0 quebrava o app",
-    "Aviso de versão nova em até 1 h"
+    "Página de recuperação",
+    "Instalador sem o app",
+    "Ensaio automático antes de publicar"
   ],
   "arquivos": [
     {
@@ -13,8 +14,8 @@
       "tipo": "SERVER_JS",
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
-      "bytes": 4704,
-      "sha256": "405d1d89a1cee4b64d9a6e391cfc14a9b2aa9162554cfe5bd42c26095f54c5df"
+      "bytes": 7099,
+      "sha256": "c5df05618828a8272311aeadf9ab59b5441a38da45a3c379153598eb7f0ab693"
     },
     {
       "nome": "Dados",

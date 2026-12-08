@@ -102,6 +102,37 @@ await caso('instalar: quatro etapas, uma por vez, e as quatro com ✓ antes do s
   await p.close();
 });
 
+await caso('sem o app: "Já tem o Finanças e ele não abre?" aceita ID e endereço do editor e passa à atualização do projeto na mesma página', async () => {
+  const ID = 'AKfycbxFAKEscriptFAKEscriptFAKE0001';
+  const p = await abrir('pronto-para-instalar');
+  exige(!(await p.$eval('#recuperar', (d) => d.open)), 'o bloco começa recolhido');
+  await p.click('#recuperar summary');
+  exige(/Configurações do projeto/.test(await p.$eval('#recuperar', (d) => d.innerText)), 'diz onde achar o ID do script');
+  /* sem ID: erro claro, sem sair da tela */
+  await p.type('#recuperar-id', 'https://example.com/qualquer');
+  await p.click('#recuperar-ir');
+  exige(/Não achei um ID/.test(await p.$eval('#recuperar-erro', (e) => e.textContent)) && !(await p.$eval('#recuperar-erro', (e) => e.hidden)), 'erro claro sem ID');
+  exige(!p.url().includes('script='), 'não navegou');
+  /* cada formato troca a tela para a atualização daquele projeto, no mesmo endereço */
+  const formatos = [ID, ` https://script.google.com/home/projects/${ID}/edit `, `https://script.google.com/macros/d/${ID}/edit?pli=1`, `https://script.google.com/d/${ID}/edit`];
+  for (const entrada of formatos) {
+    const q = await abrir('pronto-para-instalar');
+    const antes = q.url();
+    await q.click('#recuperar summary');
+    await q.type('#recuperar-id', entrada);
+    await q.click('#recuperar-ir');
+    await esperarTexto(q, /Atualizar Finanças Casa/);
+    exige(q.url() === antes, 'mudou de endereço: ' + q.url());
+    exige((await q.evaluate(() => window.__args.estado[0])) === ID, 'o estado() recebeu o ID com a entrada ' + entrada);
+    await q.close();
+  }
+  /* sem SCRIPT o bloco aparece; com SCRIPT (atualizar) não */
+  const a = await abrir('atualizar');
+  exige(!(await a.$('#recuperar')), 'no modo atualizar o bloco não aparece');
+  await a.close();
+  await p.close();
+});
+
 await caso('falha em criarProjeto: etapa, planilha na lixeira, tentar de novo, à mão e detalhe', async () => {
   const p = await ateInstalar('instalar-erro');
   await p.click('#instalar');

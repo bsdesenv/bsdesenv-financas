@@ -115,14 +115,22 @@ export function criarPlanilha(abasIniciais = {}) {
   return { ss, abas, ler, contagem, zerarContagem };
 }
 
-function avaliarTemplate(nome, incluir) {
-  const html = fs.readFileSync(path.join(SRC, nome + '.html'), 'utf8');
+function avaliarTemplate(html, incluir) {
   return html.replace(/<\?!=\s*incluir\('(\w+)'\);?\s*\?>/g, (_, arq) => incluir(arq));
 }
 
 /** Carrega os arquivos do servidor num contexto isolado, com as APIs falsas. */
+// opcoes.codigo: texto do servidor no lugar dos arquivos de src/.
+// opcoes.html: { nome: texto } — só esses arquivos HTML existem, como num projeto instalado; os
+//   outros dão o mesmo erro do Apps Script. Sem ele, lê de src/.
+// opcoes.planilha: uma planilha de criarPlanilha já usada por outro servidor (versão anterior).
 export function criarServidor(abasIniciais = {}, opcoes = {}) {
-  const planilha = criarPlanilha(abasIniciais);
+  const planilha = opcoes.planilha ?? criarPlanilha(abasIniciais);
+  const lerHtml = (n) => {
+    if (!opcoes.html) return fs.readFileSync(path.join(SRC, n + '.html'), 'utf8');
+    if (!Object.hasOwn(opcoes.html, n)) throw new Error(`Nenhum arquivo HTML com o nome ${n} foi encontrado.`);
+    return opcoes.html[n];
+  };
   const meta = [];
   const saida = (conteudo) => {
     const o = {
@@ -144,8 +152,12 @@ export function criarServidor(abasIniciais = {}, opcoes = {}) {
     },
     Utilities: { getUuid: () => crypto.randomUUID() },
     HtmlService: {
-      createHtmlOutputFromFile: (n) => saida(fs.readFileSync(path.join(SRC, n + '.html'), 'utf8')),
-      createTemplateFromFile: (n) => ({ evaluate: () => saida(avaliarTemplate(n, (arq) => ctx.incluir(arq))) }),
+      createHtmlOutput: (html) => saida(html),
+      createHtmlOutputFromFile: (n) => saida(lerHtml(n)),
+      createTemplateFromFile: (n) => {
+        const html = lerHtml(n);
+        return { evaluate: () => saida(avaliarTemplate(html, (arq) => ctx.incluir(arq))) };
+      },
     },
   };
   vm.createContext(ctx);

@@ -56,6 +56,14 @@ test('doGet: só repassa script/implantacao válidos, sem ALLOWALL', () => {
   assert.equal(env.ultimaPagina.valores.script, '');
 });
 
+test('página: o campo "Já tem o Finanças" valida o ID com o mesmo padrão do servidor', () => {
+  const env = ambiente();
+  const html = fs.readFileSync(new URL('../instalador/Index.html', import.meta.url), 'utf8');
+  const cliente = /var RE_ID = (\/\^[^\n]+\$\/);/.exec(html)?.[1];
+  assert.ok(cliente, 'RE_ID no Index.html');
+  assert.equal(cliente, String(env.ctx.RE_ID_GOOGLE));
+});
+
 test('incluir_: só aceita o arquivo Qr', () => {
   const env = ambiente();
   assert.match(env.ctx.incluir_('Qr'), /Qr/);

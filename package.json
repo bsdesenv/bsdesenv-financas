@@ -1,6 +1,6 @@
 {
   "name": "bsdesenv-financas",
-  "version": "3.8.1",
+  "version": "3.8.2",
   "private": true,
   "description": "Controle financeiro pessoal no Google Sheets + Apps Script",
   "license": "MIT",
@@ -9,7 +9,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test testes/servidor.test.mjs testes/dominio.test.mjs testes/versao.test.mjs testes/instalador.test.mjs testes/htmlservice.test.mjs testes/qr.test.mjs",
+    "test": "node --test testes/servidor.test.mjs testes/dominio.test.mjs testes/versao.test.mjs testes/instalador.test.mjs testes/htmlservice.test.mjs testes/qr.test.mjs testes/ensaio-atualizacao.test.mjs",
     "test:e2e": "node testes/e2e.mjs",
     "test:e2e-instalador": "node testes/e2e-instalador.mjs",
     "preview": "node testes/preview.mjs",

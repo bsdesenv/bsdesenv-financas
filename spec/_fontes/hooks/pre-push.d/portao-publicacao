@@ -1,0 +1,15 @@
+#!/bin/sh
+# Trava do projeto: push para o main ou para uma tag vX.Y.Z só passa com o portão de publicação
+# verde (testes/portao-publicacao.sh). Outros branches passam direto.
+ZERO=0000000000000000000000000000000000000000
+PORTAO="$(git rev-parse --show-toplevel)/testes/portao-publicacao.sh"
+while read -r _ref_local sha_local ref_remota _sha_remota; do
+  case "$ref_remota" in
+    refs/heads/main | refs/tags/v*) ;;
+    *) continue ;;
+  esac
+  [ "$sha_local" = "$ZERO" ] && continue
+  [ -f "$PORTAO" ] || { echo "BLOQUEIO: falta $PORTAO; sem ele nada vai para $ref_remota." >&2; exit 1; }
+  sh "$PORTAO" "$sha_local" </dev/null || exit 1
+done
+exit 0

@@ -66,6 +66,18 @@ A 3.1 traz contas que se repetem todo mês, parcelas, o transporte da sobra e a 
 
 Nada a fazer. A aba `cartoes` aparece sozinha quando você cadastrar o primeiro cartão.
 
+## Se o app não abrir depois de atualizar
+
+A atualização troca só o código. A planilha e os dados ficam como estavam. Para voltar a usar o app:
+
+1. Abra a planilha e vá em **Extensões › Apps Script**.
+2. Em **Implantar › Gerenciar implantações**, clique em ✏️ e, em **Versão**, escolha a anterior (quem atualizou pelo instalador vê **Cópia antes de atualizar para X**). Clique em **Implantar**. O endereço continua o mesmo.
+3. Abra o app. Quando sair a correção, a **Visão geral** mostra a faixa de versão nova: atualize por ela.
+
+**Pelo instalador (a partir da 3.8.2).** Se o app não abrir, aparece uma página de recuperação: os dados na planilha estão intactos e o botão **Corrigir pelo instalador** leva ao instalador já com o seu projeto. Se nem essa página abrir (versões anteriores à 3.8.2), abra o instalador, vá em **Já tem o Finanças e ele não abre?** e cole o ID do script ou o endereço do editor do Apps Script. O ID está na planilha, em **Extensões › Apps Script › ⚙️ Configurações do projeto › ID do script**. O instalador oferece atualizar para a versão mais recente ou voltar para a cópia anterior.
+
+**3.8.0.** Quem atualizou para a 3.8.0 viu *Nenhum arquivo HTML com o nome FolhaCaixinha foi encontrado*. Faça os passos 1 e 2 e atualize para a 3.8.1 ou mais nova, que corrige. Desde então, nenhuma versão chega ao GitHub sem antes ser instalada e atualizada num ensaio automático que abre o app com o que o instalador grava.
+
 ## Da 3.7 para a 3.8
 
 A 3.8.0 acrescenta a **caixinha**: uma aba opcional `caixinha`, criada só na primeira gravação. A atualização não migra nem apaga dados; quem não usa a caixinha não vê diferença. O backup passa ao formato 4, e a importação aceita os formatos 1 a 4.

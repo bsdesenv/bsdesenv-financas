@@ -43,7 +43,8 @@ export function criarVersao(versao = '2.7.0', { novidades = ['Instalador'] } = {
 export const ID_INSTALADOR = 'INSTALADOR' + '0'.repeat(47);
 const MSG_USERSETTINGS = 'User has not enabled the Apps Script API. Enable it by visiting https://script.google.com/home/usersettings then retry.';
 
-export function criarAmbiente({ apiLigada = true, autorizado = true, escopos = null, props = {} } = {}) {
+// codigoInstalador: texto de outro instalador/Codigo.gs (o publicado no Google, por exemplo).
+export function criarAmbiente({ apiLigada = true, autorizado = true, escopos = null, props = {}, codigoInstalador = null } = {}) {
   const env = {
     chamadas: [],      // { host, metodo, url, corpo }
     esperas: 0,
@@ -224,7 +225,7 @@ export function criarAmbiente({ apiLigada = true, autorizado = true, escopos = n
     },
   };
   vm.createContext(contexto);
-  vm.runInContext(fs.readFileSync(path.join(RAIZ, 'instalador', 'Codigo.gs'), 'utf8'), contexto, { filename: 'instalador/Codigo.gs' });
+  vm.runInContext(codigoInstalador ?? fs.readFileSync(path.join(RAIZ, 'instalador', 'Codigo.gs'), 'utf8'), contexto, { filename: 'instalador/Codigo.gs' });
   env.ctx = contexto;
   return env;
 }

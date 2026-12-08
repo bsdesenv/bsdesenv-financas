@@ -138,3 +138,13 @@ No fechamento, **Levar**, **Caixinha** e **Deixar** são exclusivos; fechar de n
 **Por quê:** a mesma sobra não pode contar duas vezes no mesmo ano; dinheiro de fora, ou de anos anteriores, é renda nova quando volta ao orçamento; e ninguém deve precisar decidir isso na tela.
 
 **Como fazer em vez disso:** use `alocarResgates`, `saldoCorridoOk` e `folgaCaixinha` (`src/Dominio.html`), `resgatesCaixinha()`/`alocacaoCaixinha()` e o `resgateSobra` de `contasDoMes` (`src/Nucleo.html`), e `saldoCorridoOk_` no servidor; ordem do saldo corrido em `@ContratoResgate` (`spec/features/caixinha.md`). Conta nova que leia a renda do ano desconta `resgateSobra` junto do `transporte` e entra com teste em `testes/dominio.test.mjs` e no e2e.
+
+---
+
+## R-012 — Nada chega ao main sem o ensaio de atualização verde
+
+Todo push para o `main` ou para uma tag `vX.Y.Z` passa pelo portão de publicação (`testes/portao-publicacao.sh`, chamado pelo hook `pre-push`): árvore de trabalho igual ao commit, ensaio de atualização lendo o próprio commit, `npm test`, e2e do instalador e e2e do app. O ensaio (`testes/ensaio-atualizacao.test.mjs`) instala do zero e atualiza a partir das cinco últimas versões publicadas, com o instalador do repositório e com o publicado no Google (`instalador/publicado.json`), e abre o app só com o que ficou gravado no projeto. Vale para qualquer mudança, não só para versão nova. Pular o hook (`--no-verify`) e trocar o `core.hooksPath` são barrados pelo `safety-net.sh`.
+
+**Por quê:** o `main` é o canal. O app e o instalador leem o `versao.json` de lá, e o CI cria a tag que todos baixam. A 3.8.0 saiu sem o `FolhaCaixinha` no `versao.json`, e quem atualizou ficou sem o app: todos os testes liam `src/`, e nenhum abria o que o instalador grava. Num projeto público não há como consertar a instalação de cada pessoa.
+
+**Como fazer em vez disso:** rode `sh testes/portao-publicacao.sh` antes do merge. Arquivo novo em `src/` entra em `ARQUIVOS` (`testes/gerar-versao.mjs`), seguido de `npm run versao`. Quem publicar o instalador atualiza `instalador/publicado.json` no mesmo commit. Portão vermelho não se contorna: corrige-se a causa.

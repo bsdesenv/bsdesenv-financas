@@ -101,6 +101,9 @@ input { width: 100%; min-height: 48px; padding: 0 12px; border-radius: var(--rai
 .erro-bloco summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--tinta-2); font-size: .92rem; }
 .erro-bloco pre { margin: 0 0 10px; padding: 10px 12px; max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
   background: var(--fundo); border: 1px solid var(--linha); border-radius: var(--raio-p); font: .8rem/1.45 ui-monospace, Menlo, Consolas, monospace; }
+.recuperar { box-shadow: none; background: transparent; }
+.recuperar summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--tinta-2); font-size: .92rem; }
+.erro-campo { color: var(--erro); font-size: .9rem; }
 .status { min-height: 1.4em; margin: 0 0 8px; font-size: .85rem; color: var(--tinta-3); }
 .girando { display: inline-block; width: 1em; height: 1em; margin-right: 8px; vertical-align: -2px; border-radius: 50%;
   border: 2px solid var(--linha); border-top-color: var(--acento); animation: girar .8s linear infinite; }
@@ -361,7 +364,7 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
   function desenharNome() {
     mostrar('<section class="cartao"><h2>Escolha o nome da planilha</h2>' +
       '<p>É o nome que aparece no seu Drive. Seus dados ficam só nela.</p>' +
-      '<label for="nome">Nome da planilha</label><input id="nome" maxlength="80" value="' + esc(nomePlanilha) + '" autocomplete="off"></section>' + painelCriar(),
+      '<label for="nome">Nome da planilha</label><input id="nome" maxlength="80" value="' + esc(nomePlanilha) + '" autocomplete="off"></section>' + painelCriar() + painelRecuperar(),
       '<button class="botao" id="continuar" type="button">Continuar</button>', 3);
     var campo = document.getElementById('nome');
     campo.oninput = function () {
@@ -369,6 +372,39 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
       document.getElementById('criar-nome').textContent = '\u201c' + (campo.value.trim() || 'Finanças') + '\u201d';
     };
     ligar('continuar', function () { nomePlanilha = campo.value.trim() || 'Finanças'; desenharInstalar(); });
+    ligar('recuperar-ir', recuperar);
+    var rec = document.getElementById('recuperar-id');
+    if (rec) rec.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); recuperar(); } };
+  }
+
+  /* ---------- quem já tem o Finanças e não consegue abrir o app ---------- */
+  /* Mesmo padrão de RE_ID_GOOGLE em instalador/Codigo.gs. */
+  var RE_ID = /^[A-Za-z0-9_-]{20,120}$/;
+  /* Aceita o ID puro ou o endereço do editor (.../home/projects/ID/edit ou .../d/ID/edit). */
+  function idDoTexto(texto) {
+    var t = String(texto || '').trim();
+    if (RE_ID.test(t)) return t;
+    var m = /\/(?:projects|d)\/([A-Za-z0-9_-]{20,120})(?:[/?#]|$)/.exec(t);
+    return m ? m[1] : '';
+  }
+  function painelRecuperar() {
+    return '<details class="cartao recuperar" id="recuperar"><summary>Já tem o Finanças e ele não abre?</summary>' +
+      '<p>Cole aqui o ID do script ou o endereço do editor do Apps Script. O instalador abre a correção desse projeto, sem mexer na planilha.</p>' +
+      '<p class="sub">Para achar: na planilha, <strong>Extensões \u203a Apps Script \u203a \u2699\uFE0F Configurações do projeto \u203a ID do script</strong>.</p>' +
+      '<label for="recuperar-id">ID do script ou endereço do editor</label>' +
+      '<input id="recuperar-id" maxlength="300" autocomplete="off" spellcheck="false">' +
+      '<p class="erro-campo" id="recuperar-erro" role="alert" hidden></p>' +
+      '<div class="acoes"><button class="botao sec" id="recuperar-ir" type="button">Continuar</button></div></details>';
+  }
+  function recuperar() {
+    var erro = document.getElementById('recuperar-erro');
+    var id = idDoTexto(document.getElementById('recuperar-id').value);
+    var mensagem = '';
+    if (!id) mensagem = 'Não achei um ID de script nesse texto. Copie o ID em Configurações do projeto, ou o endereço da página do editor do Apps Script.';
+    erro.hidden = !mensagem;
+    erro.textContent = mensagem;
+    if (mensagem) return;
+    SCRIPT = id; IMPL = ''; carregar();
   }
 
   function desenharInstalar() {

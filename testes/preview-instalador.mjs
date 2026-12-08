@@ -62,12 +62,13 @@ function ponte(cenario) {
   window.__args = {};
   window.__ligarApi = function () { apiLigada = true; };
   var rotas = {
-    estado: function () {
+    estado: function (scriptId) {
       window.__chamadas.estado++;
       if (cenario === 'erro-estado') throw new Error('Error: Falha ao consultar o GitHub (HTTP 503) em raw.githubusercontent.com');
       if (cenario === 'autorizar' || precisaAutorizar) return { autorizar: 'https:\\/\\/script.google.com/macros/auth?fake=1', apiLigada: true, versao: null, alvo: null };
       var e = { autorizar: null, apiLigada: apiLigada, versao: versao, alvo: null };
-      if (cenario.indexOf('atualizar') === 0) {
+      /* Com um scriptId (o campo de quem não abre o app), a página passa a atualizar aquele projeto. */
+      if (cenario.indexOf('atualizar') === 0 || scriptId) {
         e.alvo = { titulo: 'Finanças Casa', versaoAtual: atual, ehFinancas: true,
           copia: cenario === 'atualizar-copia' ? { numero: 8, descricao: 'Cópia antes de atualizar para 3.5.0' } : null,
           implantacoes: [{ id: ${JSON.stringify(ID_IMPL)}, url: url, versaoNumero: 7 }] };

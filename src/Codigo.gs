@@ -9,7 +9,10 @@
  * Detalhes: docs/ARQUITETURA.md (Dados, Sincronização, Segurança).
  */
 
-var VERSAO_APP = '3.8.1';
+var VERSAO_APP = '3.8.2';
+// Mesmo endereço de URL_INSTALADOR em TelaPlanilhaAjustes.html (um teste cobra a igualdade).
+var URL_INSTALADOR = 'https://script.google.com/macros/s/AKfycbwjAGEw8zZ_ju1NImYSjU539npZRQPM48cl-tgJLugXVe0gxE0lkx_gKmEi3DIL6wFzZA/exec';
+var URL_AJUDA_RECUPERACAO = 'https://github.com/bsdesenv/bsdesenv-financas/blob/main/docs/ATUALIZAR.md#se-o-app-não-abrir-depois-de-atualizar';
 var ICONE_URL = 'https://raw.githubusercontent.com/bsdesenv/bsdesenv-financas/main/docs/img/icone-192.png';
 
 var CABECALHOS = {
@@ -30,14 +33,44 @@ var MAX_OPS = 500;
    Página
    ================================================================ */
 
-/** Serve o app. Os parâmetros da URL (atalhos) são lidos no navegador. */
+/** Serve o app. Os parâmetros da URL (atalhos) são lidos no navegador. Se montar a página falhar, devolve a página de recuperação. */
 function doGet() {
-  return HtmlService.createTemplateFromFile('Index').evaluate()
-    .setTitle('Finanças')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content')
-    .addMetaTag('mobile-web-app-capable', 'yes')
-    .addMetaTag('apple-mobile-web-app-capable', 'yes')
-    .setFaviconUrl(ICONE_URL);
+  try {
+    return HtmlService.createTemplateFromFile('Index').evaluate()
+      .setTitle('Finanças')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content')
+      .addMetaTag('mobile-web-app-capable', 'yes')
+      .addMetaTag('apple-mobile-web-app-capable', 'yes')
+      .setFaviconUrl(ICONE_URL);
+  } catch (erro) {
+    console.error('doGet falhou: ' + (erro && erro.stack ? erro.stack : erro));
+    return paginaRecuperacao_(erro);
+  }
+}
+
+/** Escapa texto para HTML (o erro vem do Apps Script e vai para a página). */
+function escaparHtml_(texto) {
+  return String(texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/** Página mínima, sem script, para quando o app não monta: aponta o instalador com o ID deste projeto. */
+function paginaRecuperacao_(erro) {
+  var instalador = URL_INSTALADOR + '?script=' + encodeURIComponent(ScriptApp.getScriptId());
+  var detalhe = escaparHtml_(erro && erro.message ? erro.message : erro);
+  var html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<title>Finanças</title>' +
+    '<style>body{font-family:system-ui,sans-serif;max-width:32rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1b1b1b}' +
+    '.botao{display:inline-block;padding:.75rem 1.25rem;border-radius:.5rem;background:#1a73e8;color:#fff;text-decoration:none;font-weight:600}' +
+    'details{margin-top:1.5rem;word-break:break-word}</style></head>' +
+    '<body data-recuperacao="1"><h1>Finanças</h1>' +
+    '<p>O app não conseguiu abrir. Seus dados na planilha estão intactos.</p>' +
+    '<p>Use o instalador para corrigir: ele reinstala o código do app sem mexer na planilha.</p>' +
+    '<p><a class="botao" href="' + escaparHtml_(instalador) + '" target="_blank" rel="noopener">Corrigir pelo instalador</a></p>' +
+    '<p><a href="' + URL_AJUDA_RECUPERACAO + '" target="_blank" rel="noopener">Ver o passo a passo</a></p>' +
+    '<details><summary>Detalhe do erro</summary><pre>' + detalhe + '</pre></details>' +
+    '</body></html>';
+  return HtmlService.createHtmlOutput(html).setTitle('Finanças').setFaviconUrl(ICONE_URL);
 }
 
 /** Usado pelo Index.html para juntar os arquivos de estilo e de script. */

@@ -1,3 +1,12 @@
+## 3.8.2 — 2026-12-07
+
+### Adicionado
+- **Página de recuperação.** Se o app não conseguir montar a página depois de uma atualização, em vez do erro seco do Google aparece uma página com a garantia de que os dados da planilha estão intactos, o botão **Corrigir pelo instalador** (que já leva o ID do projeto), o passo a passo e o detalhe do erro.
+- **Instalador sem o app.** Quem não consegue abrir o app cola o ID do script (ou o endereço do editor do Apps Script) na tela inicial do instalador, em **Já tem o Finanças e ele não abre?**, e segue para a correção.
+
+### Mudou
+- **Ensaio automático antes de publicar.** Toda versão passa antes por um ensaio automático de instalação e atualização, que abre o app com o que o instalador grava; o ensaio reprova também a página de recuperação.
+
 ## 3.8.1 — 2026-12-07
 
 ### Corrigido

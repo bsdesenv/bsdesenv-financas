@@ -45,6 +45,7 @@ A página `docs/index.html` (Antes de começar) está no repositório, mas só v
 - `escolherImplantacoes_` (instalador): se o `implantacaoId` informado não existir, aponta todas as implantações web do projeto, como antes da 3.6.0. Avaliar recusar com "Implantação não encontrada".
 - e2e "3.1.0 parcelas … Duplicar" falhou uma vez na suíte completa rodando junto com outro e2e; passou 5 de 5 sozinho, antes e depois da 3.6.0. Suspeita de instabilidade sob carga.
 - Publicar o instalador central (conta do instalador) com as etapas novas; testar antes com `REF_TESTE`.
+- Portão de publicação (R-012): pendências 1 a 6 de `docs/plans/071226-portao-de-publicacao.md` (CI com tags, ruleset no `main`, tela de recuperação, instalador sem o app, conferir `instalador/publicado.json`, kit absorver o `pre-push`).
 - Caixinha (revisão do resgate, 07/12/2026): importar em modo mesclar mantém a `categoriaResgate` local, e os lançamentos da categoria do backup viram renda comum. Mesma regra da `categoriaSobra`.
 - Caixinha: `importar_` pode trocar o grupo de uma categoria técnica (Sobra, Resgate) para gasto sem as travas de `salvarCat_`; a chave da config cai sem motivo no resumo.
 - Caixinha: o Desfazer do primeiro resgate (`cat-`) apaga a categoria no cliente mesmo se outra operação passou a usá-la; o servidor recusa e a sincronização acusa.

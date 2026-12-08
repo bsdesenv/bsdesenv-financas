@@ -1,0 +1,21 @@
+#!/bin/sh
+# Ponto de extensao do pre-push, no mesmo molde do pre-commit.d/: roda cada arquivo de pre-push.d/,
+# ao lado deste hook, em ordem alfabetica, com a mesma entrada que o git manda ao hook
+# (<ref local> <sha local> <ref remota> <sha remota>, uma linha por ref) e os mesmos argumentos.
+# Codigo diferente de 0 barra o push. Arquivo sem permissao de execucao tambem barra:
+# trava com peca que nao roda nao e trava. Sem a pasta, nada muda.
+EXT="$(dirname "$0")/pre-push.d"
+[ -d "$EXT" ] || exit 0
+ENTRADA=$(cat)
+for t in "$EXT"/*; do
+  [ -f "$t" ] || continue
+  if [ ! -x "$t" ]; then
+    echo "pre-push: $t nao tem permissao de execucao. Rode: chmod +x $t" >&2
+    exit 1
+  fi
+  if ! printf '%s\n' "$ENTRADA" | "$t" "$@"; then
+    echo "pre-push: a trava $(basename "$t"), de pre-push.d/, barrou o push." >&2
+    exit 1
+  fi
+done
+exit 0

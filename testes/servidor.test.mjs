@@ -11,6 +11,9 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { criarServidor } from './gas-mock.mjs';
 
+const RAIZ_SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
+const URL_INSTALADOR_TELA = /const URL_INSTALADOR = '([^']+)'/.exec(fs.readFileSync(path.join(RAIZ_SRC, 'TelaPlanilhaAjustes.html'), 'utf8'))[1].replace(/\\\//g, '/');
+
 /** Planilha no formato exato da versão 1 (como a de quem já usa o app). */
 function planilhaV1() {
   return {
@@ -287,6 +290,33 @@ test('página: usa os includes, meta tags permitidas e sem ALLOWALL', () => {
   const permitidas = ['viewport', 'apple-mobile-web-app-capable', 'mobile-web-app-capable', 'google-site-verification'];
   assert.ok(meta.every(([n]) => permitidas.includes(n)), 'só meta tags aceitas pelo Apps Script');
   assert.match(pagina.favicon, /\.png$/);
+});
+
+test('página: sem um HTML incluído, doGet devolve a página de recuperação, sem script', () => {
+  const { ctx } = criarServidor({}, { html: { Index: fs.readFileSync(path.join(RAIZ_SRC, 'Index.html'), 'utf8') } });
+  const pagina = ctx.doGet({ parameter: {} });
+  const conteudo = pagina.getContent();
+  assert.ok(conteudo.includes('data-recuperacao'), 'marcador da página de recuperação');
+  assert.ok(!/<script/i.test(conteudo), 'a página de recuperação não tem script');
+  assert.equal(pagina.titulo, 'Finanças');
+  assert.ok(conteudo.includes(`href="${URL_INSTALADOR_TELA}?script=ID_DO_PROJETO_DE_TESTE"`), 'botão do instalador com o ID do projeto');
+  assert.ok(conteudo.includes('target="_blank" rel="noopener">Corrigir pelo instalador'));
+  assert.ok(conteudo.includes('docs/ATUALIZAR.md#se-o-app-não-abrir-depois-de-atualizar'));
+  assert.match(conteudo, /Nenhum arquivo HTML com o nome \w+ foi encontrado/);
+  assert.match(conteudo, /<details>.*<pre>[^<]*<\/pre><\/details>/s);
+});
+
+test('página de recuperação: o erro vai escapado', () => {
+  const { ctx } = criarServidor();
+  const conteudo = ctx.paginaRecuperacao_(new Error('<img src=x onerror=alert(1)> & "x"')).getContent();
+  assert.ok(!conteudo.includes('<img'), 'tag do erro não pode sair crua');
+  assert.ok(conteudo.includes('&lt;img src=x onerror=alert(1)&gt; &amp; &quot;x&quot;'));
+  assert.ok(!/<script/i.test(conteudo));
+});
+
+test('o endereço do instalador no servidor é o mesmo da tela de Ajustes', () => {
+  const { ctx } = criarServidor();
+  assert.equal(ctx.URL_INSTALADOR, URL_INSTALADOR_TELA);
 });
 
 test('carregar informa o scriptId e o endereço do app para a atualização assistida', () => {

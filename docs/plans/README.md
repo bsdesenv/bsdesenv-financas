@@ -9,6 +9,7 @@
 | 26/11/2026 | `261126-liberar-sobra-do-plano.md` | UX/UI para liberar a sobra de um plano: verbo único, ação na composição, aviso no fim do mês |
 | 26/11/2026 | `261126-fechar-mes-de-uma-vez.md` | Fechar o mês de uma vez: lote "Não aconteceu" no fechamento e frase sobre plano com gasto |
 | 27/11/2026 | `271126-parcelar-no-celular.md` | UX/UI do Parcelar no celular: quantidade em lista, painel no lugar do teclado de dígitos e sem rolagem mínima |
+| 03/12/2026 | `031226-parecer-de-consumo.md` | Parecer de consumo: janela pós-kit (US$ 53.77, 1303 chamadas); alavancas do kit funcionaram; 3 melhorias do medidor propostas |
 | — | `melhorias-ux-ui-v3.md` | Melhorias de UX/UI para a versão 3 |
 | — | `redesign-ux-ui.md` | Redesign de UX/UI |
 

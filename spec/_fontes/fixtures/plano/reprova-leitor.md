@@ -13,6 +13,7 @@
 
 ```plano
 limite: 2
+devs: 1
 justificativa: duas tarefas entregues a agentes que não escrevem
 parada: parar
 

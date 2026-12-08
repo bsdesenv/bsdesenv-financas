@@ -11,6 +11,7 @@
 
 ```plano
 limite: 2
+devs: 1
 justificativa: o campo duplicado esconde o primeiro valor
 parada: parar
 motivo_serial: fixture isola o campo duplicado

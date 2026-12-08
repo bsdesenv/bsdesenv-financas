@@ -1,5 +1,5 @@
 # Feature: Leitura do que a vizinha escreve
-<!-- espera: T-002: le src/a.ts no contexto, e T-001 escreve isso na mesma onda -->
+<!-- espera: T-002: le src/a.ts no contexto, e T-001 escreve isso na mesma etapa -->
 
 > status: rascunho
 
@@ -12,7 +12,8 @@
 
 ```plano
 limite: 2
-justificativa: duas tarefas na mesma onda, uma lendo o arquivo da outra
+devs: 1
+justificativa: duas tarefas na mesma etapa, uma lendo o arquivo da outra
 
 ### T-001 — A [pendente]
 - refs: AC-001

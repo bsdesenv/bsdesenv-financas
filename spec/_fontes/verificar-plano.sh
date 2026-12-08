@@ -1,5 +1,5 @@
 #!/bin/sh
-# Valida o grafo de execucao de uma feature: dependencias, ondas, donos de arquivo e de contrato.
+# Valida o grafo de execucao de uma feature: dependencias, etapas, donos de arquivo e de contrato.
 #
 # Uso:
 #   sh spec/_fontes/verificar-plano.sh                      # todas as features com bloco ```plano
@@ -7,10 +7,10 @@
 #
 # O bloco vive na secao "Grafo de execucao" da feature e e a fonte executavel das tarefas. O
 # formato esta em spec/_fontes/feature.md. O script nao executa nada do plano: so prova que o
-# grafo e aciclico, que os arquivos de cada onda sao disjuntos, que cada contrato tem um dono e
+# grafo e aciclico, que os arquivos de cada etapa sao disjuntos, que cada contrato tem um dono e
 # que nenhum consumidor comeca antes do dono.
 #
-# Sai 0 com o resumo das ondas, ou 1 com uma linha FALHA por problema. Nao tem dependencia alem de
+# Sai 0 com o resumo das etapas, ou 1 com uma linha FALHA por problema. Nao tem dependencia alem de
 # awk POSIX: roda em qualquer projeto, sem yq, sem python.
 
 set -u
@@ -58,7 +58,7 @@ function flush(   i, n, p, c) {
   if (status[atual] !~ /^(pendente|em-andamento|concluida)$/)
     erro(tid[atual] ": status invalido: " status[atual])
   if (executor[atual] ~ /^(navegador|levantamento|explore)$/)
-    erro(tid[atual] ": executor " executor[atual] " so le: tela vai no gate da onda, levantamento no PLAN")
+    erro(tid[atual] ": executor " executor[atual] " so le: tela vai no gate da etapa, levantamento no PLAN")
   else if (executor[atual] != "" && executor[atual] !~ /^(sessao|sessão|principal|pleno|mecanico)$/)
     erro(tid[atual] ": executor invalido: " executor[atual])
   if (verifica[atual] == "-")
@@ -103,6 +103,7 @@ function flush(   i, n, p, c) {
   for (i = 1; i <= n; i++) {
     c = trim(p[i])
     if (c == "-") continue
+    pos[atual, ++npos[atual]] = c
     if (c ~ / /) erro(tid[atual] ": contrato com espaco: " c)
     if (c ~ /^@/) erro(tid[atual] ": possui nao aceita @: " c)
     if (index(c, "<") || index(c, ">")) erro(tid[atual] ": possui com lacuna: " c)
@@ -132,6 +133,7 @@ function flush(   i, n, p, c) {
 BEGIN {
   inbloco = 0; viu = 0; atual = 0; nt = 0; nerros = 0; limite = 0
   justificativa = ""; parada = ""; motivo = ""; aviso = ""; cerca = 0
+  devs_v = ""; hubs_v = ""; nhub = 0; curus = ""
 }
 {
   line = $0
@@ -155,6 +157,9 @@ BEGIN {
       s = substr(line, RSTART, RLENGTH)
       sub(/^#+[ \t]+/, "", s)
       corpo[s] = 1
+      # A historia de cada AC: a frente que a divide em duas vira aviso.
+      if (s ~ /^US-/) curus = s
+      else usdeac[s] = curus
     }
     next
   }
@@ -177,7 +182,7 @@ BEGIN {
     }
     next
   }
-  if (line ~ /^[ \t]*-[ \t]*[a-z_]+:/ || line ~ /^[a-z_]+:/) {
+  if (line ~ /^[ \t]*-[ \t]*[a-z_][a-z0-9_]*:/ || line ~ /^[a-z_][a-z0-9_]*:/) {
     sline = line
     sub(/^[ \t]*-[ \t]*/, "", sline)
     i = index(sline, ":")
@@ -195,9 +200,21 @@ BEGIN {
         else if (campo == "parada") parada = valor
         else motivo = valor
       }
+      else if (campo == "devs" || campo == "hubs") {
+        if (++visto_h[campo] > 1) erro("campo duplicado no cabecalho: " campo)
+        if (campo == "devs") devs_v = valor
+        else hubs_v = valor
+      }
+      else if (campo ~ /^dev_[0-9]+$/) {
+        nd = substr(campo, 5) + 0
+        if (nd in nome_dev) erro("dev repetido para a frente " nd)
+        else if (valor == "" || valor == "-") erro("dev_" nd " sem nome")
+        else if (index(valor, "<") || index(valor, ">") || valor ~ /TODO/) erro("dev_" nd " com lacuna")
+        else nome_dev[nd] = valor
+      }
       else erro("campo de cabecalho desconhecido: " campo)
     } else {
-      if (campo !~ /^(refs|depende|escreve|possui|le|contexto|prova|verifica|executor|decidir|motivo_depende)$/) {
+      if (campo !~ /^(refs|depende|escreve|possui|le|contexto|prova|verifica|executor|decidir|motivo_depende|frente)$/) {
         erro(tid[atual] ": campo desconhecido: " campo)
       } else if (++visto_t[atual, campo] > 1) {
         erro(tid[atual] ": campo duplicado: " campo)
@@ -212,6 +229,7 @@ BEGIN {
       else if (campo == "executor") executor[atual] = valor
       else if (campo == "motivo_depende") motivo_depende[atual] = valor
       else if (campo == "decidir") decidir[atual] = valor
+      else if (campo == "frente") frente[atual] = valor
     }
     next
   }
@@ -246,6 +264,7 @@ END {
       t = trim(arr[j])
       if (t == "-") { erro(tid[i] ": refs nao pode ser -"); continue }
       if (t !~ /^(US|AC)-[0-9]+$/) { erro(tid[i] ": ref invalido: " t); continue }
+      refl[i, ++nrefs[i]] = t
       if (!(t in corpo)) erro(tid[i] ": ref inexistente na feature: " t)
       else coberto[t] = 1
     }
@@ -275,6 +294,97 @@ END {
         erro(tid[i] ": depende de " tid[d] " sem contrato ou arquivo; justifique em motivo_depende")
     }
 
+  # Frentes: com devs 2 ou mais, cada tarefa diz de qual dev e. A frente 0 e a fundacao, que entra
+  # antes das outras: nela ficam os contratos, os arquivos centrais e a dependencia entre frentes.
+  # O mapa opcional `dev_<n>: <nome>` guarda quem pega cada frente; ele e preenchido quando o dev
+  # assume, e o indice, o nome vazio, a frente repetida e o mesmo nome em duas frentes sao conferidos.
+  devs_n = 1
+  if (devs_v != "") {
+    if (devs_v !~ /^[0-9]+$/ || devs_v + 0 < 1) erro("devs nao e inteiro maior que zero: " devs_v)
+    else devs_n = devs_v + 0
+  } else {
+    for (i = 1; i <= nt; i++) if (status[i] != "concluida") pendente = 1
+    if (pendente) erro("falta devs: pergunte quantos devs trabalham na frente (1 e o padrao)")
+  }
+  for (nd in nome_dev) {
+    if (devs_n < 2) erro("dev_" nd " so com devs 2 ou mais")
+    else if (nd + 0 > devs_n) erro("dev_" nd " fora do intervalo: 0 a " devs_n)
+  }
+  # Uma frente por dev: o mesmo nome em duas frentes de 1 a N e erro. A frente 0 pode repetir,
+  # porque quem faz a fundacao tambem pode ter a sua frente.
+  for (nd = 1; nd <= devs_n; nd++) {
+    if (!(nd in nome_dev)) continue
+    for (nd2 = nd + 1; nd2 <= devs_n; nd2++)
+      if ((nd2 in nome_dev) && nome_dev[nd] == nome_dev[nd2])
+        erro("dev repetido nas frentes " nd " e " nd2 ": " nome_dev[nd])
+  }
+  n = split(hubs_v, p, ",")
+  for (i = 1; i <= n; i++) {
+    h = trim(p[i])
+    if (h == "-" || h == "") continue
+    if (index(h, "*") || index(h, "?") || index(h, "[")) erro("hubs com glob: " h)
+    else hub[++nhub] = h
+  }
+  for (i = 1; i <= nt; i++) {
+    if (devs_n >= 2) {
+      if (frente[i] == "") erro(tid[i] ": falta frente (devs " devs_n ")")
+      else if (frente[i] !~ /^[0-9]+$/ || frente[i] + 0 > devs_n)
+        erro(tid[i] ": frente invalida: " frente[i] " (de 0 a " devs_n ")")
+      else fr[i] = frente[i] + 0
+    } else if (frente[i] != "") erro(tid[i] ": frente so com devs 2 ou mais")
+  }
+  if (devs_n >= 2) {
+    for (i = 1; i <= nt; i++) {
+      if (fr[i] == 0) continue
+      for (c = 1; c <= npos[i]; c++)
+        erro(tid[i] ": possui " pos[i, c] " fora da frente 0: o contrato e congelado na fundacao")
+      for (x = 1; x <= nw[i]; x++)
+        for (h = 1; h <= nhub; h++)
+          if (overlap(w[i, x], hub[h]))
+            erro(tid[i] ": escreve " w[i, x] ", arquivo central (" hub[h] "): so a frente 0 edita")
+    }
+    # Dependencia entre frentes so passa pela frente 0: frente i depende de 0 ou de si mesma.
+    for (i = 1; i <= nt; i++)
+      for (k = 1; k <= ndep[i]; k++) {
+        d = dep[i, k]
+        if (fr[d] != 0 && fr[d] != fr[i])
+          erro(tid[i] " (frente " fr[i] ") depende de " tid[d] " (frente " fr[d] "): so a frente 0 pode ser dependencia")
+      }
+    # Um arquivo so em uma frente, com ou sem dependencia entre as tarefas.
+    for (i = 1; i < nt; i++)
+      for (j = i + 1; j <= nt; j++) {
+        if (fr[i] == fr[j]) continue
+        achou = ""
+        for (x = 1; x <= nw[i] && achou == ""; x++)
+          for (y = 1; y <= nw[j] && achou == ""; y++)
+            if (overlap(w[i, x], w[j, y])) achou = w[i, x]
+        if (achou != "")
+          erro(tid[i] " (frente " fr[i] ") e " tid[j] " (frente " fr[j] ") escrevem " achou ": nenhum arquivo em duas frentes")
+      }
+    # Cada dev precisa de trabalho, e o desequilibrio grande vira aviso.
+    for (i = 1; i <= nt; i++) nfr[fr[i]]++
+    for (f = 1; f <= devs_n; f++)
+      if (nfr[f] == 0) erro("frente " f " sem tarefa: um dev ficaria sem trabalho")
+    mx = 0; mn = -1
+    for (f = 1; f <= devs_n; f++) {
+      if (nfr[f] > mx) mx = nfr[f]
+      if (mn < 0 || nfr[f] < mn) mn = nfr[f]
+    }
+    if (mn > 0 && mx > 1.5 * mn)
+      aviso = aviso (aviso == "" ? "" : "; ") "frentes desequilibradas: a maior tem " mx " tarefas e a menor " mn
+    # Uma historia inteira numa frente so: ela sai em mais de uma frente de dev, aviso.
+    for (i = 1; i <= nt; i++)
+      for (x = 1; x <= nrefs[i]; x++) {
+        t = refl[i, x]
+        us = (t ~ /^US-/) ? t : usdeac[t]
+        if (us == "" || fr[i] == 0) continue
+        if (!((us SUBSEP fr[i]) in ufr)) { ufr[us, fr[i]] = 1; nufr[us]++ }
+      }
+    for (us in nufr)
+      if (nufr[us] > 1)
+        aviso = aviso (aviso == "" ? "" : "; ") us " sai em " nufr[us] " frentes: historia inteira numa frente so"
+  }
+
   for (k = 1; k <= nt; k++)
     for (i = 1; i <= nt; i++)
       if (i == k || anc[i, k])
@@ -285,13 +395,13 @@ END {
     if (anc[i, i]) { erro("ciclo envolvendo " tid[i]); ciclo = 1 }
 
   if (!ciclo) {
-    for (i = 1; i <= nt; i++) onda[i] = 1
+    for (i = 1; i <= nt; i++) etapa[i] = 1
     for (iter = 1; iter <= nt; iter++)
       for (i = 1; i <= nt; i++)
         for (k = 1; k <= ndep[i]; k++)
-          if (onda[dep[i, k]] + 1 > onda[i]) onda[i] = onda[dep[i, k]] + 1
-    for (i = 1; i <= nt; i++) { largura[onda[i]]++; if (onda[i] > maxonda) maxonda = onda[i] }
-    if (largura[1] == 1 && nt > 1 && motivo == "") erro("onda 1 com uma tarefa sem motivo_serial")
+          if (etapa[dep[i, k]] + 1 > etapa[i]) etapa[i] = etapa[dep[i, k]] + 1
+    for (i = 1; i <= nt; i++) { largura[etapa[i]]++; if (etapa[i] > maxetapa) maxetapa = etapa[i] }
+    if (largura[1] == 1 && nt > 1 && motivo == "") erro("etapa 1 com uma tarefa sem motivo_serial")
   }
 
   for (c in owner) {
@@ -319,6 +429,7 @@ END {
     for (j = i + 1; j <= nt; j++) {
       if (conflito[par(i, j)]) continue
       if (ciclo || anc[i, j] || anc[j, i]) continue
+      if (devs_n >= 2 && fr[i] != fr[j]) continue  # entre frentes, a regra das frentes responde
       achou = ""
       for (x = 1; x <= nw[i] && achou == ""; x++)
         for (y = 1; y <= nw[j] && achou == ""; y++)
@@ -327,16 +438,16 @@ END {
         erro(tid[i] " e " tid[j] " escrevem " achou " sem dependencia")
     }
 
-  # Na mesma onda, o arquivo que a vizinha escreve chega pela metade ou velho a quem o le.
+  # Na mesma etapa, o arquivo que a vizinha escreve chega pela metade ou velho a quem o le.
   if (!ciclo)
     for (i = 1; i <= nt; i++)
       for (j = 1; j <= nt; j++) {
-        if (i == j || onda[i] != onda[j]) continue
+        if (i == j || etapa[i] != etapa[j]) continue
         for (x = 1; x <= nctx[j]; x++) {
           achou = 0
           for (y = 1; y <= nw[i] && !achou; y++)
             if (overlap(ctx[j, x], w[i, y])) achou = 1
-          if (achou) erro(tid[j] ": le " ctx[j, x] " no contexto, e " tid[i] " escreve isso na mesma onda")
+          if (achou) erro(tid[j] ": le " ctx[j, x] " no contexto, e " tid[i] " escreve isso na mesma etapa")
         }
       }
 
@@ -351,13 +462,13 @@ END {
     exit 1
   }
 
-  printf "plano ok: %s: %d tarefas, %d ondas, onda 1 com %d (limite %d), caminho critico %d\n", nome, nt, maxonda, largura[1], limite, maxonda
+  printf "plano ok: %s: %d tarefas, %d etapas, etapa 1 com %d (limite %d), caminho critico %d\n", nome, nt, maxetapa, largura[1], limite, maxetapa
   if (aviso != "") print "AVISO  " nome ": " aviso
-  for (ondaAtual = 1; ondaAtual <= maxonda; ondaAtual++) {
-    linha = "  onda " ondaAtual ":"
+  for (etapaAtual = 1; etapaAtual <= maxetapa; etapaAtual++) {
+    linha = "  etapa " etapaAtual ":"
     count = 0
     for (i = 1; i <= nt; i++) {
-      if (onda[i] != ondaAtual) continue
+      if (etapa[i] != etapaAtual) continue
       if (count == limite) { linha = linha " |"; count = 0 }
       linha = linha " " tid[i]
       count++
@@ -365,18 +476,32 @@ END {
     print linha
   }
 
-  # Feature em curso: a onda mais baixa com tarefa aberta e de onde se retoma, e a tarefa
+  if (devs_n >= 2) {
+    print "  devs " devs_n ": a frente 0 entra antes; cada dev pega a sua"
+    for (f = 0; f <= devs_n; f++) {
+      linha = (f == 0) ? "  frente 0 (fundacao" : "  frente " f
+      if (f in nome_dev) {
+        if (f == 0) linha = linha ", " nome_dev[f] ")"
+        else linha = linha " (" nome_dev[f] ")"
+      } else if (f == 0) linha = linha ")"
+      linha = linha ":"
+      for (i = 1; i <= nt; i++) if (fr[i] == f) linha = linha " " tid[i]
+      print linha
+    }
+  }
+
+  # Feature em curso: a etapa mais baixa com tarefa aberta e de onde se retoma, e a tarefa
   # em-andamento vem primeiro porque ja ocupa vaga do limite.
   for (i = 1; i <= nt; i++) {
     if (status[i] != "pendente") emcurso = 1
-    if (status[i] != "concluida" && (retoma == 0 || onda[i] < retoma)) retoma = onda[i]
+    if (status[i] != "concluida" && (retoma == 0 || etapa[i] < retoma)) retoma = etapa[i]
   }
   if (emcurso) {
-    linha = retoma ? "  retomar na onda " retoma ":" : "  retomar: nada, todas concluidas"
+    linha = retoma ? "  retomar na etapa " retoma ":" : "  retomar: nada, todas concluidas"
     count = 0
     for (vez = 1; retoma && vez <= 2; vez++)
       for (i = 1; i <= nt; i++) {
-        if (onda[i] != retoma || status[i] == "concluida") continue
+        if (etapa[i] != retoma || status[i] == "concluida") continue
         if ((vez == 1) != (status[i] == "em-andamento")) continue
         if (count == limite) { linha = linha " |"; count = 0 }
         linha = linha " " tid[i] (status[i] == "em-andamento" ? "(em-andamento)" : "")

@@ -12,6 +12,7 @@
 
 ```plano
 limite: 2
+devs: 1
 justificativa: uma tarefa cobre apenas um dos dois critérios
 parada: parar
 motivo_serial: só existe uma tarefa

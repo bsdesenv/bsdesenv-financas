@@ -11,6 +11,7 @@
 
 ```plano
 limite: 2
+devs: 1
 justificativa: a tarefa declara glob em vez de arquivos exatos
 parada: parar
 motivo_serial: só existe uma tarefa

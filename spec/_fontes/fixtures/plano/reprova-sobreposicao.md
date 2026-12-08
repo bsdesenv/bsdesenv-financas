@@ -12,6 +12,7 @@
 
 ```plano
 limite: 2
+devs: 1
 justificativa: duas tarefas independentes que escrevem o mesmo arquivo
 parada: parar
 

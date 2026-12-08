@@ -11,6 +11,7 @@
 
 ```plano
 limite: 1
+devs: 1
 justificativa: uma tarefa só, mas ela não declara arquivo
 parada: parar
 motivo_serial: só existe uma tarefa

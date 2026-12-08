@@ -1,5 +1,5 @@
 # Feature: AC em exemplo de código
-<!-- espera: plano ok: passa-cerca.md: 1 tarefas, 1 ondas -->
+<!-- espera: plano ok: passa-cerca.md: 1 tarefas, 1 etapas -->
 
 > status: rascunho
 
@@ -19,6 +19,7 @@ AC-999 é só exemplo, não é critério de aceite.
 
 ```plano
 limite: 1
+devs: 1
 justificativa: uma tarefa só, e o AC de exemplo está dentro de cerca
 parada: parar
 

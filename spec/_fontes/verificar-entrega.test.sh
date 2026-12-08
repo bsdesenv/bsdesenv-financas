@@ -2,7 +2,7 @@
 # Harness do portão de entrega (verificar-entrega.sh), no formato de verificar.test.sh.
 #
 # TEMPLATE, sem lacuna. Copiar para spec/_fontes/ junto com o portão. Roda num repositório
-# temporário, com stubs no lugar das quatro etapas: não toca no repositório do projeto nem exige
+# temporário, com stubs no lugar das etapas que o portão tiver: não toca no repositório do projeto nem exige
 # que o lint ou o formatador da stack estejam instalados. Cada caso confere o que o portão pega e o
 # que ele deixa passar em silêncio, nos dois sentidos.
 #
@@ -49,6 +49,12 @@ nao_rodou() { [ -f "$log/$1.args" ]; conferir "$2" 1 $?; }
 # Os argumentos que o stub recebeu, numa linha só.
 args_sao() { [ "$(tr '\n' ' ' <"$log/$1.args" 2>/dev/null | sed 's/ $//')" = "$2" ]; conferir "$3" 0 $?; }
 ordem_e() { [ "$(tr '\n' ' ' <"$log/ordem" 2>/dev/null | sed 's/ $//')" = "$1" ]; conferir "$2" 0 $?; }
+# As etapas de $etapas sem uma delas, na mesma ordem.
+sem_etapa() {
+  for e in $etapas; do
+    [ "$e" = "$1" ] || printf '%s ' "$e"
+  done | sed 's/ $//'
+}
 linhas() { wc -l <"$saida" | tr -d ' '; }
 maiuscula() { echo "$1" | tr 'a-z' 'A-Z'; }
 
@@ -73,7 +79,16 @@ exit \$(cat "$ctl/$1" 2>/dev/null || echo 0)
 STUB
 }
 
+# O portão é uma instância: um projeto atualizado pode ter a versão anterior, sem o preâmbulo. O
+# harness testa o mecanismo do portão que está ao lado, então segue as etapas que ele tiver.
+tem_preambulo=0
+grep -q 'ENTREGA_PREAMBULO' "$script" && tem_preambulo=1
 etapas="lint formatador inventario documentacao"
+verificadores="inventario documentacao"
+if [ "$tem_preambulo" -eq 1 ]; then
+  etapas="$etapas preambulo"
+  verificadores="$verificadores preambulo"
+fi
 for e in $etapas; do
   criar_stub "$e" "$(maiuscula "$e")"
 done
@@ -89,6 +104,7 @@ instancia() {
   export ENTREGA_FORMATADOR_EXTENSOES="php"
   export ENTREGA_INVENTARIO="sh $stubs/inventario"
   export ENTREGA_DOCUMENTACAO="sh $stubs/documentacao"
+  export ENTREGA_PREAMBULO="sh $stubs/preambulo"
 }
 
 # Repositório base: o portão copiado para onde ele espera estar e um arquivo de cada tipo que os
@@ -137,8 +153,10 @@ entrega
 conferir "tudo verde: sai 0" 0 "$codigo"
 [ "$(linhas)" -eq 1 ]
 conferir "tudo verde: imprime so o resumo, uma linha" 0 $?
-saida_tem "entrega verde: lint (1 arquivo(s)), formatador (1 arquivo(s)), inventario, documentacao" "tudo verde: o resumo diz o que rodou"
-ordem_e "$etapas" "tudo verde: as quatro rodam, nesta ordem"
+resumo="entrega verde: lint (1 arquivo(s)), formatador (1 arquivo(s)), inventario, documentacao"
+[ "$tem_preambulo" -eq 1 ] && resumo="$resumo, preambulo"
+saida_tem "$resumo" "tudo verde: o resumo diz o que rodou"
+ordem_e "$etapas" "tudo verde: as etapas rodam, nesta ordem"
 args_sao lint "src/a.vue" "tudo verde: o lint recebe o arquivo de front alterado"
 args_sao formatador "backend/app/Foo.php" "tudo verde: o formatador recebe o arquivo de back alterado, sem flag que o portao invente"
 saida_nao_tem "SAIDA" "tudo verde: etapa verde nao imprime a propria saida"
@@ -164,7 +182,7 @@ for etapa in $etapas; do
     saida_nao_tem "$(maiuscula "$outra")-SAIDA" "$etapa vermelha: nao imprime a saida de $outra"
     rodou "$outra" "$etapa vermelha: $outra rodou mesmo assim"
   done
-  ordem_e "$etapas" "$etapa vermelha: as quatro rodaram, nesta ordem"
+  ordem_e "$etapas" "$etapa vermelha: as etapas rodaram, nesta ordem"
 done
 
 # --- duas vermelhas ---
@@ -283,7 +301,7 @@ entrega
 conferir "sem arquivo de front: sai 0" 0 "$codigo"
 nao_rodou lint "sem arquivo de front: o lint pula"
 saida_tem "lint pulado (sem arquivo de front)" "sem arquivo de front: o resumo diz que pulou"
-ordem_e "formatador inventario documentacao" "sem arquivo de front: as outras tres rodam"
+ordem_e "$(sem_etapa lint)" "sem arquivo de front: as outras etapas rodam"
 
 novo_repo
 entrega
@@ -291,7 +309,7 @@ conferir "arvore limpa: sai 0" 0 "$codigo"
 nao_rodou lint "arvore limpa: o lint pula"
 nao_rodou formatador "arvore limpa: o formatador pula"
 saida_tem "formatador pulado (sem arquivo de back)" "arvore limpa: o resumo diz que o formatador pulou"
-ordem_e "inventario documentacao" "arvore limpa: so os dois verificadores rodam"
+ordem_e "$verificadores" "arvore limpa: so os verificadores rodam"
 
 # --- o formatador: so as extensoes dele ---
 
@@ -317,7 +335,7 @@ entrega
 conferir "sem arquivo de back: sai 0" 0 "$codigo"
 nao_rodou formatador "sem arquivo de back: o formatador pula"
 saida_tem "formatador pulado (sem arquivo de back)" "sem arquivo de back: o resumo diz que pulou"
-ordem_e "lint inventario documentacao" "sem arquivo de back: as outras tres rodam"
+ordem_e "$(sem_etapa formatador)" "sem arquivo de back: as outras etapas rodam"
 
 # --- o formatador: so as pastas dele ---
 
@@ -335,7 +353,7 @@ entrega
 conferir "so php fora das pastas: sai 0" 0 "$codigo"
 nao_rodou formatador "so php fora das pastas: o formatador pula, sem arquivo para dar"
 saida_tem "formatador pulado (sem arquivo de back)" "so php fora das pastas: o resumo diz que pulou"
-ordem_e "inventario documentacao" "so php fora das pastas: so os dois verificadores rodam"
+ordem_e "$verificadores" "so php fora das pastas: so os verificadores rodam"
 
 novo_repo
 echo mudou >>"$repo/backend/app/Foo.php"
@@ -433,7 +451,7 @@ saida_tem "instancia incompleta: preencher LINT_PASTAS no topo de spec/_fontes/v
 
 # --- verificador ausente e pulado ---
 
-for etapa in inventario documentacao; do
+for etapa in $verificadores; do
   novo_repo
   echo mudou >>"$repo/src/a.vue"
   echo mudou >>"$repo/backend/app/Foo.php"

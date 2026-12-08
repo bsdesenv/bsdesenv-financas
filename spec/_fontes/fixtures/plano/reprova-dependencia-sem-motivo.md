@@ -12,6 +12,7 @@
 
 ```plano
 limite: 4
+devs: 1
 justificativa: há largura para as duas, mas uma foi presa sem motivo
 parada: parar
 motivo_serial: fixture isola a dependencia sem contrato

@@ -5,14 +5,36 @@
  ],
  "opcionais": {
   "custo": true,
-  "release": false
+  "release": true,
+  "rodape": true
  },
- "versao": "v1.5.1-4-g69f6fb0-dirty",
- "atualizado_em": "2026-11-25",
- "adaptadas": {
-  "spec/_fontes/hooks/pre-commit": {
-   "local": "06bfff42adc43df63daeedc9520087e254ad228d",
-   "kit": "88266176ed3aaca52e40bc5a587e45babea6a850"
+ "versao": "v1.4.0",
+ "atualizado_em": "2026-12-03",
+ "modelos": {
+  "claude": {
+   "principal": "opus",
+   "leve": "haiku",
+   "pleno": "sonnet"
+  },
+  "opencode": {
+   "principal": "opencode-go/glm-5.3",
+   "leve": "opencode-go/glm-5.3-flash",
+   "pleno": "opencode-go/deepseek-v4.1-flash"
   }
- }
+ },
+ "git": {
+  "ignorar": "nao",
+  "versionar": "ambos",
+  "naoversionar": [
+   "dados-financeiro"
+  ],
+  "liberar": [
+   "spec/",
+   "docs/"
+  ],
+  "versionar_apesar": [
+   ".claude/skills/video-tutorial/"
+  ]
+ },
+ "porta": "npm"
 }

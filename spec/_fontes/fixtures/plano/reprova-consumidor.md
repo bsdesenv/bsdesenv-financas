@@ -12,6 +12,7 @@
 
 ```plano
 limite: 2
+devs: 1
 justificativa: duas tarefas independentes, mas uma lê contrato da outra
 parada: parar
 

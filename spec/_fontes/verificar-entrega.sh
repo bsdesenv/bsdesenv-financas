@@ -13,6 +13,7 @@
 #   2. formatador do back, nos alterados e novos que caem nas pastas e extensões da instância
 #   3. verificador de inventário
 #   4. verificador de documentação
+#   5. verificador de preâmbulo
 # A suíte de testes não faz parte do portão.
 #
 # ------------------------------------------------------------------------------------------------
@@ -63,6 +64,7 @@ FORMATADOR_EXTENSOES=${ENTREGA_FORMATADOR_EXTENSOES-""}
 # Os dois verificadores de spec/_fontes. Script ausente: etapa pulada, e a linha verde diz qual.
 INVENTARIO=${ENTREGA_INVENTARIO-sh spec/_fontes/verificar-inventario.sh}
 DOCUMENTACAO=${ENTREGA_DOCUMENTACAO-sh spec/_fontes/verificar-documentacao.sh}
+PREAMBULO=${ENTREGA_PREAMBULO-sh spec/_fontes/verificar-preambulo.sh}
 # ------------------------------------------------------------------------------------------------
 
 # Lacuna que ninguém preencheu: o que o kit deixa é um texto entre `<` e `>`. Sai antes de rodar
@@ -246,9 +248,10 @@ FIM
   fi
 fi
 
-# 3 e 4. Os dois verificadores de spec/_fontes.
+# 3 a 5. Os três verificadores de spec/_fontes.
 verificador inventario "$INVENTARIO"
 verificador documentacao "$DOCUMENTACAO"
+verificador preambulo "$PREAMBULO"
 
 if [ -z "$vermelhas" ]; then
   printf 'entrega verde: %s\n' "$verdes"

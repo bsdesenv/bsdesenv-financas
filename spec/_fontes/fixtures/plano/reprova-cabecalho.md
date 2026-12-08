@@ -12,6 +12,7 @@
 
 ```plano
 limite: 1
+devs: 1
 justificativa: TODO
 parada: ajustar conforme
 motivo_serial: só existe uma tarefa

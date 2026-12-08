@@ -14,6 +14,7 @@
 
 ```plano
 limite: 4
+devs: 1
 justificativa: uma tarefa com campos errados de propósito
 parada: parar
 motivo_serial: só existe uma tarefa

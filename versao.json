@@ -1,13 +1,11 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.8.0",
-  "ref": "v3.8.0",
+  "versao": "3.8.1",
+  "ref": "v3.8.1",
   "data": "2026-12-07",
   "novidades": [
-    "Caixinha",
-    "Resgate da caixinha",
-    "Cartão da caixinha no Início",
-    "Backup formato 4"
+    "Atualização da 3.8.0 quebrava o app",
+    "Aviso de versão nova em até 1 h"
   ],
   "arquivos": [
     {
@@ -16,7 +14,7 @@
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
       "bytes": 4704,
-      "sha256": "0ba08aa73d4cbb77548a41e6f1feb9f1c247b3fa61cbb2a4ea68bf850b34eca7"
+      "sha256": "405d1d89a1cee4b64d9a6e391cfc14a9b2aa9162554cfe5bd42c26095f54c5df"
     },
     {
       "nome": "Dados",
@@ -119,8 +117,8 @@
       "tipo": "HTML",
       "caminho": "src/TelaPlanilhaAjustes.html",
       "editor": "TelaPlanilhaAjustes.html",
-      "bytes": 42685,
-      "sha256": "c03b9f2e00bfae9b11c771ed2240bb3760a80d4b82f6017e0347af8f5f5cb56f"
+      "bytes": 42692,
+      "sha256": "54a710836cde2cd62370366c130294f14dfbd71c69a4d6398f939dcacdec9cce"
     },
     {
       "nome": "FolhaLancamento",
@@ -153,6 +151,14 @@
       "editor": "FolhaDados.html",
       "bytes": 29946,
       "sha256": "d7713eff45d94b59a5745f5c55604b9cdc5131cf31a2ab976f0206ad32b5f8fc"
+    },
+    {
+      "nome": "FolhaCaixinha",
+      "tipo": "HTML",
+      "caminho": "src/FolhaCaixinha.html",
+      "editor": "FolhaCaixinha.html",
+      "bytes": 16176,
+      "sha256": "3acc97c0d7efff0252bb53da4941020ebfd9c1b1911ad803fca14609ee33721e"
     },
     {
       "nome": "App",

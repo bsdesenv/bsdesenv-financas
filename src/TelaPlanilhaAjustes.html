@@ -247,7 +247,7 @@ function cartaoAtualizacoes() {
     + `<div class="atu-estado" id="atu-estado" aria-live="polite">${estadoAtualizacaoHtml()}</div>`
     + `<div class="acoes atu-acoes" id="atu-acoes">${acoesAtualizacaoHtml()}</div>`
     + `<label class="marcar interruptor"><input type="checkbox" role="switch" data-mudar="atualizacao-auto" data-foco="atu-auto"${atualizacaoAuto() ? ' checked' : ''}>Procurar novas versões automaticamente</label>`
-    + '<p class="sub">Uma vez por dia o app consulta o GitHub para saber se há versão nova. Nenhum dado seu é enviado.</p>'
+    + '<p class="sub">No máximo uma vez por hora o app consulta o GitHub para saber se há versão nova. Nenhum dado seu é enviado.</p>'
     + '<details class="atu-bloco atu-sobre"><summary data-foco="atu-sobre">Sobre e privacidade</summary>'
     + `<p class="sub atu-bloco-corpo">bsdesenv-financas · código aberto (licença MIT). Seus dados financeiros ficam só na sua planilha, no Google Drive. A fonte vem com o app. Fora do Google, o navegador só busca o ícone no GitHub e, se o aviso de versão estiver ligado, uma vez por dia o arquivo de versões no GitHub ou no jsDelivr: esses serviços veem o seu endereço IP, nenhum dado da planilha. <a href="${URL_PROJETO}" target="_blank" rel="noopener">Projeto no GitHub</a></p></details></section>`;
 }
@@ -488,7 +488,7 @@ function urlInstalador() {
 const urlRaw = (ref, caminho) => `https:\/\/raw.githubusercontent.com/${REPO}/${ref}/${caminho}`;
 const urlJsDelivr = (ref, caminho) => `https:\/\/cdn.jsdelivr.net/gh/${REPO}@${ref}/${caminho}`;
 const TEMPO_BUSCA = 8000;
-const VALIDADE_OK = 24 * 3600 * 1000;
+const VALIDADE_OK = 3600 * 1000;
 const VALIDADE_ERRO = 10 * 60 * 1000;
 const VERSAO_OK = /^\d+\.\d+\.\d+$/;
 const REF_OK = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
@@ -540,7 +540,7 @@ function lerManifesto(bytes) {
   return {
     versao: m.versao, ref: m.ref, data: /^\d{4}-\d{2}-\d{2}$/.test(String(m.data)) ? m.data : '',
     novidades: (Array.isArray(m.novidades) ? m.novidades : []).filter((n) => typeof n === 'string' && n.trim()).slice(0, 5).map((n) => n.slice(0, 140)),
-    arquivos: arquivos.slice(0, 20),
+    arquivos: arquivos.slice(0, 40),
   };
 }
 function resultadoGuardado() {

@@ -21,3 +21,4 @@ Todo novo plano entra aqui na data em que é escrito.
 | 01/12/2026 | `011226-pagar-compacto.md` | Cartão "O que falta pagar" compacto: usa o espaço sem passar da altura do herói, "Ver todos" na folha lateral/bottom sheet e três itens no celular |
 | 07/12/2026 | `071226-caixinha.md` | Caixinha: sobra do mês guardada à parte, fora dos cálculos, com destino exclusivo no fechamento |
 | 07/12/2026 | `071226-caixinha-resgate.md` | Resgate da caixinha com sobra do ano e renda extra: divisão automática, saldo corrido e lançamento único; executado |
+| 07/12/2026 | `071226-aviso-de-versao-nova.md` | Aviso de versão nova em até 1 h: resultado guardado por 1 h em vez de 24 h; versão 3.8.1 |

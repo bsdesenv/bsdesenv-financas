@@ -1,3 +1,9 @@
+## 3.8.1 — 2026-12-07
+
+### Corrigido
+- **Atualização da 3.8.0 quebrava o app.** A lista de arquivos do `versao.json` não tinha o `FolhaCaixinha.html`, novo na 3.8.0: o instalador gravava o projeto sem ele e o app abria com "Nenhum arquivo HTML com o nome FolhaCaixinha foi encontrado". A lista passa a ter o arquivo, um teste cobra que todo arquivo de `src/` esteja nela, e a atualização à mão aceita até 40 arquivos.
+- **Aviso de versão nova em até 1 h.** O resultado da consulta ao arquivo de versões fica guardado por 1 h, não mais por 24 h: quem está com o app aberto, ou já o abriu no dia, vê a versão nova até uma hora depois da publicação. Instalações anteriores à 3.8.1 seguem com 24 h até atualizar; **Ajustes › Atualizações › Verificar agora** mostra na hora.
+
 ## 3.8.0 — 2026-12-07
 
 ### Adicionado

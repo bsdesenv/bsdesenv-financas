@@ -75,7 +75,7 @@ test('canal: baixa pelo main, lê o versao.json da tag e confere os hashes', () 
   assert.ok(env.chamadas.some((x) => x.url.endsWith('/v2.7.0/versao.json')));
 });
 
-test('canal: manifesto real de 20 arquivos é aceito e baixa todos', () => {
+test('canal: manifesto real com todos os arquivos de src/ é aceito e baixa todos', () => {
   const manifesto = JSON.parse(fs.readFileSync(new URL('../versao.json', import.meta.url), 'utf8'));
   const arquivos = Object.fromEntries(manifesto.arquivos.map((a) => [
     a.caminho,
@@ -84,11 +84,12 @@ test('canal: manifesto real de 20 arquivos é aceito e baixa todos', () => {
   const env = criarAmbiente();
   env.publicar(manifesto.ref, { manifesto, arquivos }, true);
   const baixados = c(env, 'baixarArquivos_', env.ctx.versaoPublicada_());
-  assert.equal(manifesto.arquivos.length, 20);
+  assert.equal(manifesto.arquivos.length, fs.readdirSync(new URL('../src/', import.meta.url)).length);
+  assert.ok(manifesto.arquivos.some((a) => a.nome === 'FolhaCaixinha'), 'FolhaCaixinha.html na lista');
   assert.deepEqual(baixados.map((a) => a.name), manifesto.arquivos.map((a) => a.nome));
   assert.equal(baixados.find((a) => a.name === 'App').source, arquivos['src/App.html']);
   assert.equal(baixados.find((a) => a.name === 'TelaPlanilhaAjustes').type, 'HTML');
-  assert.deepEqual(c(env, 'prepararInstalacao'), { versao: manifesto.versao, arquivos: 20 });
+  assert.deepEqual(c(env, 'prepararInstalacao'), { versao: manifesto.versao, arquivos: manifesto.arquivos.length });
 });
 
 test('canal: hash errado recusa e não escreve nada', () => {

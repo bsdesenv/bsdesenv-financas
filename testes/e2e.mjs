@@ -1263,12 +1263,18 @@ await caso('Atualiza: a consulta automática avisa da versão nova e volta a con
   await ficarNoInicio(p);
   await p.waitForSelector('.faixa-versao');
   assert.equal(p.github.pedidos.length, 1, 'a consulta automática não pediu “Verificar agora”');
-  // No dia seguinte (resultado guardado vencido), voltar à aba confere de novo.
+  // Com menos de 1 h desde a última consulta, voltar à aba não consulta de novo.
   p.github.resposta = githubFalso({ versao: instalada });
-  await p.evaluate(() => { S.atualizacao.verificadoEm = 0; });
+  const pedidosAntes = p.github.pedidos.length;
+  await p.evaluate(() => { S.atualizacao.verificadoEm = Date.now() - 30 * 60 * 1000; });
+  await p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); });
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(p.github.pedidos.length, pedidosAntes, 'com 30 min desde a última consulta não consulta de novo');
+  // Passada 1 h (resultado guardado vencido), voltar à aba confere de novo.
+  await p.evaluate(() => { S.atualizacao.verificadoEm = Date.now() - 61 * 60 * 1000; });
   await p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); });
   await estadoAtu(p, 'atual');
-  assert.ok(p.github.pedidos.length >= 2, 'voltou a consultar o versao.json ao retornar à aba');
+  assert.ok(p.github.pedidos.length > pedidosAntes, 'passada 1 h, voltou a consultar o versao.json ao retornar à aba');
   await ficarNoInicio(p);
   assert.equal(await p.$('.faixa-versao'), null, 'a faixa sai quando a versão instalada alcança a publicada');
 });

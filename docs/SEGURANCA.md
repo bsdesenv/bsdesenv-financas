@@ -16,7 +16,7 @@ O Finanças é código aberto (MIT) e roda inteiro na sua conta Google. Esta pá
 
 ## Consulta de versão nova
 
-- **Quem faz:** o seu navegador, no máximo uma vez por dia — ao abrir o app, ao voltar para a aba e na verificação periódica (dá para desligar em **Ajustes › Atualizações**). O resultado fica guardado por 24 h no próprio navegador.
+- **Quem faz:** o seu navegador, no máximo uma vez por hora — ao abrir o app, ao voltar para a aba e na verificação periódica (dá para desligar em **Ajustes › Atualizações**). O resultado fica guardado por 1 h no próprio navegador.
 - **O que é lido:** só o arquivo público `versao.json` do repositório `bsdesenv/bsdesenv-financas`, em `raw.githubusercontent.com` (com alternativa no `cdn.jsdelivr.net`). O app não lê o `CHANGELOG.md`: só mostra um link para ele.
 - **O que é enviado:** nenhum dado seu. A requisição é um `GET` comum, como abrir uma página pública.
 - **O que o GitHub vê:** o endereço IP e o horário do acesso, como em qualquer site. Não vão a planilha, o nome nem os lançamentos.

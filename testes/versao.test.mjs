@@ -1,7 +1,7 @@
 // Confere o canal de versões: versao.json em dia com o código, o package.json e o CHANGELOG.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ARQUIVOS, RAIZ, descreverArquivo, extrairNovidades, secaoDoChangelog } from './gerar-versao.mjs';
 
@@ -24,6 +24,13 @@ test('versão igual no versao.json, no package.json e no Codigo.gs', () => {
 
 test('lista de arquivos é a esperada, na ordem', () => {
   assert.deepEqual(versao.arquivos.map(({ nome, tipo, caminho, editor }) => ({ nome, tipo, caminho, editor })), ARQUIVOS);
+});
+
+test('todo arquivo de src/ está na lista do versao.json (o instalador só grava o que ela lista)', () => {
+  const listados = new Set(ARQUIVOS.map((x) => x.caminho));
+  const faltam = readdirSync(join(RAIZ, 'src')).map((n) => 'src/' + n).filter((c) => !listados.has(c));
+  assert.deepEqual(faltam, [], 'acrescente em ARQUIVOS (testes/gerar-versao.mjs) e rode npm run versao');
+  assert.ok(ARQUIVOS.length <= 40, 'o app aceita no máximo 40 arquivos no versao.json (lerManifesto)');
 });
 
 test('sha256 e bytes conferem com os arquivos atuais', () => {

@@ -28,6 +28,7 @@ export const ARQUIVOS = [
   { nome: 'FolhaCategoria', tipo: 'HTML', caminho: 'src/FolhaCategoria.html', editor: 'FolhaCategoria.html' },
   { nome: 'FolhaMes', tipo: 'HTML', caminho: 'src/FolhaMes.html', editor: 'FolhaMes.html' },
   { nome: 'FolhaDados', tipo: 'HTML', caminho: 'src/FolhaDados.html', editor: 'FolhaDados.html' },
+  { nome: 'FolhaCaixinha', tipo: 'HTML', caminho: 'src/FolhaCaixinha.html', editor: 'FolhaCaixinha.html' },
   { nome: 'App', tipo: 'HTML', caminho: 'src/App.html', editor: 'App.html' },
   { nome: 'appsscript', tipo: 'JSON', caminho: 'src/appsscript.json', editor: 'appsscript.json' },
 ];

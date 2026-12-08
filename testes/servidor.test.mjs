@@ -212,6 +212,28 @@ test('configuração: nome e tema', () => {
   assert.equal(d.tema, 'escuro');
 });
 
+test('cor: favicon segue a config, a URL e o azul; valor inválido é recusado', () => {
+  const { ctx } = criarServidor(planilhaV1());
+  assert.equal(JSON.parse(ctx.carregar()).cor, '', 'sem a chave, o cliente recebe vazio e usa o azul');
+  assert.match(ctx.doGet({ parameter: { cor: 'verde' } }).favicon, /icone-verde-192\.png$/);
+  assert.match(ctx.doGet({ parameter: {} }).favicon, /icone-192\.png$/);
+  assert.match(ctx.doGet().favicon, /icone-192\.png$/);
+
+  const r = sinc(ctx, 0, [{ t: 'cfg', k: 'cor', v: 'rosa' }]);
+  assert.equal(r.aplicadas, 1);
+  assert.equal(JSON.parse(ctx.carregar()).cor, 'rosa');
+  assert.match(ctx.doGet({ parameter: { cor: 'verde' } }).favicon, /icone-rosa-192\.png$/, 'a config vence a URL');
+
+  const invalida = sinc(ctx, r.revisao, [{ t: 'cfg', k: 'cor', v: 'cinza' }]);
+  assert.match(invalida.rejeitadas[0].motivo, /cor inválida/);
+});
+
+test('cor: doGet não cria a aba config', () => {
+  const { ctx, planilha } = criarServidor({});
+  assert.match(ctx.doGet({ parameter: { cor: 'verde' } }).favicon, /icone-verde-192\.png$/);
+  assert.equal(planilha.abas.has('config'), false);
+});
+
 test('importar: exige confirmação, substitui ou mescla', () => {
   const { ctx, planilha } = criarServidor(planilhaV1());
   const backup = {

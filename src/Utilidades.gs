@@ -37,6 +37,12 @@ function texto_(v) {
   return s.charAt(0) === "'" ? s.slice(1) : s;
 }
 
+/** Id de cor válido, em minúsculas; vazio quando não está em CORES. */
+function corValida_(valor) {
+  var v = texto_(valor).trim().toLowerCase();
+  return CORES.indexOf(v) >= 0 ? v : '';
+}
+
 /** Texto que começa com = + - @ viraria fórmula na planilha: o apóstrofo força texto. */
 function celulaTexto_(v) {
   var s = texto_(v);

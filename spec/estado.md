@@ -15,6 +15,7 @@ Branch de trabalho: `main`. Branch principal: `main`.
 | Caixinha | Implementada no branch `caixinha` (07/12/2026), aguardando revisão para a `main`: saldo à parte, fora dos cálculos; no fechamento, **Levar / Caixinha / Deixar** são exclusivos. Resgate (07/12/2026): lançamento na Resgate Caixinha, dividido sozinho em sobra do ano e renda extra. |
 | Versão 3.2.0 | Publicada em 25/11/2026: cartão de crédito com fatura no Mês, Diagnósticos, impressão do Mês e testes de acessibilidade locais (axe, 200% de zoom, só teclado, capturas em 320/390/1440). |
 | Versão 3.1.0 | Publicada em 25/11/2026 (planejamento de verdade: recorrências, parcelas, sobra levada, importar extrato). O app avisa quando houver nova versão; o instalador faz atualização preservando dados. |
+| Cor do app | Implementada no repositório (3.9.0): 5 paletas escolhidas na instalação e trocáveis em Ajustes; o ícone do atalho acompanha no Android e não no iPhone; o aviso da troca aparece só no modo celular. Aguarda publicação e conferência em Android. |
 
 ---
 
@@ -49,6 +50,14 @@ A página `docs/index.html` (Antes de começar) está no repositório, mas só v
 - Caixinha: `importar_` pode trocar o grupo de uma categoria técnica (Sobra, Resgate) para gasto sem as travas de `salvarCat_`; a chave da config cai sem motivo no resumo.
 - Caixinha: o Desfazer do primeiro resgate (`cat-`) apaga a categoria no cliente mesmo se outra operação passou a usá-la; o servidor recusa e a sincronização acusa.
 - Caixinha: `aplicarOp` descarta em silêncio a entrada não positiva (a folha já impede); o erro só aparece na sincronização.
+
+---
+
+### Q-004 — A cor do app entra no backup JSON?
+
+**Status:** aberta.
+
+O backup (formato 4) leva o tema em `config`, mas não a chave `cor`. Restaurar um backup em outra instalação volta a cor para azul. Decidir se a cor deve ir no `config` do backup (e ser aplicada na importação) ou se é preferência local que não se restaura.
 
 ---
 

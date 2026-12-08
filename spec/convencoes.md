@@ -28,6 +28,8 @@ O projeto tem pouca camada de utilitários compartilhados porque é pequeno, mas
 
 O front é uma SPA escrita em JavaScript vanilla, servida pelo `HtmlService`. O `Index.html` é o ponto de entrada e inclui os módulos; a lógica está em `Dominio`, `Nucleo`, `Componentes`, `Tela*` e `Folha*`; `App.html` é a casca; `Estilos.html` contém o CSS.
 
+- As paletas por instalação moram em `src/Estilos.html`, em blocos `:root[data-cor="<id>"]` (claro, escuro pela mídia e escuro pelo `data-tema`), com os tokens de marca; componente novo usa os tokens, nunca um hex fixo de marca. A preferência é a chave `cor` da config.
+
 - O HTML usa templates `<template id="...">` e o JS os clona.
 - O roteador interno troca seções por `data-tela`; não há roteador de URL real.
 - Folha aberta no celular trava a rolagem do fundo: enquanto a folha está aberta, `html.com-folha` fica no `<html>` (com `overflow: hidden` até 1023,98 px). Quem abre folha no celular não põe rolagem própria no fundo.

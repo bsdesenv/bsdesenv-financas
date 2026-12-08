@@ -92,6 +92,7 @@ const SECOES_AJUSTES = [['geral', 'Geral', 'ajustes'], ['categorias', 'Categoria
 const AJUSTES_LARGO = window.matchMedia('(min-width: 1024px)');
 AJUSTES_LARGO.addEventListener('change', () => { if (S.tela === 'ajustes') render(); });
 const TEMAS = { auto: 'Automático', claro: 'Claro', escuro: 'Escuro' };
+const CORES = { azul: 'Azul', verde: 'Verde', dourado: 'Dourado', laranja: 'Laranja', rosa: 'Rosa' };
 function resumoAjuste(id) {
   const d = S.dados;
   if (id === 'geral') return `${d.nome || 'Sem nome'} · ${TEMAS[d.tema || 'auto']}`;
@@ -146,7 +147,9 @@ function htmlSecaoAjustes(id) {
   }
   return '<section class="cartao"><h2>Geral</h2>'
     + `<label class="campo">Nome do controle<input id="aj-nome" name="nome" data-mudar="nome" data-foco="aj-nome" value="${esc(d.nome)}" maxlength="60" placeholder="Ex.: Casa, Pessoal"></label>`
-    + `<div class="campo"><span>Aparência</span><div class="segmentado" role="group" aria-label="Tema">${Object.entries(TEMAS).map(([k, v]) => `<button type="button" data-acao="tema" data-tema="${k}" data-foco="tema-${k}" aria-pressed="${(d.tema || 'auto') === k}">${v}</button>`).join('')}</div></div></section>`;
+    + `<div class="campo"><span>Aparência</span><div class="segmentado" role="group" aria-label="Tema">${Object.entries(TEMAS).map(([k, v]) => `<button type="button" data-acao="tema" data-tema="${k}" data-foco="tema-${k}" aria-pressed="${(d.tema || 'auto') === k}">${v}</button>`).join('')}</div></div>`
+    + `<div class="campo"><span>Cor do app</span><div class="cores" role="radiogroup" aria-label="Cor do app">${Object.entries(CORES).map(([k, v]) => `<button type="button" class="cor-opcao" data-acao="cor" data-cor="${k}" data-foco="cor-${k}" aria-pressed="${(d.cor || 'azul') === k}"><span class="cor-bola cor-${k}" aria-hidden="true"></span>${v}</button>`).join('')}</div></div>`
+    + '</section>';
 }
 function telaAjustes() {
   const largo = AJUSTES_LARGO.matches;

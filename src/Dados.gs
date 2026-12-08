@@ -55,6 +55,21 @@ function lerConfig_() {
   return cfg;
 }
 
+/** Cor salva na config, sem criar a aba: o doGet é leitura pura. Falha vira vazio. */
+function corSalva_() {
+  try {
+    var aba = planilha_().getSheetByName('config');
+    if (!aba) return '';
+    var ultima = aba.getLastRow();
+    if (ultima < 2) return '';
+    var linhas = aba.getRange(2, 1, ultima - 1, 2).getValues();
+    for (var i = 0; i < linhas.length; i++) {
+      if (String(linhas[i][0]) === 'cor') return String(linhas[i][1] || '');
+    }
+  } catch (e) { }
+  return '';
+}
+
 function escreverConfig_(cfg) {
   escrever_('config', Object.keys(cfg).map(function (k) { return [k, celulaTexto_(cfg[k])]; }));
 }
@@ -215,6 +230,7 @@ function paraCliente_(m) {
     revisao: Number(m.cfg.revisao) || 0,
     nome: m.cfg.nome || m.cfg.titular || '',
     tema: TEMAS.indexOf(m.cfg.tema) >= 0 ? m.cfg.tema : 'auto',
+    cor: corValida_(m.cfg.cor),
     marcas: marcas_(m.cfg, m.rec),
     fechados: fechados_(m.cfg),
     categoriaGuardar: m.cfg.categoriaGuardar || '',

@@ -69,6 +69,7 @@ O instalador é um **projeto Apps Script separado**, publicado pela bsdesenv, pa
 - **Link do "Atualizar para X".** O app abre o instalador com só dois IDs no endereço: o do projeto e o da implantação. Nenhum dado da planilha vai no link.
 - **Conferência antes de criar.** Antes de criar qualquer coisa, o instalador confere a autorização, a chave da API e os hashes dos arquivos.
 - **QR code no navegador.** O QR do endereço do app é gerado na própria página do instalador, sem serviço externo.
+- **Cor do app.** A cor escolhida no instalador fica na página e só entra no `?cor=` do endereço do app do próprio usuário (link, QR e cópia). Ela não vai em nenhuma chamada ao servidor do instalador, não é registrada e não é enviada para a bsdesenv. No app, fica na aba `config` da planilha do usuário, no mesmo escopo da planilha.
 - **Voltar à versão anterior.** Só aceita cópias chamadas **Cópia antes de atualizar**, de um projeto Finanças.
 - **Sem permissão nova.** Esta versão não pede nenhuma autorização além das listadas acima.
 - **Falha no meio.** Se a instalação falhar mesmo assim, a planilha que ele criou vai para a lixeira sozinha.

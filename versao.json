@@ -1,12 +1,13 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.8.2",
-  "ref": "v3.8.2",
-  "data": "2026-12-07",
+  "versao": "3.9.0",
+  "ref": "v3.9.0",
+  "data": "2026-12-08",
   "novidades": [
-    "Página de recuperação",
-    "Instalador sem o app",
-    "Ensaio automático antes de publicar"
+    "Cor do app por instalação",
+    "Ícone do atalho na cor escolhida (Android)",
+    "Aviso da troca de cor",
+    "Escolha local, sem telemetria"
   ],
   "arquivos": [
     {
@@ -14,24 +15,24 @@
       "tipo": "SERVER_JS",
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
-      "bytes": 7099,
-      "sha256": "c5df05618828a8272311aeadf9ab59b5441a38da45a3c379153598eb7f0ab693"
+      "bytes": 7741,
+      "sha256": "c30b92e17345896b5c234c2fce7a4baa5091e919e0f6984afa0b7d384530c315"
     },
     {
       "nome": "Dados",
       "tipo": "SERVER_JS",
       "caminho": "src/Dados.gs",
       "editor": "Dados.gs",
-      "bytes": 8279,
-      "sha256": "5efb91e0e0057b42e82df8b9605bd48f6accebee5f160a2401a758332d1c3aa6"
+      "bytes": 8800,
+      "sha256": "6e2955e17103748751adc1f95c1e70240af6297505eb6076ed7d5864a20838db"
     },
     {
       "nome": "Operacoes",
       "tipo": "SERVER_JS",
       "caminho": "src/Operacoes.gs",
       "editor": "Operacoes.gs",
-      "bytes": 13129,
-      "sha256": "9eca807d924e999a952e6c7bb35b2d9e99ab1500a5c8ccf76ab495d093de65e8"
+      "bytes": 13266,
+      "sha256": "7e3571266ad61a45532426a638486db34fb33241ebacf4798d2cb2f1f056c878"
     },
     {
       "nome": "Cadastros",
@@ -46,8 +47,8 @@
       "tipo": "SERVER_JS",
       "caminho": "src/Utilidades.gs",
       "editor": "Utilidades.gs",
-      "bytes": 1707,
-      "sha256": "052418cadd621096e560a4f6d396b4334b812780fdfa0ef06645c5337f65f230"
+      "bytes": 1902,
+      "sha256": "a8b64ae62a1a5638deebb6d10eca7f9731ac17d93c97207dad05a3bac9104fb8"
     },
     {
       "nome": "Index",
@@ -62,8 +63,8 @@
       "tipo": "HTML",
       "caminho": "src/Estilos.html",
       "editor": "Estilos.html",
-      "bytes": 187255,
-      "sha256": "08714241d66c4ab0829b330b7d0bb83c0ef83780bc7d6e40d934226480de869c"
+      "bytes": 190955,
+      "sha256": "f2077c30fe9ca9749f146da4d7868370bb174f9ab8c55d5f813d4e2230ba68bd"
     },
     {
       "nome": "Dominio",
@@ -78,8 +79,8 @@
       "tipo": "HTML",
       "caminho": "src/Nucleo.html",
       "editor": "Nucleo.html",
-      "bytes": 22227,
-      "sha256": "26fc8be8c90a26cbc4cc6bf5a60381c8d5ff3b41ba0d5fa2652dfc887acd2d20"
+      "bytes": 22241,
+      "sha256": "8805cad761bc87fdd0d99d939b1cdf8f756066934c1d0082f40dffa82941ed94"
     },
     {
       "nome": "Componentes",
@@ -102,8 +103,8 @@
       "tipo": "HTML",
       "caminho": "src/TelaInicio.html",
       "editor": "TelaInicio.html",
-      "bytes": 48183,
-      "sha256": "de55eb40128d48804ce96b3b8de19577702dd8248ffe0db981763d4373c0d063"
+      "bytes": 48276,
+      "sha256": "44865fa5154fac794eaae40e769620f1c49364e50d017bac948beeae2792e942"
     },
     {
       "nome": "TelaMes",
@@ -118,8 +119,8 @@
       "tipo": "HTML",
       "caminho": "src/TelaPlanilhaAjustes.html",
       "editor": "TelaPlanilhaAjustes.html",
-      "bytes": 42692,
-      "sha256": "54a710836cde2cd62370366c130294f14dfbd71c69a4d6398f939dcacdec9cce"
+      "bytes": 43186,
+      "sha256": "8ddd2276fd6c330c7f4714d0fc9f1e271a63400ca767a93137f7985dfc0742be"
     },
     {
       "nome": "FolhaLancamento",
@@ -166,8 +167,8 @@
       "tipo": "HTML",
       "caminho": "src/App.html",
       "editor": "App.html",
-      "bytes": 36225,
-      "sha256": "7d331bb46c3646d73fc9b4cd446d0b634e0f506f67f06900b3498fdd6e7547f1"
+      "bytes": 37655,
+      "sha256": "5586c2ab3764582e16d3c1890cdd60688ba4a569cec0702b5cdca80f78eff637"
     },
     {
       "nome": "appsscript",

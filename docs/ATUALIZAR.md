@@ -14,9 +14,9 @@ As duas formas de atualizar são estas:
 - **Atualizar para X:** abre o instalador já apontando para o seu projeto. Em um clique ele guarda uma cópia de segurança (uma versão do projeto) e troca o código, mantendo o mesmo endereço. O link leva só o ID do projeto e da implantação, nenhum dado seu. Na primeira vez o Google pede para autorizar o instalador, como em [INSTALAR.md](INSTALAR.md#instalar-com-o-instalador-recomendado).
 - **Atualizar à mão…:** abre um passo a passo que copia cada arquivo da versão nova, conferido por SHA-256, para você colar no editor, salvar e publicar uma **Nova versão** na implantação existente. Não pede permissão nova.
 
-As duas valem para quem instalou pelo instalador e para quem instalou à mão (o instalador reconhece o arquivo `Código.gs` do guia manual). O endereço e os dados não mudam. Se a sua versão já for a mais nova, o instalador avisa e não escreve nada.
+As duas valem para quem instalou pelo instalador e para quem instalou à mão (o instalador reconhece o arquivo `Código.gs` do guia manual). O endereço e os dados não mudam. A cor do app também: é a chave `cor` da `config` e continua valendo. Se a sua versão já for a mais nova, o instalador avisa e não escreve nada.
 
-**Pelo instalador.** A tela mostra o nome do projeto, a versão atual → nova, as novidades e o que fica: seus dados, o endereço e os arquivos seus. O progresso tem 4 etapas: **Conferir o código**, **Guardar a cópia**, **Trocar o código** e **Publicar**.
+**Pelo instalador.** A tela mostra o nome do projeto, a versão atual → nova, as novidades e o que fica: seus dados (inclusive a cor do app), o endereço e os arquivos seus. O progresso tem 4 etapas: **Conferir o código**, **Guardar a cópia**, **Trocar o código** e **Publicar**.
 
 **Faltou uma permissão.** Se alguma caixa ficou desmarcada na tela do Google, o instalador percebe antes de escrever e **Tentar de novo** volta ao passo **Autorizar**, que pede só o que falta; nada do seu projeto muda.
 

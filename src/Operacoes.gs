@@ -313,6 +313,10 @@ function salvarCfg_(m, chave, valor) {
   } else if (chave === 'tema') {
     if (TEMAS.indexOf(valor) < 0) throw new Error('tema inválido');
     m.cfg.tema = valor;
+  } else if (chave === 'cor') {
+    var vcor = corValida_(valor);
+    if (!vcor) throw new Error('cor inválida');
+    m.cfg.cor = vcor;
   } else {
     throw new Error('configuração desconhecida: ' + chave);
   }

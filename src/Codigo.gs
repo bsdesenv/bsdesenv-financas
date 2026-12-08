@@ -9,11 +9,13 @@
  * Detalhes: docs/ARQUITETURA.md (Dados, Sincronização, Segurança).
  */
 
-var VERSAO_APP = '3.8.2';
+var VERSAO_APP = '3.9.0';
 // Mesmo endereço de URL_INSTALADOR em TelaPlanilhaAjustes.html (um teste cobra a igualdade).
 var URL_INSTALADOR = 'https://script.google.com/macros/s/AKfycbwjAGEw8zZ_ju1NImYSjU539npZRQPM48cl-tgJLugXVe0gxE0lkx_gKmEi3DIL6wFzZA/exec';
 var URL_AJUDA_RECUPERACAO = 'https://github.com/bsdesenv/bsdesenv-financas/blob/main/docs/ATUALIZAR.md#se-o-app-não-abrir-depois-de-atualizar';
 var ICONE_URL = 'https://raw.githubusercontent.com/bsdesenv/bsdesenv-financas/main/docs/img/icone-192.png';
+var ICONES_BASE = 'https://raw.githubusercontent.com/bsdesenv/bsdesenv-financas/main/docs/img/';
+var CORES = ['azul', 'verde', 'dourado', 'laranja', 'rosa'];
 
 var CABECALHOS = {
   lancamentos: ['id', 'ano', 'mes', 'dia', 'categoriaId', 'descricao', 'valor'],
@@ -33,15 +35,26 @@ var MAX_OPS = 500;
    Página
    ================================================================ */
 
+/** Servido pelo doGet: o azul continua no arquivo atual; as outras cores têm um PNG por instalação. */
+function iconeDaCor_(cor) {
+  return cor && cor !== 'azul' ? ICONES_BASE + 'icone-' + cor + '-192.png' : ICONE_URL;
+}
+
+/** Cor da página: a salva na planilha vence o parâmetro da URL, que vence o azul. */
+function corDaPagina_(e) {
+  var daUrl = e && e.parameter ? e.parameter.cor : '';
+  return corValida_(corSalva_()) || corValida_(daUrl) || 'azul';
+}
+
 /** Serve o app. Os parâmetros da URL (atalhos) são lidos no navegador. Se montar a página falhar, devolve a página de recuperação. */
-function doGet() {
+function doGet(e) {
   try {
     return HtmlService.createTemplateFromFile('Index').evaluate()
       .setTitle('Finanças')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content')
       .addMetaTag('mobile-web-app-capable', 'yes')
       .addMetaTag('apple-mobile-web-app-capable', 'yes')
-      .setFaviconUrl(ICONE_URL);
+      .setFaviconUrl(iconeDaCor_(corDaPagina_(e)));
   } catch (erro) {
     console.error('doGet falhou: ' + (erro && erro.stack ? erro.stack : erro));
     return paginaRecuperacao_(erro);

@@ -20,6 +20,7 @@ const BASE = `http://127.0.0.1:${PORTA}/`;
 const PC = { width: 1440, height: 900 };
 const CEL = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const URL_APP = 'https://script.google.com/macros/s/FAKE/exec';
+const urlCor = (cor) => URL_APP + '?cor=' + cor;
 
 let falhas = 0;
 async function caso(nome, fn) {
@@ -187,9 +188,29 @@ await caso('sucesso no PC: QR no canvas com borda de 4 módulos, Copiar endereç
   exige(/não verificou este app/.test(t) && /desenvolvedor é você/.test(t), 'aviso do Google');
   await p.click('#copiar-endereco');
   await p.waitForFunction(() => document.getElementById('copiar-endereco').textContent === 'Copiado');
-  exige(await p.evaluate(() => window.__copiado) === URL_APP, 'copiou o endereço do app');
-  exige(await p.$eval('#abrir-app', (a) => a.href) === URL_APP && /docs\.google\.com/.test(await p.$eval('#abrir-planilha', (a) => a.href)), 'links do app e da planilha');
+  exige(await p.evaluate(() => window.__copiado) === urlCor('azul'), 'copiou o endereço do app com a cor padrão');
+  exige(await p.$eval('#abrir-app', (a) => a.href) === urlCor('azul') && /docs\.google\.com/.test(await p.$eval('#abrir-planilha', (a) => a.href)), 'links do app e da planilha');
   await foto(p, 't018-sucesso-pc.png');
+  await p.close();
+});
+
+await caso('cor: a escolha vai só na URL do app; o servidor do instalador não a recebe', async () => {
+  const p = await abrir('pronto-para-instalar');
+  const nome = await texto(p);
+  exige(/Cor do app/.test(nome) && /Azul/.test(nome) && /Verde/.test(nome) && /Dourado/.test(nome) && /Laranja/.test(nome) && /Rosa/.test(nome), 'cinco opções nomeadas');
+  exige(/o instalador não recebe essa escolha/.test(nome), 'a tela diz que o instalador não recebe a escolha');
+  await p.click('.cor-opcao[data-cor="verde"]');
+  exige(await p.$eval('.cor-opcao[data-cor="verde"]', (b) => b.getAttribute('aria-pressed')) === 'true', 'verde marcado');
+  await p.click('#continuar');
+  await p.waitForSelector('#instalar');
+  await p.click('#instalar');
+  await esperarTexto(p, /Pronto!/);
+  exige(await p.$eval('#abrir-app', (a) => a.href) === urlCor('verde'), 'link do app com a cor');
+  await p.click('#copiar-endereco');
+  await p.waitForFunction(() => document.getElementById('copiar-endereco').textContent === 'Copiado');
+  exige(await p.evaluate(() => window.__copiado) === urlCor('verde'), 'copiou o endereço com a cor');
+  const args = await p.evaluate(() => JSON.stringify(window.__args));
+  exige(!args.includes('verde'), 'nenhuma chamada ao servidor recebeu a cor: ' + args);
   await p.close();
 });
 

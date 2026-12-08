@@ -24,3 +24,4 @@ Todo novo plano entra aqui na data em que é escrito.
 | 07/12/2026 | `071226-caixinha-resgate.md` | Resgate da caixinha com sobra do ano e renda extra: divisão automática, saldo corrido e lançamento único; executado |
 | 07/12/2026 | `071226-aviso-de-versao-nova.md` | Aviso de versão nova em até 1 h: resultado guardado por 1 h em vez de 24 h; versão 3.8.1 |
 | 07/12/2026 | `071226-portao-de-publicacao.md` | Portão de publicação: ensaio que instala e atualiza como o instalador e abre o app com o que foi gravado; nada vai ao main sem ele (R-012) |
+| 08/12/2026 | `081226-cores-por-instalacao.md` | Cor do app por instalação: 5 paletas na instalação e em Ajustes; ícone do atalho no Android; escolha local, sem telemetria |

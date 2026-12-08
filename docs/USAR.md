@@ -273,6 +273,8 @@ O ano inteiro numa tabela: categorias nas linhas, meses nas colunas. No topo, o 
 
 Ajustes abre num índice: **Geral**, **Categorias**, **Cartões**, **Seus dados**, **Atualizações** e **Diagnósticos**. No celular, toque num item para abrir a seção, e **‹ Ajustes** volta ao índice (o voltar do navegador também). No computador, o índice fica à esquerda e a seção à direita, começando em **Geral**. A versão do app aparece no rodapé do menu (no computador), no topo de **Ajustes** e no cartão **Atualizações**, que traz a ação **Atualizar para X** quando há versão nova.
 
+Em **Ajustes › Geral**, a **Aparência** tem o tema (Automático, Claro ou Escuro) e a **Cor do app**: Azul, Verde, Dourado, Laranja ou Rosa. A troca vale na hora e fica gravada na planilha, então a mesma instalação abre na cor escolhida em qualquer aparelho. No celular, o app avisa que o ícone do atalho só acompanha a cor depois de remover e adicionar o atalho de novo; no iPhone o ícone do atalho não acompanha a cor.
+
 Quando há versão nova, a **Visão geral** mostra a faixa **Versão X disponível**, com **Ver novidades** e ✕. Depois de atualizar, ao voltar ao app, ele avisa **Atualizado para X** com o botão **Recarregar**. Na primeira abertura da versão nova, mostra uma vez **O que mudou na X**.
 
 A cor de cada categoria segue a posição dela na lista, então ela muda quando você reordena. O texto usa a fonte DM Sans, que já vem com o app.

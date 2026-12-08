@@ -574,6 +574,7 @@ function mostrarBoasVindas() {
     const h = hoje();
     const ids = {};
     if (st.nome) registrar({ t: 'cfg', k: 'nome', v: st.nome });
+    if (S.corUrl && S.dados && !S.dados.cor) registrar({ t: 'cfg', k: 'cor', v: S.corUrl });
     MODELOS[st.modelo].cats.forEach(([nome, grupo], i) => { ids[nome] = idUnico(nome); registrar({ t: 'cat', c: { id: ids[nome], nome, grupo, ordem: i + 1 } }); });
     fixarGuardar();
     const plano = (cid, valor) => { if (cid && valor) registrar({ t: 'orc', ano: h.ano, categoriaId: cid, mes: h.mes, valor }); };

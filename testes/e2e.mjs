@@ -994,6 +994,72 @@ await caso('primeiro acesso: planilha vazia vira um controle pronto (passo “Se
   assert.ok(vazio.servidor.planilha.ler('config').some((l) => l[0] === 'nome' && l[1] === 'Teste'));
 });
 
+await caso('cor: config salva vence a URL e a paleta vale nos temas claro e escuro', async () => {
+  const abas = abasDoBackup(JSON.parse(JSON.stringify(exemplo)));
+  abas.config.push(['cor', 'verde']);
+  const a = criarAmbiente(abas);
+  const p = await abrir(a, PC, montarPagina(a, 'cor-config') + '?cor=rosa', { tema: 'light' });
+  await pronto(p);
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.cor), 'verde', 'a config vence a URL');
+  const claro = await p.evaluate(() => { delete document.documentElement.dataset.tema; return getComputedStyle(document.documentElement).getPropertyValue('--acento').trim().toLowerCase(); });
+  assert.equal(claro, '#047857', 'acento verde no claro');
+  const escuro = await p.evaluate(() => { document.documentElement.dataset.tema = 'escuro'; return getComputedStyle(document.documentElement).getPropertyValue('--acento').trim().toLowerCase(); });
+  assert.equal(escuro, '#34d399', 'acento verde no escuro');
+  await p.close();
+});
+
+await caso('cor: app novo com ?cor=rosa aplica a paleta e grava no primeiro acesso', async () => {
+  const a = criarAmbiente({});
+  const p = await abrir(a, CEL, montarPagina(a, 'cor-url') + '?cor=rosa', { tema: 'light' });
+  await p.waitForSelector('#boasvindas:not([hidden]) .bv');
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.cor), 'rosa', 'a URL aplica antes da carga');
+  await p.type('#bv-nome', 'Rosa');
+  await p.tap('[data-b="avancar"]'); await sleep(100);
+  await p.tap('input[value="familia"]');
+  await p.tap('[data-b="seu-mes"]'); await sleep(100);
+  await p.tap('[data-b="pular"]');
+  await p.waitForFunction(() => S.montado && !document.querySelector('#app').hidden);
+  await sincronizado(p);
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.cor), 'rosa', 'continua rosa depois da carga');
+  const cfg = a.servidor.planilha.ler('config').find((l) => l[0] === 'cor');
+  assert.ok(cfg && cfg[1] === 'rosa', 'cor=rosa gravada na config: ' + JSON.stringify(a.servidor.planilha.ler('config')));
+  await p.close();
+});
+
+await caso('cor: Ajustes › Geral troca, grava e mostra o aviso no celular', async () => {
+  const a = criarAmbiente(abasDoBackup(JSON.parse(JSON.stringify(exemplo))));
+  const p = await abrir(a, CEL, montarPagina(a, 'cor-ajustes'), { tema: 'light' });
+  await pronto(p);
+  await irPara(p, 'ajustes', 'geral');
+  assert.equal(await p.$$eval('[data-acao="cor"]', (els) => els.length), 5, 'cinco opções de cor');
+  assert.ok(await p.$('[data-acao="cor"][data-cor="dourado"]'), 'Dourado presente');
+  assert.equal(await p.$eval('[data-acao="cor"][data-cor="azul"]', (e) => e.getAttribute('aria-pressed')), 'true', 'Azul marcado');
+  await p.click('[data-acao="cor"][data-cor="verde"]');
+  await p.waitForSelector('#avisos .aviso-txt');
+  const texto = await p.$eval('#avisos .aviso-txt', (e) => e.textContent);
+  assert.match(texto, /Cor do app alterada/);
+  assert.match(texto, /remova e adicione o atalho/);
+  await sincronizado(p);
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.cor), 'verde');
+  assert.equal(await p.$eval('[data-acao="cor"][data-cor="verde"]', (e) => e.getAttribute('aria-pressed')), 'true');
+  assert.equal(await p.$eval('[data-acao="cor"][data-cor="azul"]', (e) => e.getAttribute('aria-pressed')), 'false');
+  const cfg = a.servidor.planilha.ler('config').find((l) => l[0] === 'cor');
+  assert.ok(cfg && cfg[1] === 'verde', 'cor=verde gravada: ' + JSON.stringify(a.servidor.planilha.ler('config')));
+  await p.close();
+});
+
+await caso('cor: no PC a troca não lança o aviso do atalho', async () => {
+  const a = criarAmbiente(abasDoBackup(JSON.parse(JSON.stringify(exemplo))));
+  const p = await abrir(a, PC, montarPagina(a, 'cor-ajustes-pc'), { tema: 'light' });
+  await pronto(p);
+  await irPara(p, 'ajustes', 'geral');
+  await p.click('[data-acao="cor"][data-cor="verde"]');
+  await sincronizado(p);
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.cor), 'verde');
+  assert.equal(await p.evaluate(() => !document.querySelector('#avisos .aviso-txt')), true, 'no PC não há aviso do atalho');
+  await p.close();
+});
+
 /* ---------- atualização a partir do GitHub (tudo com o GitHub falso) ---------- */
 const instalada = JSON.parse(amb.servidor.ctx.carregar()).versaoApp;
 const [maiorInst] = instalada.split('.').map(Number);

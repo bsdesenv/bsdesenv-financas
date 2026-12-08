@@ -16,7 +16,7 @@ O instalador é um projeto separado da bsdesenv. Ele cria a planilha, o projeto 
 
 Antes, se quiser ver o que vai acontecer, leia a página `docs/index.html` ("Antes de começar", publicada pelo GitHub Pages quando ligado). Ela mostra o aviso do Google com ilustrações.
 
-**O que será criado.** O painel **O que será criado** mostra o que vai para a sua conta: uma planilha no seu Drive, um projeto Apps Script vinculado a ela e um app da Web só seu.
+**O que será criado.** O painel **O que será criado** mostra o que vai para a sua conta: uma planilha no seu Drive, um projeto Apps Script vinculado a ela e um app da Web só seu. O instalador também pergunta a **cor do app** (Azul, Verde, Dourado, Laranja ou Rosa). A escolha fica só no endereço do seu app e na sua planilha; o instalador não a recebe nem a envia para lugar nenhum.
 
 A trilha **Passo n de 4** mostra onde você está: **Autorizar**, **Ligar a API**, **Escolher o nome** e **Instalar**. No computador ela fica à esquerda; no celular, uma barra no topo e um botão fixo embaixo.
 
@@ -25,7 +25,7 @@ A trilha **Passo n de 4** mostra onde você está: **Autorizar**, **Ligar a API*
 3. Aparece *"O Google não verificou este app"*. Clique em **Avançado › Acessar Finanças · instalador (não seguro)**. O aviso aparece porque o instalador ainda não passou pela verificação do Google.
 4. Marque **todas** as permissões (**Selecionar tudo**) e clique em **Continuar**. Sem todas, o instalador não funciona.
 5. **Ligar a API.** Se o instalador pedir, ligue **uma vez** a chave **API Google Apps Script** em <https://script.google.com/home/usersettings>. Ao voltar para esta aba, o instalador confere sozinho e avança. Se não avançar, clique em **Já liguei**.
-6. **Escolher o nome.** Escolha o **nome da planilha**.
+6. **Escolher o nome e a cor.** Escolha o **nome da planilha** e a **cor do app** (Azul, Verde, Dourado, Laranja ou Rosa). A cor vai no endereço do app e pode ser trocada depois em Ajustes.
 7. **Instalar.** Clique em **Instalar**. Leva uns 20 segundos. O progresso aparece em 4 etapas, descritas abaixo.
 8. Clique em **Abrir o Finanças**. Na primeira vez o Google pede para autorizar o app. A permissão é só para a planilha dele, e o aviso de app não verificado aparece porque o desenvolvedor é você mesmo.
 9. No primeiro acesso do app, escolha um nome e um modelo de categorias, ou importe um backup.
@@ -42,6 +42,8 @@ Guarde o endereço do app: é ele que você vai abrir sempre.
 
 - **iPhone:** Safari › **Compartilhar** › **Adicionar à Tela de Início**.
 - **Android:** Chrome › **⋮** › **Adicionar à tela inicial**.
+
+No **Android**, o ícone do atalho usa a cor escolhida. No **iPhone**, o ícone é definido pelo Safari e não acompanha a cor; o app fica colorido normalmente. Trocar a cor depois pede remover e adicionar o atalho de novo no Android.
 
 No celular, abra o mesmo endereço e entre com a mesma conta Google. O aviso *"O Google não verificou este app"* é esperado: o desenvolvedor é você.
 
@@ -133,13 +135,13 @@ Na primeira vez o Google pede permissão:
 
 ### 6. Abrir
 
-Copie o **URL do app da Web** (termina em `/exec`) e abra. No primeiro acesso você escolhe um nome e um modelo de categorias, ou importa um backup.
+Copie o **URL do app da Web** (termina em `/exec`) e abra. No primeiro acesso você escolhe um nome e um modelo de categorias, ou importa um backup. A instalação à mão começa no azul; a cor pode ser trocada em **Ajustes › Geral**.
 
 Guarde esse endereço: é ele que você vai abrir sempre. Se perder, ele aparece de novo em **Implantar › Gerenciar implantações**.
 
 No topo do app aparece uma faixa cinza: *"Este aplicativo foi criado por um usuário do Google Apps Script"*. É normal. O Google mostra essa faixa em todo app feito com Apps Script, e o "usuário" é você.
 
-- **No celular:** abra o mesmo endereço, entre com a mesma conta Google e use **Adicionar à tela inicial** (Chrome: menu ⋮; Safari: Compartilhar). Fica um ícone como o de um aplicativo.
+- **No celular:** abra o mesmo endereço, entre com a mesma conta Google e use **Adicionar à tela inicial** (Chrome: menu ⋮; Safari: Compartilhar). Fica um ícone como o de um aplicativo. No Android ele usa a cor escolhida; no iPhone, o ícone é do Safari e não acompanha a cor.
 - **Atalho para lançar direto:** acrescente `?novo=1` ao endereço para abrir já na tela de lançamento. Veja os outros atalhos em [USAR.md](USAR.md#atalhos).
 
 **Próximo passo:** [USAR.md](USAR.md) explica as telas e o dia a dia. Para experimentar com dados de mentira antes, veja abaixo.

@@ -302,6 +302,15 @@ const ACOES = {
   filtro: (el) => { S.filtro = el.dataset.filtro; renderExtrato($('#tela')); },
   calor: (el) => { S.calor = el.dataset.calor === '1'; render(); },
   tema: (el) => { const t = el.dataset.tema; aplicarTema(t); LS.gravar('tema', t); registrar({ t: 'cfg', k: 'tema', v: t }); },
+  cor: (el) => {
+    const id = el.dataset.cor;
+    if (!CORES_APP.includes(id)) return;
+    aplicarCor(id); LS.gravar('cor', id);
+    registrar({ t: 'cfg', k: 'cor', v: id });
+    for (const b of $$('.cores [data-acao="cor"]')) b.setAttribute('aria-pressed', String(b.dataset.cor === id));
+    const soCelular = !(window.matchMedia && window.matchMedia('(min-width: 1024px)').matches);
+    if (soCelular) aviso('Cor do app alterada. No celular, remova e adicione o atalho de novo para o ícone acompanhar.');
+  },
   'tema-alternar': () => { const t = temaEfetivo() === 'escuro' ? 'claro' : 'escuro'; aplicarTema(t); LS.gravar('tema', t); registrar({ t: 'cfg', k: 'tema', v: t }); renderTopo(); },
   'cat-mover': (el) => {
     const id = el.dataset.cat; const dir = Number(el.dataset.dir);
@@ -469,6 +478,10 @@ function aplicarTema(t) {
   if (t === 'claro' || t === 'escuro') document.documentElement.dataset.tema = t;
   else delete document.documentElement.dataset.tema;
 }
+const CORES_APP = ['azul', 'verde', 'dourado', 'laranja', 'rosa'];
+function aplicarCor(id) {
+  document.documentElement.dataset.cor = CORES_APP.includes(id) ? id : 'azul';
+}
 function montarApp() {
   $('#carga').hidden = true; $('#boasvindas').hidden = true; $('#app').hidden = false;
   S.montado = true;
@@ -502,6 +515,8 @@ async function carregarDoServidor({ inicial = false, filaSalva = null, filaAntig
     S.dados = d; S.versao++;
     S.offline = false; S.falhas = 0; S.atualizando = false; S.ultimaSync = Date.now(); tentativasCarga = 0;
     aplicarTema(d.tema); LS.gravar('tema', d.tema);
+    const cor = d.cor || S.corUrl || 'azul';
+    aplicarCor(cor); LS.gravar('cor', cor);
     salvarCache(); persistirFila();
     if (!d.categorias.length) { mostrarBoasVindas(); return; }
     if (!S.montado) montarApp(); else render();
@@ -523,6 +538,21 @@ async function carregarDoServidor({ inicial = false, filaSalva = null, filaAntig
 }
 /* Guardada antes de o histórico reescrever o endereço. */
 const BUSCA_INICIAL = (() => { try { return location.search; } catch (e) { return ''; } })();
+/** Cor provisória da URL: só vale quando a config ainda não tem cor; a config salva sempre vence. */
+function lerCorDaUrl() {
+  const aplicar = (p) => {
+    const id = p && p.cor;
+    if (!CORES_APP.includes(id)) return;
+    if (S.dados && S.dados.cor) return;
+    S.corUrl = id;
+    aplicarCor(id); LS.gravar('cor', id);
+  };
+  try {
+    const g = typeof google !== 'undefined' && google.script && google.script.url;
+    if (g) g.getLocation((loc) => aplicar(loc && loc.parameter));
+    else aplicar(Object.fromEntries(new URLSearchParams(BUSCA_INICIAL)));
+  } catch (e) { /* sem URL */ }
+}
 function lerAtalhosDaUrl() {
   const aplicar = (p) => {
     if (!p || !S.montado) return;
@@ -544,6 +574,7 @@ function lerAtalhosDaUrl() {
 }
 async function iniciar() {
   aplicarTema(LS.ler('tema') || 'auto');
+  aplicarCor(LS.ler('cor') || 'azul');
   const cache = LS.ler('cache');
   // Só quem usou uma versão anterior à 2.8.0 neste aparelho conheceu a regra antiga e vê o aviso da mudança.
   if (cache && compararVersoes(cache.versaoApp || '0', '2.8.0') < 0) LS.gravar('aviso-2.8.0-mostrar', true);
@@ -558,6 +589,7 @@ async function iniciar() {
     S.atualizando = true;
     montarApp();
   }
+  lerCorDaUrl();
   hist.replace(estadoHist(0));
   await carregarDoServidor({ inicial: true, filaSalva, filaAntiga });
   lerAtalhosDaUrl();

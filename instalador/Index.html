@@ -92,6 +92,17 @@ h2:focus { outline: none; }
 label { display: block; font-weight: 600; margin-bottom: 6px; }
 input { width: 100%; min-height: 48px; padding: 0 12px; border-radius: var(--raio-m); border: 1px solid var(--linha); background: var(--fundo);
   color: var(--tinta); font: 1rem var(--fonte); }
+.cores { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.cor-opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--linha);
+  border-radius: 99px; background: var(--fundo); color: var(--tinta); font: 500 .92rem var(--fonte); cursor: pointer; }
+.cor-opcao:hover { border-color: var(--tinta-3); }
+.cor-opcao[aria-pressed="true"] { border-color: var(--acento); background: var(--acento-fraco); color: var(--acento-forte); font-weight: 650; }
+.cor-bola { width: 18px; height: 18px; border-radius: 50%; flex: none; background: var(--cor-bola); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
+.cor-azul { --cor-bola: #4338CA; }
+.cor-verde { --cor-bola: #047857; }
+.cor-dourado { --cor-bola: #854D0E; }
+.cor-laranja { --cor-bola: #C2410C; }
+.cor-rosa { --cor-bola: #BE185D; }
 .aviso { background: var(--aviso-fundo); color: var(--aviso-tinta); border-radius: var(--raio-m); padding: 12px 14px; margin-top: 12px; font-size: .92rem; }
 .erro-msg { background: var(--erro-fundo); color: var(--erro); border-radius: var(--raio-m); padding: 12px 14px; margin-top: 12px; }
 .erro-bloco { border-color: var(--erro); }
@@ -201,6 +212,9 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
   /* ultimo: o último estado() recebido. */
   var ultimo = null;
   var nomePlanilha = 'Finanças';
+  /* Só da página: não vai para nenhuma chamada ao servidor do instalador. */
+  var corPlanilha = 'azul';
+  var CORES_INSTALADOR = { azul: 'Azul', verde: 'Verde', dourado: 'Dourado', laranja: 'Laranja', rosa: 'Rosa' };
   /* seq: só a resposta da chamada mais nova vale. emVoo: trava para a conferência sozinha não se sobrepor. */
   var seq = 0;
   var emVoo = false;
@@ -359,18 +373,37 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
       '<li><span class="ico" aria-hidden="true">1</span><b>Uma planilha no seu Drive</b><span id="criar-nome">\u201c' + esc(nomePlanilha) + '\u201d</span></li>' +
       '<li><span class="ico" aria-hidden="true">2</span><b>Um projeto Apps Script vinculado</b><span>o código do app, dentro dessa planilha</span></li>' +
       '<li><span class="ico" aria-hidden="true">3</span><b>Um app da Web só seu</b><span>só você abre o endereço</span></li></ul>' +
-      '<p class="sub">Nada sai da sua conta Google. O instalador não lê seus dados nem outras planilhas.</p></section>';
+      '<p class="sub">Nada sai da sua conta Google. O instalador não lê seus dados nem outras planilhas. A cor escolhida fica só no seu app: o instalador não recebe essa escolha.</p></section>';
+  }
+  function coresHtml() {
+    var botoes = Object.keys(CORES_INSTALADOR).map(function (id) {
+      return '<button type="button" class="cor-opcao" data-cor="' + id + '" aria-pressed="' + String(corPlanilha === id) + '">' +
+        '<span class="cor-bola cor-' + id + '" aria-hidden="true"></span>' + CORES_INSTALADOR[id] + '</button>';
+    }).join('');
+    return '<section class="cartao"><h2>Cor do app</h2>' +
+      '<p class="sub">Escolha a cor que identifica este Finanças.</p>' +
+      '<div class="cores" role="radiogroup" aria-label="Cor do app">' + botoes + '</div></section>';
+  }
+  function ligarCores() {
+    var botoes = document.querySelectorAll('.cor-opcao');
+    Array.prototype.forEach.call(botoes, function (b) {
+      b.onclick = function () {
+        corPlanilha = b.getAttribute('data-cor');
+        Array.prototype.forEach.call(botoes, function (outro) { outro.setAttribute('aria-pressed', String(outro === b)); });
+      };
+    });
   }
   function desenharNome() {
     mostrar('<section class="cartao"><h2>Escolha o nome da planilha</h2>' +
       '<p>É o nome que aparece no seu Drive. Seus dados ficam só nela.</p>' +
-      '<label for="nome">Nome da planilha</label><input id="nome" maxlength="80" value="' + esc(nomePlanilha) + '" autocomplete="off"></section>' + painelCriar() + painelRecuperar(),
+      '<label for="nome">Nome da planilha</label><input id="nome" maxlength="80" value="' + esc(nomePlanilha) + '" autocomplete="off"></section>' + coresHtml() + painelCriar() + painelRecuperar(),
       '<button class="botao" id="continuar" type="button">Continuar</button>', 3);
     var campo = document.getElementById('nome');
     campo.oninput = function () {
       nomePlanilha = campo.value;
       document.getElementById('criar-nome').textContent = '\u201c' + (campo.value.trim() || 'Finanças') + '\u201d';
     };
+    ligarCores();
     ligar('continuar', function () { nomePlanilha = campo.value.trim() || 'Finanças'; desenharInstalar(); });
     ligar('recuperar-ir', recuperar);
     var rec = document.getElementById('recuperar-id');
@@ -476,7 +509,7 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
   /* ---------- instalar ---------- */
   function instalar() {
     var v = ultimo.versao.versao;
-    var ctx = { nome: nomePlanilha, versao: v };
+    var ctx = { nome: nomePlanilha, versao: v, cor: corPlanilha };
     var cfg = {
       titulo: 'Instalando o Finanças ' + v, nomes: ETAPAS_INSTALAR, trilha: 4, ctx: ctx, notas: [],
       etapas: [
@@ -545,18 +578,22 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
       '<li><strong>Android:</strong> Chrome › ⋮ › Adicionar à tela inicial.</li></ul>' +
       '<p class="sub">Abra o app primeiro por este aparelho e faça isso na própria página do app.</p></section>';
   }
+  function comCor(base, cor) {
+    return String(base || '') + (String(base).indexOf('?') >= 0 ? '&' : '?') + 'cor=' + encodeURIComponent(cor || 'azul');
+  }
   function sucessoInstalar(c) {
     var r = c.resultado;
+    var urlApp = comCor(r.appUrl, c.cor);
     /* PC (pointer: fine) mostra o QR; celular (pointer: coarse) mostra as instruções. Sem nenhum dos dois, vale o QR. */
     var pc = !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     mostrar('<section class="cartao"><h2>Pronto! O Finanças ' + esc(r.versao) + ' está no seu Drive</h2>' +
       '<p>Falta só abrir o app pela primeira vez.</p>' +
       '<div class="aviso"><strong>O Google vai mostrar um aviso:</strong> “O Google não verificou este app”. É esperado: o app foi criado agora, na sua conta, e o desenvolvedor é você mesmo. Escolha Avançado, depois Acessar o Finanças, e autorize.</div>' +
       '<div class="acoes"><a class="botao sec" id="abrir-planilha" href="' + link(r.planilhaUrl) + '" target="_blank" rel="noopener">Abrir a planilha</a></div></section>' + levarHtml(pc),
-      '<a class="botao" id="abrir-app" href="' + link(r.appUrl) + '" target="_blank" rel="noopener">Abrir o Finanças</a>', 0);
+      '<a class="botao" id="abrir-app" href="' + link(urlApp) + '" target="_blank" rel="noopener">Abrir o Finanças</a>', 0);
     if (!pc) return;
-    try { desenharQr(document.getElementById('qr'), r.appUrl); } catch (x) { document.getElementById('qr').hidden = true; }
-    ligar('copiar-endereco', function () { copiar(r.appUrl, this); });
+    try { desenharQr(document.getElementById('qr'), urlApp); } catch (x) { document.getElementById('qr').hidden = true; }
+    ligar('copiar-endereco', function () { copiar(urlApp, this); });
   }
 
   /* ---------- atualizar ---------- */

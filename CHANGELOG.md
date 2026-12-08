@@ -1,3 +1,13 @@
+## 3.9.0 — 2026-12-08
+
+### Adicionado
+- **Cor do app por instalação.** Cinco paletas — Azul, Verde, Dourado, Laranja e Rosa — escolhidas na instalação e trocáveis em **Ajustes › Geral**. A mesma conta pode ter o Finanças pessoal e o da empresa com cores diferentes.
+- **Ícone do atalho na cor escolhida (Android).** O favicon da instalação segue a cor e vira o ícone do atalho criado no Android; trocar a cor depois pede refazer o atalho. No iPhone o app fica colorido, mas o ícone do atalho não acompanha.
+
+### Mudou
+- **Aviso da troca de cor.** No modo celular, a troca avisa que o ícone do atalho só acompanha ao refazer o atalho; no PC, a cor muda sem aviso.
+- **Escolha local, sem telemetria.** O instalador só leva a cor no endereço do app do próprio usuário; nenhuma chamada ao servidor recebe a escolha, e o app guarda a preferência na planilha.
+
 ## 3.8.2 — 2026-12-07
 
 ### Adicionado

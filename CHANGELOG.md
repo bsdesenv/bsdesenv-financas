@@ -1,3 +1,13 @@
+## 3.9.1 — 2026-12-08
+
+### Corrigido
+- **Cartão do atalho depois de recarregar.** Se a página recarrega ou fecha enquanto o app faz a cópia de segurança, o cartão "Apague o atalho do app antigo e use este" aparece ao abrir de novo, até 10 minutos depois da cópia.
+- **Aviso para não excluir o app antigo.** O cartão do atalho e a última tela do **Já uso o Finanças** avisam: não exclua nada em script.google.com, porque o Google apaga a planilha junto, sem volta.
+- **Uma cópia só, com duas janelas.** A marca da cópia vai para a planilha antes de liberar a próxima janela, que assim não copia de novo.
+
+### Mudou
+- **Site.** O botão **Já uso o Finanças** fica só no fim da página; o topo volta a ter só **Começar a instalação**.
+
 ## 3.9.0 — 2026-12-08
 
 ### Adicionado

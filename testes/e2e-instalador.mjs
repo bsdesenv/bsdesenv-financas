@@ -310,6 +310,7 @@ await caso('?atualizar=1: abre em "Já uso o Finanças", valida o link e liga o 
     exige((await p.evaluate(() => window.__args.criarProjeto)).join() === `${ID_PLANILHA},3.5.0,true`, 'criarProjeto recebeu a planilha e o sinal de planilha da pessoa');
     exige((await p.evaluate(() => window.__args.publicarApp))[3] === true, 'publicarApp recebeu o sinal de planilha da pessoa');
     exige(/apague o atalho do app antigo/.test(await texto(p)) && /não verificou este app/.test(await texto(p)), 'aviso do atalho antigo e do Google');
+    exige(/Não exclua nada em script\.google\.com/.test(await texto(p)) && /apagaria a planilha junto/.test(await texto(p)), 'aviso de não excluir o app antigo, só no caminho A');
     exige(await p.$eval('#abrir-app', (a) => a.href) === URL_APP, 'link do app novo');
     await p.close();
   }

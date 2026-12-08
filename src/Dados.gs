@@ -29,12 +29,22 @@ function classificarPlanilha_(ss) {
   return comDados ? 'alheia' : 'vazia';
 }
 
+/** Marca no cache do script, por 10 minutos, que esta versão acabou de copiar a planilha. */
+function marcarCopiaRecente_() {
+  try { CacheService.getScriptCache().put('copiaRecente:' + VERSAO_APP, '1', 600); } catch (e) { console.error('cache: ' + (e && e.message ? e.message : e)); }
+}
+
+/** Há marca de cópia desta versão com menos de 10 minutos? Sem cache, não. */
+function copiaRecente_() {
+  try { return CacheService.getScriptCache().get('copiaRecente:' + VERSAO_APP) === '1'; } catch (e) { return false; }
+}
+
 /**
  * Primeira coisa que carregar, estado e sincronizar fazem, antes de qualquer aba_.
  * Planilha com dados e sem as abas do Finanças: recusa sem gravar. Planilha vazia: instalação nova, sem cópia.
  * Planilha do Finanças sem `copia:X.Y.Z` na config: copia a planilha (uma vez por versão, sob a trava do documento)
- * e só então registra a chave. Se a cópia falha, liga o modo leitura. Sem `tentar`, não copia: só avisa que falta.
- * Devolve { cfg, leitura, motivo, agora }; `cfg` vem preenchido quando a config já foi lida.
+ * e só então registra a chave; ao copiar, marca a cópia recente por 10 minutos. Se a cópia falha, liga o modo leitura.
+ * Sem `tentar`, não copia: só avisa que falta. Devolve { cfg, leitura, motivo, agora }; `cfg` vem preenchido quando a config já foi lida.
  */
 function garantirCopia_(tentar) {
   var ss = planilha_();
@@ -76,6 +86,9 @@ function garantirCopia_(tentar) {
       }
     }
     aba_('config').appendRow([chave, registro]);
+    // Grava antes de soltar a trava, para a janela que espera ler a chave e não copiar de novo.
+    SpreadsheetApp.flush();
+    if (tipo === 'financas') marcarCopiaRecente_();
     return { cfg: null, leitura: false, motivo: '', agora: tipo === 'financas' };
   } finally {
     trava.releaseLock();

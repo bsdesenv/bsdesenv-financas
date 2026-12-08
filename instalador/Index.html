@@ -631,7 +631,8 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
     /* PC (pointer: fine) mostra o QR; celular (pointer: coarse) mostra as instruções. Sem nenhum dos dois, vale o QR. */
     var pc = !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     mostrar('<section class="cartao"><h2>' + (jaUso ? 'Pronto! O app novo está ligado à sua planilha' : 'Pronto! O Finanças ' + esc(r.versao) + ' está no seu Drive') + '</h2>' +
-      (jaUso ? '<p>Seus dados continuam onde estavam. Este é um endereço novo: abra, ponha na tela inicial e <strong>apague o atalho do app antigo</strong>.</p>' : '') +
+      (jaUso ? '<p>Seus dados continuam onde estavam. Este é um endereço novo: abra, ponha na tela inicial e <strong>apague o atalho do app antigo</strong>.</p>' +
+        '<p><strong>Não exclua nada em script.google.com.</strong> O app antigo está ligado à mesma planilha, e o Google apagaria a planilha junto, sem volta.</p>' : '') +
       '<p>Falta só abrir o app pela primeira vez.</p>' +
       '<div class="aviso"><strong>O Google vai mostrar um aviso:</strong> “O Google não verificou este app”. É esperado: o app foi criado agora, na sua conta, e o desenvolvedor é você mesmo. Escolha Avançado, depois Acessar o Finanças, e autorize.</div>' +
       '<div class="acoes"><a class="botao sec" id="abrir-planilha" href="' + link(r.planilhaUrl) + '" target="_blank" rel="noopener">Abrir a planilha</a></div></section>' + levarHtml(pc),

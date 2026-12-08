@@ -1,7 +1,7 @@
 # Feature: Atualizar sozinho quem instalou o Finanças à mão
 
 > status: pronta
-> Nota: plano em `docs/plans/081226-atualizar-instalacao-manual.md`. Fase 0 (prova técnica) concluída em 08/12/2026; fases 1 a 5 pendentes de execução.
+> Nota: plano em `docs/plans/081226-atualizar-instalacao-manual.md`. Fase 0 (prova técnica) concluída em 08/12/2026; fases 1 a 5 executadas (3.9.0, implantação 10); fase 6 (3.9.1) em execução.
 
 ## Contexto
 
@@ -110,7 +110,7 @@ Como usuário, quero que a atualização ou funcione ou recuse sem mexer na minh
 
 - **Dado** o site e os guias de instalação
 - **Quando** a pessoa procura como atualizar
-- **Então** o site mostra o botão "Já uso o Finanças" no topo e no fim, levando a `?atualizar=1`
+- **Então** o site mostra o botão "Já uso o Finanças" no fim da página (o topo tem só "Começar a instalação"), levando a `?atualizar=1`
 - **E** `docs/ATUALIZAR.md` tem a seção "Instalei à mão (antes do instalador)" com os dois caminhos, a cópia automática e o que fazer em cada recusa; `docs/INSTALAR.md` aponta para ela
 
 #### AC-084 — Menu de dois projetos
@@ -118,6 +118,19 @@ Como usuário, quero que a atualização ou funcione ou recuse sem mexer na minh
 - **Dado** uma planilha com dois projetos de Apps Script vinculados
 - **Quando** a pessoa abre Extensões › Apps Script e vê "Selecione um projeto para abrir"
 - **Então** o guia manda escolher "Finanças", o app novo
+
+#### AC-085 — Cartão do atalho resiste à recarga
+
+- **Dado** que a primeira `carregar` copiou a planilha e a resposta se perdeu (a página recarregou durante a cópia)
+- **Quando** a pessoa abre o app de novo no mesmo aparelho, sem cache, em até 10 minutos
+- **Então** o cartão do atalho aparece uma vez
+- **E** depois de 10 minutos, em planilha vazia ou no modo leitura, ele não aparece
+
+#### AC-086 — Aviso de não excluir
+
+- **Dado** o cartão do atalho e a tela final do caminho A
+- **Quando** a pessoa os lê
+- **Então** os dois dizem para não excluir nada em script.google.com, porque o Google apaga a planilha junto
 
 ---
 
@@ -214,7 +227,7 @@ motivo_serial: a fase 0 é a única tarefa da onda 1 e já está concluída; as 
 - possui: -
 - le: -
 - contexto: instalador/Index.html
-- prova: `docs/index.html` tem o botão "Já uso o Finanças" no topo e no fim, levando a `?atualizar=1`; `docs/ATUALIZAR.md` tem a seção "Instalei à mão (antes do instalador)" com os dois caminhos, a cópia automática e o que fazer em cada recusa; `docs/INSTALAR.md` aponta para ela em "Atualizar o código depois"; se as 2.0 a 2.4.1 mostram o link da planilha, o guia do celular usa esse caminho; o guia manda escolher "Finanças" em "Selecione um projeto para abrir"
+- prova: `docs/index.html` tem o botão "Já uso o Finanças" no fim da página, levando a `?atualizar=1`; `docs/ATUALIZAR.md` tem a seção "Instalei à mão (antes do instalador)" com os dois caminhos, a cópia automática e o que fazer em cada recusa; `docs/INSTALAR.md` aponta para ela em "Atualizar o código depois"; se as 2.0 a 2.4.1 mostram o link da planilha, o guia do celular usa esse caminho; o guia manda escolher "Finanças" em "Selecione um projeto para abrir"
 - verifica: grep -q "atualizar=1" docs/index.html && grep -q "Instalei à mão (antes do instalador)" docs/ATUALIZAR.md && grep -q "ATUALIZAR.md" docs/INSTALAR.md
 - executor: mecanico
 
@@ -230,4 +243,29 @@ motivo_serial: a fase 0 é a única tarefa da onda 1 e já está concluída; as 
 - verifica: sh testes/portao-publicacao.sh
 - executor: principal
 - decidir: a implantação 10 e a versão que `publicado.json` aponta, confirmadas antes de publicar na conta real
+### T-047 — 3.9.1: cartão do atalho na recarga e aviso de não excluir [concluida]
+- refs: AC-085, AC-086
+- depende: T-046
+- motivo_depende: corrige a 3.9.0 publicada; os achados vêm do teste ao vivo feito depois da T-046
+- escreve: src/Dados.gs, src/Codigo.gs, src/App.html, instalador/Index.html, testes/gas-mock.mjs, testes/servidor.test.mjs, testes/e2e.mjs, testes/e2e-instalador.mjs, package.json, CHANGELOG.md, versao.json, docs/ATUALIZAR.md, docs/ARQUITETURA.md, docs/SEGURANCA.md, docs/USAR.md, spec/regras.md, spec/produto.md, spec/estado.md, docs/plans/081226-atualizar-instalacao-manual.md, docs/plans/README.md, spec/features/atualizar-instalacao-manual.md
+- possui: -
+- le: -
+- contexto: docs/plans/081226-atualizar-instalacao-manual.md
+- prova: a segunda `carregar` em até 10 minutos depois da cópia devolve `copiaAgora` e não copia de novo; depois de 10 minutos, em planilha vazia ou no modo leitura, não devolve; o cartão e a tela final do caminho A trazem o aviso; npm test e os e2e passam
+- verifica: npm test
+- executor: pleno
+- decidir: como o mock simula o cache do script e como o teste reproduz a resposta perdida da primeira `carregar`
+
+### T-048 — Portão, main e instalador na implantação 11 [pendente]
+- refs: AC-086
+- depende: T-047
+- motivo_depende: a implantação 11 publica a tela final que a T-047 muda, a partir da tag v3.9.1
+- escreve: instalador/publicado.json
+- possui: -
+- le: -
+- contexto: testes/portao-publicacao.sh
+- prova: o portão passa; o CI cria a tag v3.9.1; o instalador é publicado na implantação 11 pelo Chrome do VNC; `instalador/publicado.json` aponta para ela; o teste ao vivo na conta de teste mostra o cartão depois de recarregar durante a cópia e o aviso na tela final
+- verifica: sh testes/portao-publicacao.sh
+- executor: principal
+- decidir: a implantação 11 e a versão que `publicado.json` aponta, confirmadas antes de publicar na conta real
 ```

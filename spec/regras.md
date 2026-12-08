@@ -159,6 +159,7 @@ Na primeira abertura de cada versão, `garantirCopia_` (`src/Dados.gs`) roda ant
 2. Planilha vazia: instalação nova, sem cópia (a chave recebe `nova`).
 3. Cópia que falha: modo só leitura. O servidor lê sem criar aba (`MODO_LEITURA`), `sincronizar` recusa e o app mostra o motivo com **Tentar de novo**.
 4. Vale para toda atualização de versão, por qualquer caminho. O `onEdit` fica de fora: só soma na `config.revisao`.
+5. O cartão do atalho também sai quando a cópia desta versão tem menos de 10 minutos (marca `copiaRecente:X.Y.Z` no cache do script, fora do modo leitura), para sobreviver a uma recarga durante a cópia. Ele e a tela final do caminho A pedem para não excluir nada em script.google.com.
 
 **Por quê:** a primeira leitura já grava (o `aba_` cria as abas que faltam), e uma atualização que dê errado não pode custar os dados de anos. A cópia é a rede de segurança que a pessoa abre sozinha, sem instalador nem desfazer.
 

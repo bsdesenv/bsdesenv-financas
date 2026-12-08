@@ -13,7 +13,7 @@ Branch de trabalho: `main`. Branch principal: `main`.
 |---|---|
 | Plano financeiro e UX | Em revisão: a sessão atual trabalha na revisão do plano financeiro e da experiência de uso do app. |
 | Caixinha | Implementada no branch `caixinha` (07/12/2026), aguardando revisão para a `main`: saldo à parte, fora dos cálculos; no fechamento, **Levar / Caixinha / Deixar** são exclusivos. Resgate (07/12/2026): lançamento na Resgate Caixinha, dividido sozinho em sobra do ano e renda extra. |
-| Instalação à mão (antes da 2.7) | Versão 3.9.0 no main e instalador na implantação 10 (08/12/2026): caminho A pelo site, também no celular, e cópia de segurança automática pelo app (R-013, R-014). A prova técnica e o teste ao vivo do caminho A, com o instalador publicado, passaram na conta de teste. Pergunta do plano respondida: ninguém usa a v1, e o instalador segue recusando-a sem escrever. Falta só enviar o recado pronto no plano (§8). |
+| Instalação à mão (antes da 2.7) | Versão 3.9.0 no main e instalador na implantação 10 (08/12/2026): caminho A pelo site, também no celular, e cópia de segurança automática pelo app (R-013, R-014). A prova técnica e o teste ao vivo do caminho A, com o instalador publicado, passaram na conta de teste. Pergunta do plano respondida: ninguém usa a v1, e o instalador segue recusando-a sem escrever. A 3.9.1 mantém o cartão do atalho quando a página recarrega durante a cópia e avisa, no cartão e na tela final do instalador, para não excluir nada em script.google.com. Falta publicar o instalador na implantação 11 e enviar o recado (§8). |
 | Versão 3.2.0 | Publicada em 25/11/2026: cartão de crédito com fatura no Mês, Diagnósticos, impressão do Mês e testes de acessibilidade locais (axe, 200% de zoom, só teclado, capturas em 320/390/1440). |
 | Versão 3.1.0 | Publicada em 25/11/2026 (planejamento de verdade: recorrências, parcelas, sobra levada, importar extrato). O app avisa quando houver nova versão; o instalador faz atualização preservando dados. |
 
@@ -54,8 +54,6 @@ A página `docs/index.html` (Antes de começar) está no repositório, mas só v
 - Atualização (revisão da 3.9.0, 08/12/2026): o cartão "Apague o atalho do app antigo" sai em qualquer primeira abertura sem cache que fez a cópia, inclusive para quem atualizou mantendo o endereço (caminho B). Só o instalador sabe que o endereço é novo; saída possível: um marcador na URL que o caminho A entrega.
 - Atualização (revisão da 3.9.0): `sincronizar` segura a trava do script (25 s) e, dentro dela, espera a do documento por até 30 s na cópia. Um `sincronizar` concorrente pode estourar e voltar pela fila, sem perda.
 - Atualização (revisão da 3.9.0): `lerModelo_` descarta lançamento sem id, ano ou mês, e a regravação da aba o apaga. Herdado da 2.x (mesmo filtro e mesma regravação na 2.4.1); a cópia da versão o guarda.
-- Atualização (teste ao vivo da 3.9.0, 08/12/2026): o cartão do atalho se perde se a página fecha ou recarrega durante a cópia. A primeira `carregar` levou 5 s e fez a cópia; a página recarregou antes da resposta, e a segunda achou a cópia pronta, sem `copiaAgora`. Saída possível: `carregar` devolver `copiaAgora` também quando a cópia da versão tem poucos minutos.
-- Atualização (teste ao vivo da 3.9.0): excluir no painel do Apps Script um projeto vinculado exclui de vez a planilha junto (aviso do próprio Google). No caminho A a planilha fica com dois projetos. O guia e o recado pedem para não excluir; a tela final do instalador e o cartão do atalho ainda não.
 
 ---
 

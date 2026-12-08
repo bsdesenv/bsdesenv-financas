@@ -1321,6 +1321,7 @@ test('cópia: planilha do Finanças é copiada antes de qualquer aba nova, com o
 test('cópia: versão já copiada não copia de novo, em carregar, estado e sincronizar', () => {
   const { ctx, planilha } = criarServidor(planilhaV1());
   ctx.carregar();
+  planilha.cache.avancoMs = 11 * 60 * 1000; // a marca de cópia recente já venceu
   const d = JSON.parse(ctx.carregar());
   assert.equal(d.copiaAgora, undefined);
   assert.equal(ctx.estado().revisao, 0);
@@ -1392,6 +1393,69 @@ test('cópia: quem espera a trava e acha a cópia já feita por outra janela nã
   const d = JSON.parse(ctx.carregar());
   assert.equal(planilha.copias.length, 0);
   assert.equal(d.copiaAgora, undefined);
+});
+
+test('cópia: a segunda carregar em até 10 minutos devolve copiaAgora e não copia de novo (resposta da primeira perdida)', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  ctx.carregar(); // a resposta se perde: a página recarregou durante a cópia
+  const item = planilha.cache.itens.get(`copiaRecente:${VERSAO_ATUAL}`);
+  assert.ok(item, 'a cópia marcou o cache do script');
+  assert.equal(Math.round((item.ate - Date.now()) / 1000 / 60), 10, 'a marca vale 10 minutos');
+  const d = JSON.parse(ctx.carregar());
+  assert.equal(d.copiaAgora, true);
+  assert.equal(d.somenteLeitura, undefined);
+  assert.equal(planilha.copias.length, 1, 'uma cópia só');
+  assert.equal(JSON.parse(ctx.carregar()).copiaAgora, true, 'vale até a marca vencer');
+  assert.equal(planilha.travas.length, 1, 'a segunda nem pega a trava');
+});
+
+test('cópia: a marca de cópia recente vence em 10 minutos e a marca de outra versão não vale', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  ctx.carregar();
+  planilha.cache.avancoMs = 9 * 60 * 1000;
+  assert.equal(JSON.parse(ctx.carregar()).copiaAgora, true, 'aos 9 minutos ainda vale');
+  planilha.cache.avancoMs = 10 * 60 * 1000 + 1000;
+  assert.equal(JSON.parse(ctx.carregar()).copiaAgora, undefined, 'passados os 10 minutos, não');
+  planilha.cache.itens.set('copiaRecente:0.0.1', { valor: '1', ate: Date.now() + 600000 });
+  planilha.cache.itens.delete(`copiaRecente:${VERSAO_ATUAL}`);
+  assert.equal(JSON.parse(ctx.carregar()).copiaAgora, undefined, 'marca de outra versão não conta');
+  assert.equal(planilha.copias.length, 1);
+});
+
+test('cópia: planilha vazia (instalação nova) não marca nem devolve copiaAgora em nenhuma carregar', () => {
+  const { ctx, planilha } = criarServidor();
+  assert.equal(JSON.parse(ctx.carregar()).copiaAgora, undefined);
+  assert.equal(JSON.parse(ctx.carregar()).copiaAgora, undefined);
+  assert.equal(planilha.cache.itens.size, 0);
+  assert.equal(planilha.copias.length, 0);
+});
+
+test('cópia: a que falhou (modo leitura) não marca nem devolve copiaAgora, mesmo com marca de uma cópia anterior', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  planilha.falhas.copia = 'Drive cheio';
+  assert.equal(JSON.parse(ctx.carregar()).copiaAgora, undefined);
+  assert.equal(planilha.cache.itens.size, 0);
+  planilha.cache.itens.set(`copiaRecente:${VERSAO_ATUAL}`, { valor: '1', ate: Date.now() + 600000 });
+  const d = JSON.parse(ctx.carregar());
+  assert.ok(d.somenteLeitura);
+  assert.equal(d.copiaAgora, undefined, 'em modo leitura o cartão não sai');
+});
+
+test('cópia: cache do script com erro não derruba a abertura; só o cartão deixa de sair', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  planilha.falhas.cache = 'Cache indisponível';
+  const d = JSON.parse(ctx.carregar());
+  assert.equal(d.somenteLeitura, undefined);
+  assert.equal(d.copiaAgora, true, 'quem copiou agora ainda recebe o aviso');
+  assert.equal(planilha.copias.length, 1);
+  assert.equal(JSON.parse(ctx.carregar()).copiaAgora, undefined);
+  assert.equal(cfgDe(planilha)[`copia:${VERSAO_ATUAL}`], planilha.copias[0].id);
+});
+
+test('cópia: grava a chave na planilha (flush) antes de soltar a trava do documento', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  ctx.carregar();
+  assert.deepEqual(planilha.eventos, ['flush', 'solta']);
 });
 
 test('cópia: o onEdit não copia nem exige a chave', () => {

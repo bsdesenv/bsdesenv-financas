@@ -1,7 +1,7 @@
 # Atualizar sozinho quem instalou o Finanças à mão
 
 > Plano de 08/12/2026.
-> Status: fase 0 (prova técnica) concluída em 08/12/2026, com tudo passando. Fases 1 a 5 executadas em 08/12/2026: versão 3.9.0 no main e instalador publicado na implantação 10.
+> Status: fase 0 (prova técnica) concluída em 08/12/2026, com tudo passando. Fases 1 a 5 executadas em 08/12/2026: versão 3.9.0 no main e instalador publicado na implantação 10. Fase 6 (3.9.1) em execução.
 > Revisado no mesmo dia, depois de duas observações do usuário: "hoje todo mundo usa celular" e "fazer a cópia é obrigação do script".
 > Ajustado com o levantamento do código: a leitura já grava, a mensagem de falha do instalador e o app antigo, que regrava as abas.
 > Lista executável: `spec/features/atualizar-instalacao-manual.md`.
@@ -154,6 +154,16 @@ São uns 30 minutos no Chrome do VNC, com uma planilha descartável que recebe u
 2. Push no `main`. O CI cria a tag da versão nova do app.
 3. Publicar o instalador pelo Chrome do VNC, na mesma implantação (versão 10), e atualizar `instalador/publicado.json`.
 4. Depois, mandar o recado da seção 8.
+
+### Fase 6 — Versão 3.9.1 (achados do teste ao vivo)
+
+Pedida em 08/12/2026, depois do teste ao vivo. Fecha as duas pendências que o teste abriu na Q-003.
+
+- **Cartão na recarga** (`src/Dados.gs`, `src/Codigo.gs`): ao copiar, `garantirCopia_` marca no cache do script a chave `copiaRecente:X.Y.Z` por 10 minutos. `carregar` devolve `copiaAgora` quando copiou agora ou quando a marca existe, fora do modo leitura. O cliente não muda: o cartão segue preso ao primeiro uso no aparelho e ao `cartao-atalho`. O cache não pede escopo novo; se falhar, o cartão só deixa de sair.
+- **Trava da cópia** (`src/Dados.gs`): `SpreadsheetApp.flush()` depois de gravar `copia:X.Y.Z` e antes de soltar a trava, como o Google recomenda. A janela que esperava a trava lê a chave e não copia de novo.
+- **Aviso de não excluir** (`src/App.html`, `instalador/Index.html`): o cartão do atalho e a tela final do caminho A dizem para não excluir nada em script.google.com, porque o Google apaga a planilha junto.
+- **Site:** o botão "Já uso o Finanças" saiu do topo e ficou só no fim da página (caso raro), já no main.
+- **Publicação:** portão, main (o CI cria a tag v3.9.1) e instalador na implantação 11, pelo mesmo caminho da fase 5. Teste ao vivo na conta de teste: recarregar durante a cópia e conferir o cartão e a tela final.
 
 ## 8. Mensagem para as pessoas
 

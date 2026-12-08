@@ -39,6 +39,8 @@ function criarAmbiente(abas, { copiada = true } = {}) {
   amb.ponte = async (fn, args) => {
     await sleep(25);
     if (amb.falhar) throw new Error('Falha de rede simulada');
+    // Resposta perdida: o servidor executa a `carregar`, mas a página recarregou e nunca recebe o retorno.
+    if (fn === 'carregar' && amb.perderCarregar) { amb.perderCarregar = false; servidor.ctx.carregar(); await new Promise(() => {}); }
     if (typeof servidor.ctx[fn] !== 'function') throw new Error('função inexistente: ' + fn);
     return servidor.ctx[fn](...args);
   };
@@ -4200,6 +4202,7 @@ await caso('3.9.0 cópia: primeiro uso de um endereço novo copia a planilha e m
   await pronto(p); await folhaAberta(p);
   assert.equal(await p.$eval('.folha.aberta h2', (e) => e.textContent), 'Apague o atalho do app antigo e use este');
   assert.equal(a.servidor.planilha.copias.length, 1, 'a cópia saiu na abertura');
+  assert.match(await p.$eval('.folha.aberta .folha-corpo', (e) => e.textContent), /Apague só o atalho\. Não exclua nada em script\.google\.com: o Google apagaria a sua planilha junto, sem volta\./);
   assert.match(a.servidor.planilha.copias[0].nome, /^Finanças — cópia antes da \d+\.\d+\.\d+ \(\d{2}\/\d{2}\/\d{4}\)$/);
   await p.$eval('.folha.aberta [data-f="fechar"]', (e) => e.click());
   await esperar(async () => (await p.$('.folha.aberta')) === null);
@@ -4207,6 +4210,23 @@ await caso('3.9.0 cópia: primeiro uso de um endereço novo copia a planilha e m
   await pronto(p); await sleep(400);
   assert.equal(await p.$('.folha.aberta'), null, 'não volta ao reabrir');
   assert.equal(a.servidor.planilha.copias.length, 1, 'uma cópia por versão');
+});
+
+await caso('3.9.1 cópia: a página recarrega durante a cópia, a resposta se perde e o cartão do atalho sai ao abrir de novo, uma vez', async () => {
+  const a = criarAmbiente(abasDoBackup(exemplo), { copiada: false });
+  a.perderCarregar = true;
+  const p = await abrir(a, CEL, montarPagina(a, 'copia-recarga'));
+  await esperar(async () => a.servidor.planilha.copias.length === 1);
+  assert.equal(await p.$('.folha.aberta'), null, 'a resposta nunca chegou: sem cartão');
+  await p.reload({ waitUntil: 'domcontentloaded' });
+  await pronto(p); await folhaAberta(p);
+  assert.equal(await p.$eval('.folha.aberta h2', (e) => e.textContent), 'Apague o atalho do app antigo e use este');
+  assert.equal(a.servidor.planilha.copias.length, 1, 'a segunda carregar não copiou de novo');
+  await p.$eval('.folha.aberta [data-f="fechar"]', (e) => e.click());
+  await esperar(async () => (await p.$('.folha.aberta')) === null);
+  await p.reload({ waitUntil: 'domcontentloaded' });
+  await pronto(p); await sleep(400);
+  assert.equal(await p.$('.folha.aberta'), null, 'o cartão não volta depois de visto');
 });
 
 await caso('3.9.0 cópia: quem já usava este endereço não vê o cartão na atualização seguinte', async () => {

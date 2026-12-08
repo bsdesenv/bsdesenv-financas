@@ -362,7 +362,7 @@ Pode usar os dois. Cada aparelho envia só o que mudou, então um não apaga o q
 
 **Cópia de segurança.** Na primeira abertura de cada versão nova, o app faz sozinho uma cópia da planilha no seu Drive: "Finanças — cópia antes da X.Y.Z (dd/mm/aaaa)". Se não conseguir (com o Drive cheio, por exemplo), mostra **Só leitura** e o motivo. Dá para ver tudo, mas não lançar. Libere espaço e toque em **Tentar de novo**. As cópias antigas podem ser apagadas quando você quiser.
 
-**Endereço novo.** Quem atualizou por **Já uso o Finanças** ganha um endereço novo. Na primeira abertura, o app mostra uma vez o cartão "Apague o atalho do app antigo e use este". O app antigo ainda lança na mesma planilha, mas não tem as contas novas.
+**Endereço novo.** Quem atualizou por **Já uso o Finanças** ganha um endereço novo. Na primeira abertura, o app mostra uma vez o cartão "Apague o atalho do app antigo e use este", mesmo que a página recarregue durante a cópia. O cartão também lembra de não excluir nada em script.google.com. O app antigo ainda lança na mesma planilha, mas não tem as contas novas.
 
 ## Atalhos
 

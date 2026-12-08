@@ -503,7 +503,8 @@ function mostrarCartaoAtalho() {
     montar(el) {
       el.innerHTML = topoFolha('Apague o atalho do app antigo e use este', 'Endereço novo')
         + '<div class="folha-corpo"><p>Este é o app atualizado. Seus dados são os mesmos, e uma cópia da planilha foi guardada antes da atualização.</p>'
-        + '<p>Se você tinha o app antigo na tela inicial ou nos favoritos, apague esse atalho e salve o endereço desta página no lugar. Lançar no app antigo ainda funciona, mas ele não tem as novidades.</p></div>'
+        + '<p>Se você tinha o app antigo na tela inicial ou nos favoritos, apague esse atalho e salve o endereço desta página no lugar. Lançar no app antigo ainda funciona, mas ele não tem as novidades.</p>'
+        + '<p><strong>Apague só o atalho.</strong> Não exclua nada em script.google.com: o Google apagaria a sua planilha junto, sem volta.</p></div>'
         + '<footer class="folha-rodape"><button type="button" class="botao primario grande" data-f="fechar" data-autofoco>Entendi</button></footer>';
       el.addEventListener('click', (e) => { if (e.target.closest('[data-f="fechar"]')) fecharFolha(); });
     },
@@ -513,7 +514,7 @@ async function carregarDoServidor({ inicial = false, filaSalva = null, filaAntig
   if (S.exemplo) return;
   try {
     const d = JSON.parse(await chamar('carregar'));
-    // O cartão do atalho vale só na primeira abertura de um endereço novo, quando o servidor acabou de copiar a planilha.
+    // O cartão do atalho vale na primeira abertura de um endereço novo, quando o servidor copiou a planilha há menos de 10 minutos (a resposta da cópia pode ter se perdido numa recarga).
     if (d.copiaAgora && S.primeiroUso && !LS.ler('cartao-atalho')) S.cartaoAtalho = true;
     let antigasRecuperadas = 0;
     if (filaAntiga && filaAntiga.planilha === d.planilha.id && Array.isArray(filaAntiga.ops)) {

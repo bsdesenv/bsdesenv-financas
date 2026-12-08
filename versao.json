@@ -1,14 +1,13 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.9.0",
-  "ref": "v3.9.0",
+  "versao": "3.9.1",
+  "ref": "v3.9.1",
   "data": "2026-12-08",
   "novidades": [
-    "Cópia de segurança a cada versão",
-    "Cartão do atalho",
-    "Já uso o Finanças",
-    "Atualização protegida",
-    "Tolera o que o app antigo (2.x) deixa"
+    "Cartão do atalho depois de recarregar",
+    "Aviso para não excluir o app antigo",
+    "Uma cópia só, com duas janelas",
+    "Site"
   ],
   "arquivos": [
     {
@@ -16,16 +15,16 @@
       "tipo": "SERVER_JS",
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
-      "bytes": 7581,
-      "sha256": "0f1c6030d1c3d45c8339060486c22de4928dc8fce68e417ba1d2afc9f91c4a45"
+      "bytes": 7616,
+      "sha256": "75ade0a4eb876b60046a8d0a603e64a9a753a93169ea976bfa174d872fb657b9"
     },
     {
       "nome": "Dados",
       "tipo": "SERVER_JS",
       "caminho": "src/Dados.gs",
       "editor": "Dados.gs",
-      "bytes": 12153,
-      "sha256": "d6d608cccc160861c0053c084588f7f7cab3a11cf94908f9036bf370d1f12c3c"
+      "bytes": 12903,
+      "sha256": "5867aba396b379a4c0c682563dc1f3be9f2025342ecf136f600f07743536abdf"
     },
     {
       "nome": "Operacoes",
@@ -168,8 +167,8 @@
       "tipo": "HTML",
       "caminho": "src/App.html",
       "editor": "App.html",
-      "bytes": 38288,
-      "sha256": "c51812d38a3e0e7f913a88cb1319e7ffd80f3dce82312bef1fb0db82ad3f7b58"
+      "bytes": 38501,
+      "sha256": "1f3edac5fda1ca9e0b324b9039b0df09873e293b4d6db0af902a7d895dc81819"
     },
     {
       "nome": "appsscript",

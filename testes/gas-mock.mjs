@@ -97,9 +97,13 @@ export function criarPlanilha(abasIniciais = {}) {
     };
   }
 
-  /** Cópias feitas por Spreadsheet.copy e falhas a injetar (`falhas.copia`, `falhas.trava`: texto do erro). */
+  /** Cópias feitas por Spreadsheet.copy e falhas a injetar (`falhas.copia`, `falhas.trava`, `falhas.cache`: texto do erro). */
   const copias = [];
-  const falhas = { copia: null, trava: null };
+  const falhas = { copia: null, trava: null, cache: null };
+  /** Ordem de `flush` e de trava solta, para o teste conferir a gravação antes de soltar. */
+  const eventos = [];
+  /** Cache do script: put/get com validade em segundos. `avancoMs` adianta o relógio do cache para expirar a marca. */
+  const cache = { itens: new Map(), avancoMs: 0, agora: () => Date.now() + cache.avancoMs };
   const ss = {
     getSheets: () => [...abas.values()].map(folha),
     getSpreadsheetTimeZone: () => 'America/Sao_Paulo',
@@ -123,7 +127,7 @@ export function criarPlanilha(abasIniciais = {}) {
     const n = folha(a).getLastRow();
     return a.dados.slice(1, n);
   };
-  return { ss, abas, ler, contagem, zerarContagem, copias, falhas };
+  return { ss, abas, ler, contagem, zerarContagem, copias, falhas, eventos, cache };
 }
 
 function avaliarTemplate(html, incluir) {
@@ -156,7 +160,25 @@ export function criarServidor(abasIniciais = {}, opcoes = {}) {
   };
   const ctx = {
     console,
-    SpreadsheetApp: { getActiveSpreadsheet: () => planilha.ss, flush: () => {} },
+    SpreadsheetApp: { getActiveSpreadsheet: () => planilha.ss, flush: () => { planilha.eventos.push('flush'); } },
+    CacheService: {
+      getScriptCache: () => {
+        const c = planilha.cache;
+        return {
+          put: (chave, valor, segundos) => {
+            if (planilha.falhas.cache) throw new Error(planilha.falhas.cache);
+            c.itens.set(chave, { valor: String(valor), ate: c.agora() + segundos * 1000 });
+          },
+          get: (chave) => {
+            if (planilha.falhas.cache) throw new Error(planilha.falhas.cache);
+            const i = c.itens.get(chave);
+            if (!i) return null;
+            if (c.agora() >= i.ate) { c.itens.delete(chave); return null; }
+            return i.valor;
+          },
+        };
+      },
+    },
     LockService: {
       getScriptLock: () => ({ waitLock: () => {}, tryLock: () => true, releaseLock: () => {} }),
       getDocumentLock: () => {
@@ -164,7 +186,7 @@ export function criarServidor(abasIniciais = {}, opcoes = {}) {
         planilha.travas.push(trava);
         return {
           waitLock: () => { if (planilha.falhas.trava) throw new Error(planilha.falhas.trava); trava.presa = true; },
-          releaseLock: () => { trava.presa = false; },
+          releaseLock: () => { trava.presa = false; planilha.eventos.push('solta'); },
         };
       },
     },

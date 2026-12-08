@@ -51,9 +51,14 @@ const ANTERIORES = git('tag', '--list', 'v*').split('\n')
   .map((tag) => ({ tag, ...versaoEm(tag) }));
 
 const PUBLICADO = JSON.parse(lerEm(REF, 'instalador/publicado.json'));
-const INSTALADORES = [{ nome: 'instalador do repositório', codigo: lerEm(REF, 'instalador/Codigo.gs') }];
+// O caminho A ("Já uso o Finanças") só existe no instalador que tem conferirPlanilha: o publicado
+// que ainda não o tem passa só pelos cenários do caminho B.
+// O mesmo vale para o caminho B protegido (marca em qualquer arquivo, código repetido removido, nome repetido
+// recusado): as variantes do projeto feito à mão só passam pelo instalador que já o tem.
+const comInstalador = (nome, codigo) => ({ nome, codigo, caminhoA: /function conferirPlanilha\(/.test(codigo), caminhoBProtegido: /function planejarTroca_\(/.test(codigo) });
+const INSTALADORES = [comInstalador('instalador do repositório', lerEm(REF, 'instalador/Codigo.gs'))];
 const codigoPublicado = lerEm(PUBLICADO.ref, 'instalador/Codigo.gs');
-if (codigoPublicado !== INSTALADORES[0].codigo) INSTALADORES.push({ nome: `instalador publicado (${PUBLICADO.ref})`, codigo: codigoPublicado });
+if (codigoPublicado !== INSTALADORES[0].codigo) INSTALADORES.push(comInstalador(`instalador publicado (${PUBLICADO.ref})`, codigoPublicado));
 
 /** Os arquivos como o instalador os grava a partir de uma versão publicada. */
 const arquivosDoProjeto = (v) => v.manifesto.arquivos.map((a) => ({ name: a.nome, type: a.tipo, source: v.arquivos[a.caminho] }));
@@ -67,16 +72,22 @@ function instalarDoZero(versao, codigoInstalador) {
   return projetos[0].files;
 }
 
-function atualizarDe(anterior, nova, codigoInstalador) {
+/** Um projeto já instalado (com os arquivos dados) e o canal publicando `nova`. */
+function projetoInstalado(arquivos, nova, codigoInstalador) {
   const env = criarAmbiente({ codigoInstalador });
   env.projeto(ID, {
-    arquivos: [...arquivosDoProjeto(anterior), { ...EXTRA }],
+    arquivos,
     implantacoes: [
       { deploymentId: 'HEAD', deploymentConfig: { scriptId: ID }, entryPoints: [{ entryPointType: 'WEB_APP', webApp: { url: 'https://script.google.com/macros/s/dev/dev' } }] },
       { deploymentId: IMPL, deploymentConfig: { scriptId: ID, versionNumber: 1 }, entryPoints: [{ entryPointType: 'WEB_APP', webApp: { url: 'https://script.google.com/macros/s/APP/exec' } }] },
     ],
   });
   env.publicar(nova.manifesto.ref, nova, true);
+  return env;
+}
+
+function atualizarDe(anterior, nova, codigoInstalador) {
+  const env = projetoInstalado([...arquivosDoProjeto(anterior), { ...EXTRA }], nova, codigoInstalador);
   const r = plano(env.ctx.atualizar(ID, IMPL, nova.manifesto.versao));
   assert.equal(r.versaoNova, nova.manifesto.versao);
   return env.projetos[ID].files;
@@ -177,4 +188,228 @@ test(`dados: a ${V} abre a planilha usada pela versão anterior sem perder linha
   const r = JSON.parse(novo.ctx.carregar());
   assert.ok(r && typeof r === 'object', 'carregar da versão nova deveria devolver os dados');
   for (const [aba, n] of antes) assert.ok(novo.planilha.ler(aba).length >= n, `a aba ${aba} perdeu linhas ao abrir com a ${V}`);
+});
+
+/* ================================================================
+   Quem instalou à mão (guia manual, v2.0.0 a v2.4.1) e quer a versão nova
+   ================================================================ */
+
+const DADOS = JSON.parse(fs.readFileSync(path.join(RAIZ, 'exemplos', 'dados-exemplo.json'), 'utf8'));
+const CAT = DADOS.categorias[0].id;
+const sinc = (ctx, rev, ops) => JSON.parse(ctx.sincronizar(rev, JSON.stringify(ops)));
+const com = (contexto, fn) => { try { return fn(); } catch (e) { throw new Error(`${contexto}: ${e.message}`, { cause: e }); } };
+
+const MANUAIS = git('tag', '--list', 'v*').split('\n')
+  .filter((t) => /^v\d+\.\d+\.\d+$/.test(t) && comparar(t.slice(1), '2.0.0') >= 0 && comparar(t.slice(1), '2.4.1') <= 0)
+  .sort((a, b) => comparar(a.slice(1), b.slice(1)));
+
+/** O que a pessoa tem no projeto depois do guia manual: Código, Index, Estilos, App e (às vezes) o appsscript. */
+const manuais = new Map();
+function manualDe(tag, appsscript = true) {
+  if (!manuais.has(tag)) {
+    const f = (nome, tipo, caminho) => ({ name: nome, type: tipo, source: lerEm(tag, caminho) });
+    manuais.set(tag, {
+      base: [f('Código', 'SERVER_JS', 'src/Codigo.gs'), f('Index', 'HTML', 'src/Index.html'), f('Estilos', 'HTML', 'src/Estilos.html'), f('App', 'HTML', 'src/App.html')],
+      manifesto: existeEm(tag, 'src/appsscript.json') ? f('appsscript', 'JSON', 'src/appsscript.json') : null,
+    });
+  }
+  const m = manuais.get(tag);
+  return [...m.base, ...(appsscript && m.manifesto ? [m.manifesto] : [])].map((x) => ({ ...x }));
+}
+
+const VARIANTES = [
+  { nome: 'Code no lugar de Código (editor em inglês)', atualiza: true, montar: (b) => ({ files: b.map((f) => (f.name === 'Código' ? { ...f, name: 'Code' } : f)), extras: [] }) },
+  { nome: 'código repetido em outro arquivo', atualiza: true, montar: (b) => ({ files: [...b, { name: 'Codigo2', type: 'SERVER_JS', source: b[0].source }], extras: [] }) },
+  { nome: 'arquivo da pessoa sem a marca', atualiza: true, extra: { name: 'MinhasContas', type: 'SERVER_JS', source: 'function minhaSoma_(a, b) { return a + b; }\n' } },
+  { nome: 'arquivo da pessoa com function doGet', atualiza: false, extra: { name: 'MeuDoGet', type: 'SERVER_JS', source: "function doGet() { return HtmlService.createHtmlOutput('oi'); }\n" } },
+  { nome: 'arquivo da pessoa com const do código novo', atualiza: false, extra: { name: 'MeuLimite', type: 'SERVER_JS', source: 'const MAX_OPS = 1;\n' } },
+].map((v) => ({ ...v, montar: v.montar || ((b) => ({ files: [...b, { ...v.extra }], extras: [{ ...v.extra }] })) }));
+
+/** Tenta atualizar. Recusar vale, mas sem escrever nada: nem no Google, nem no projeto. */
+function tentarAtualizar(files, codigoInstalador) {
+  const env = projetoInstalado(files, NOVA, codigoInstalador);
+  const foto = () => JSON.stringify([env.projetos[ID].files.map((f) => [f.name, f.type, sha256(f.source || '')]), env.projetos[ID].versions.length, env.projetos[ID].deployments]);
+  const antes = foto();
+  let r;
+  try { r = plano(env.ctx.atualizar(ID, IMPL, V)); } catch (erro) {
+    assert.deepEqual(env.escritas().map((c) => `${c.metodo} ${c.url}`), [], `recusou (${erro.message}) depois de escrever no Google`);
+    assert.equal(foto(), antes, `recusou (${erro.message}) mas mexeu no projeto`);
+    return { recusou: true, erro: erro.message };
+  }
+  assert.equal(r.versaoNova, V);
+  return { recusou: false, files: env.projetos[ID].files };
+}
+
+let baseNova = null;
+/** Nenhum arquivo que ficou no projeto redefine uma função do app (um doGet da pessoa, código antigo repetido). */
+function conferirSemRedefinir(s) {
+  baseNova ??= servidorDe(arquivosDoProjeto(NOVA));
+  assert.equal(s.ctx.VERSAO_APP, V, `o projeto atualizado roda a ${s.ctx.VERSAO_APP}, não a ${V}`);
+  const redefinidas = Object.keys(baseNova.ctx).filter((k) => typeof baseNova.ctx[k] === 'function' && String(s.ctx[k]) !== String(baseNova.ctx[k]));
+  assert.deepEqual(redefinidas, [], 'um arquivo que ficou no projeto redefine funções do app');
+}
+
+const brutas = (p) => [...p.abas.entries()].map(([n, a]) => [n, a.dados.map((l) => [...l])]);
+const linhasDe = (p) => Object.fromEntries([...p.abas.keys()].map((n) => [n, p.ler(n).map((l) => [...l])]));
+
+/** O app novo abre a planilha da 2.x: copia antes de gravar, só uma vez, e nenhuma linha se perde. */
+function conferirDados(files, velho, antes, brutoAntes) {
+  const novo = servidorDe(files, { planilha: velho.planilha });
+  JSON.parse(novo.ctx.carregar());
+  assert.equal(velho.planilha.copias.length, 1, 'o app novo deveria copiar a planilha na primeira abertura');
+  assert.deepEqual(velho.planilha.copias[0].abas, brutoAntes, 'a cópia não é a planilha de antes da primeira gravação');
+  for (const [aba, linhas] of Object.entries(antes)) {
+    assert.ok(novo.planilha.ler(aba).length >= linhas.length, `a aba ${aba} perdeu linhas ao abrir com a ${V}`);
+  }
+  assert.ok(novo.planilha.ler('config').some((l) => l[0] === `copia:${V}`), 'a cópia não ficou registrada na config');
+  JSON.parse(novo.ctx.carregar());
+  assert.equal(velho.planilha.copias.length, 1, 'a segunda abertura copiou de novo');
+  return novo;
+}
+
+/** Resultados finais já conferidos: o mesmo projeto, de outro instalador ou com/sem appsscript, não se confere de novo. */
+const conferidos = new Set();
+
+/** Atualiza a instalação manual: o app novo abre com os dados, ou a atualização recusa sem escrever nada. */
+function ensaiarManual(tag, inst, { appsscript = true, variante = null } = {}) {
+  const base = manualDe(tag, appsscript);
+  const { files, extras } = variante ? variante.montar(base) : { files: base, extras: [] };
+  const r = tentarAtualizar(files, inst.codigo);
+  if (process.env.ENSAIO_RESUMO) console.log(`${inst.nome} | ${tag} | ${variante?.nome ?? 'guia'} | appsscript=${appsscript} | ${r.recusou ? 'recusou: ' + r.erro : 'atualizou'}`);
+  if (variante) {
+    // Cada variante tem o resultado certo: a marca em qualquer arquivo e o código repetido atualizam; nome repetido recusa.
+    assert.equal(!r.recusou, variante.atualiza, `a variante "${variante.nome}" ${r.recusou ? `recusou (${r.erro})` : 'atualizou'}, e o esperado era ${variante.atualiza ? 'atualizar' : 'recusar'}`);
+    if (r.recusou) assert.match(r.erro, new RegExp(`arquivo "${variante.extra.name}".*Nada foi alterado`));
+  }
+  if (r.recusou) return r;
+  const chave = tag + sha256(JSON.stringify([r.files, extras]));
+  if (conferidos.has(chave)) return r;
+  conferirSemRedefinir(conferirProjeto(r.files, NOVA, extras));
+  const velho = servidorDe(manualDe(tag), { abas: abasDoBackup(DADOS) });
+  JSON.parse(velho.ctx.carregar());
+  const antes = linhasDe(velho.planilha);
+  assert.ok(Object.values(antes).some((l) => l.length), `a ${tag} deveria ter gravado linhas na planilha de exemplo`);
+  conferirDados(r.files, velho, antes, brutas(velho.planilha));
+  conferidos.add(chave);
+  return r;
+}
+
+test('manual: há tags de v2.0.0 a v2.4.1 para ensaiar', () => {
+  assert.ok(MANUAIS.includes('v2.0.0') && MANUAIS.includes('v2.4.1'), 'faltam as tags v2.0.0 e v2.4.1: rode git fetch --tags');
+});
+
+// Cada tag, com e sem o appsscript. O appsscript e o instalador não dependem da tag: nas pontas
+// (primeira e última) cada instalador roda com e sem ele; no meio, um estado por instalador.
+for (const tag of MANUAIS) {
+  test(`manual ${tag}: atualiza e abre com os dados, ou recusa sem escrever`, () => {
+    const ponta = tag === MANUAIS[0] || tag === MANUAIS.at(-1);
+    INSTALADORES.forEach((inst, k) => {
+      for (const appsscript of ponta ? [true, false] : [k % 2 === 0]) com(`${inst.nome}, ${appsscript ? 'com' : 'sem'} appsscript`, () => ensaiarManual(tag, inst, { appsscript }));
+    });
+  });
+}
+
+// As variantes do projeto feito à mão, na última tag do guia (o que muda aqui é o instalador, não a tag).
+for (const variante of VARIANTES) {
+  test(`manual, variante "${variante.nome}": atualiza e abre, ou recusa sem escrever`, () => {
+    for (const inst of INSTALADORES.filter((i) => i.caminhoBProtegido)) com(`${MANUAIS.at(-1)}, ${inst.nome}`, () => ensaiarManual(MANUAIS.at(-1), inst, { variante }));
+  });
+}
+
+/* ---------------- caminho A: app novo ligado à planilha da pessoa ---------------- */
+
+const PLANILHA_A = 'PLANILHADAPESSOA' + '1'.repeat(10);
+const planilhaDaPessoa = () => ({ id: PLANILHA_A, name: 'Minhas contas', createdTime: new Date().toISOString(), appProperties: { financasInstalador: '1' }, mimeType: 'application/vnd.google-apps.spreadsheet' });
+const escritasNoDrive = (env) => env.chamadas.filter((c) => c.url.startsWith('https://www.googleapis.com/drive/') && c.metodo !== 'GET');
+const SEM_APAGAR = (e) => { assert.doesNotMatch(e.message, /apague|lixeira/i); return true; };
+
+function ambienteA(inst) {
+  const env = criarAmbiente({ codigoInstalador: inst.codigo });
+  env.publicar(NOVA.manifesto.ref, NOVA, true);
+  env.planilhas.push(planilhaDaPessoa());
+  return env;
+}
+
+function instalarPeloCaminhoA(inst) {
+  const env = ambienteA(inst);
+  plano(env.ctx.conferirPlanilha(PLANILHA_A));
+  const proj = plano(env.ctx.criarProjeto(PLANILHA_A, V, true));
+  plano(env.ctx.publicarApp(PLANILHA_A, proj.scriptId, V, true));
+  return { env, files: env.projetos[proj.scriptId].files };
+}
+
+for (const inst of INSTALADORES.filter((i) => i.caminhoA)) {
+  test(`${inst.nome}, caminho A: o app novo abre a planilha da 2.x, copia antes de gravar e o app antigo não apaga o que é da ${V}`, () => {
+    const { env, files } = instalarPeloCaminhoA(inst);
+    assert.equal(escritasNoDrive(env).length, 0, 'o caminho A não deveria escrever no Drive');
+    assert.ok(!env.planilhas[0].trashed, 'a planilha da pessoa foi para a lixeira');
+    conferirSemRedefinir(conferirProjeto(files, NOVA));
+    for (const tag of MANUAIS) com(tag, () => {
+      const base = manualDe(tag);
+      const velho = servidorDe(base, { abas: abasDoBackup(DADOS) });
+      JSON.parse(velho.ctx.carregar());
+      const antes = linhasDe(velho.planilha), brutoAntes = brutas(velho.planilha);
+      const novo = conferirDados(files, velho, antes, brutoAntes);
+
+      // A versão nova grava o que a antiga não conhece: abas, chaves da config e uma linha.
+      const rn = sinc(novo.ctx, 0, [
+        { t: 'cfg', k: 'tema', v: 'escuro' },
+        { t: 'lanc', l: { id: 'n390', ano: 2026, mes: 11, dia: 3, categoriaId: CAT, descricao: 'Feito na versão nova', valor: 12.5 } },
+        { t: 'caixinha', e: { id: 'cx390', ano: 2026, mes: 11, dia: 30, descricao: 'Sobra de novembro', valor: 100 } },
+        { t: 'rec', r: { id: 'rec390', categoriaId: CAT, descricao: 'Internet', valor: 99.9, dia: 10, inicio: 202601, fim: null, ativa: 1, automatico: 0 } },
+        { t: 'cartao', c: { id: 'kab12cd34ef', nome: 'Cartão Azul', fechamento: 5, vencimento: 12, limite: 3000, ativo: 1 } },
+      ]);
+      assert.deepEqual(rn.rejeitadas, [], 'a versão nova recusou a gravação do ensaio');
+      const meio = linhasDe(velho.planilha);
+      for (const aba of ['caixinha', 'recorrencias', 'cartoes']) assert.ok(meio[aba]?.length, `a versão nova deveria ter gravado a aba ${aba}`);
+
+      // O app antigo (2.x) grava em seguida pelo sincronizar.
+      const ra = sinc(servidorDe(base, { planilha: velho.planilha }).ctx, rn.revisao, [
+        { t: 'lanc', l: { id: 'v240', ano: 2026, mes: 11, dia: 4, categoriaId: CAT, descricao: 'Feito na versão antiga', valor: 7 } },
+      ]);
+      assert.deepEqual(ra.rejeitadas, [], `a ${tag} recusou a gravação do ensaio`);
+      const depois = linhasDe(velho.planilha);
+      assert.deepEqual(Object.keys(meio).filter((a) => !(a in depois)), [], `a ${tag} apagou abas da versão nova`);
+      for (const aba of ['caixinha', 'recorrencias', 'cartoes', 'categorias', 'orcamento']) assert.deepEqual(depois[aba], meio[aba], `a ${tag} mudou a aba ${aba}`);
+      for (const linha of meio.lancamentos) assert.ok(depois.lancamentos.some((l) => JSON.stringify(l) === JSON.stringify(linha)), `a ${tag} perdeu ou alterou o lançamento ${linha[0]}`);
+      assert.ok(depois.lancamentos.some((l) => l[0] === 'v240'), `a ${tag} não gravou o lançamento dela`);
+      const cfgDepois = Object.fromEntries(depois.config);
+      for (const [chave, valor] of meio.config) {
+        if (chave === 'revisao' || chave === 'atualizadoEm') continue;
+        assert.equal(cfgDepois[chave], valor, `a ${tag} apagou ou mudou a chave ${chave} da config`);
+      }
+    });
+  });
+
+  test(`${inst.nome}, caminho A: falha em qualquer etapa deixa a planilha fora da lixeira, sem mandar apagá-la, e a nova tentativa conclui`, () => {
+    const etapas = [
+      ['criar o projeto', (r) => r.metodo === 'POST' && r.url.endsWith('/v1/projects')],
+      ['enviar o código', (r) => r.metodo === 'PUT' && r.url.endsWith('/content') && !r.sonda],
+      ['criar a versão', (r) => r.metodo === 'POST' && r.url.endsWith('/versions')],
+      ['publicar', (r) => r.metodo === 'POST' && r.url.endsWith('/deployments')],
+    ];
+    for (const [etapa, casar] of etapas) com(etapa, () => {
+      const env = ambienteA(inst);
+      plano(env.ctx.conferirPlanilha(PLANILHA_A));
+      env.falhas.push({ casar, codigo: 500, vezes: -1 });
+      assert.throws(() => {
+        const proj = plano(env.ctx.criarProjeto(PLANILHA_A, V, true));
+        env.ctx.publicarApp(PLANILHA_A, proj.scriptId, V, true);
+      }, (e) => { assert.match(e.message, /continuam como estavam/); return SEM_APAGAR(e); });
+      assert.ok(!env.planilhas[0].trashed, 'a planilha da pessoa foi para a lixeira');
+      assert.equal(escritasNoDrive(env).length, 0, 'a falha escreveu no Drive');
+      // Sem o defeito, a mesma tentativa reaproveita o que existe e termina.
+      env.falhas.length = 0;
+      const proj = plano(env.ctx.criarProjeto(PLANILHA_A, V, true));
+      plano(env.ctx.publicarApp(PLANILHA_A, proj.scriptId, V, true));
+      conferirSemRedefinir(conferirProjeto(env.projetos[proj.scriptId].files, NOVA));
+    });
+  });
+}
+
+test('o instalador sem caminho A (o publicado) passa só pelos cenários do caminho B', () => {
+  for (const inst of INSTALADORES) {
+    const ambiente = criarAmbiente({ codigoInstalador: inst.codigo });
+    assert.equal(typeof ambiente.ctx.conferirPlanilha === 'function', inst.caminhoA, inst.nome);
+  }
 });

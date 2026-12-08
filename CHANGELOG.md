@@ -1,3 +1,14 @@
+## 3.9.0 — 2026-12-08
+
+### Adicionado
+- **Cópia de segurança a cada versão.** Na primeira abertura de cada versão nova, antes de ler ou gravar qualquer coisa, o app confere as abas e copia a planilha para o seu Drive, com o nome "Finanças — cópia antes da X.Y.Z (dd/mm/aaaa)". É uma cópia por versão; apague as antigas quando quiser. Se a cópia falhar (Drive cheio, por exemplo), o app abre só para ver, mostra o motivo e oferece **Tentar de novo**. Planilha com dados e sem as abas do Finanças é recusada sem gravar nada, e planilha vazia é instalação nova, sem cópia.
+- **Cartão do atalho.** Na primeira abertura de um endereço novo do app, em planilha que já tinha dados, aparece uma vez: "Apague o atalho do app antigo e use este".
+- **Já uso o Finanças.** Quem instalou à mão, antes do instalador, atualiza pelo site, também no celular: toca em **Já uso o Finanças**, cola o link da planilha e o instalador cria um app novo ligado a ela, sem mexer nos dados. Se algo falhar, a planilha nunca vai para a lixeira, e uma nova tentativa reaproveita o que já foi criado.
+- **Atualização protegida.** Para manter o endereço, o instalador acha o Finanças em qualquer arquivo do projeto e tira o código antigo repetido. Se um arquivo seu repete um nome do código novo, ele recusa sem mexer em nada. Também avisa quando o app não está com acesso "Somente eu".
+
+### Mudou
+- **Tolera o que o app antigo (2.x) deixa.** Categoria apagada que segue na economia (Guardar), na sobra, no resgate ou numa recorrência some da visão sem mexer na planilha, e resgate negativo ou saldo da caixinha já negativo não travam a caixinha nem o fechamento do mês: só não deixam o saldo piorar.
+
 ## 3.8.2 — 2026-12-07
 
 ### Adicionado

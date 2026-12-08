@@ -1,5 +1,32 @@
-<!-- cobre: src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/Dominio.html, src/Nucleo.html, src/Componentes.html, src/Folhas.html, src/TelaInicio.html, src/TelaMes.html, src/TelaPlanilhaAjustes.html, src/FolhaLancamento.html, src/FolhaCategoria.html, src/FolhaMes.html, src/FolhaDados.html, src/App.html -->
+<!-- cobre: instalador/Index.html, instalador/Codigo.gs, src/Codigo.gs, src/Dados.gs, src/Operacoes.gs, src/Cadastros.gs, src/Utilidades.gs, src/Dominio.html, src/Nucleo.html, src/Componentes.html, src/Folhas.html, src/TelaInicio.html, src/TelaMes.html, src/TelaPlanilhaAjustes.html, src/FolhaLancamento.html, src/FolhaCategoria.html, src/FolhaMes.html, src/FolhaDados.html, src/App.html -->
 # Atualizar
+
+## Instalei à mão (antes do instalador)
+
+Se você copiou os arquivos à mão, siga estes passos. Pode ser no celular ou no computador. Seus dados ficam na planilha.
+
+1. Abra o site **financas.bsdesenv.com.br** e toque em **Já uso o Finanças**.
+2. Autorize com a mesma conta Google da planilha.
+3. Cole o link da planilha. Para achar: abra a planilha (no app antigo, **Ajustes › Abrir a planilha**) e toque em ⋮ › **Compartilhar** › **Copiar link**.
+4. Toque em **Criar o app novo** e espere aparecer "Pronto! O app novo está ligado à sua planilha".
+5. Abra o endereço novo, ponha na tela inicial e apague o atalho do app antigo.
+6. Antes de ler seus dados, o app novo faz sozinho uma cópia da planilha no seu Drive: "Finanças — cópia antes da X.Y.Z (dd/mm/aaaa)".
+
+No computador, quem quer manter o endereço atual usa **Manter o endereço atual (no computador)** e cola o endereço do editor do Apps Script.
+
+### Se não der certo
+
+Em todos estes casos, nada na sua planilha foi alterado ou apagado.
+
+- **"Não achei o link de uma planilha"** ou **"Esse link não é de uma planilha do Google"**: copie o link de novo pelo menu ⋮ › **Compartilhar** › **Copiar link**. Ele começa com `https://docs.google.com/spreadsheets/`.
+- **"Esse é o endereço do editor do Apps Script"**: cole o link da planilha, não o do editor. Para manter o endereço atual, use **Manter o endereço atual (no computador)**.
+- **"Essa planilha está na lixeira do Drive"**: restaure a planilha no Drive e tente de novo.
+- **"Falta autorizar o instalador"**: recarregue a página e marque todas as permissões.
+- **"Ligue a API do Apps Script"**: abra `script.google.com/home/usersettings`, ligue a **API Google Apps Script** e tente de novo.
+- **"O arquivo … do seu projeto declara …, nome que o código novo do Finanças também usa"**: um arquivo seu no projeto tem uma `function`, `var`, `let`, `const` ou `class` com o mesmo nome de uma do app. Nada foi alterado. Abra **Extensões › Apps Script**, renomeie ou apague essa declaração no arquivo citado e tente de novo.
+- **"A atualização não terminou"**: tente de novo. O instalador reaproveita o que já criou.
+- **"Esta planilha não parece ser do Finanças"** (no app novo): o link era de outra planilha. Volte ao site e cole o link da planilha que o app antigo abre.
+- **"Só leitura"** (no app novo): o app não conseguiu fazer a cópia de segurança, por exemplo com o Drive cheio. Dá para ver tudo, mas não lançar. Libere espaço e toque em **Tentar de novo**.
 
 ## Da versão 2 em diante
 
@@ -18,6 +45,8 @@ As duas valem para quem instalou pelo instalador e para quem instalou à mão (o
 
 **Pelo instalador.** A tela mostra o nome do projeto, a versão atual → nova, as novidades e o que fica: seus dados, o endereço e os arquivos seus. O progresso tem 4 etapas: **Conferir o código**, **Guardar a cópia**, **Trocar o código** e **Publicar**.
 
+**Código antigo repetido e acesso.** O instalador reconhece o Finanças em qualquer arquivo de código do projeto (por exemplo `Code`, nome que o editor em inglês dá ao arquivo). Se há uma cópia antiga do código em outro arquivo, ela sai na troca e a cópia de segurança a guarda; a tela diz quais arquivos saíram. Se o acesso do app da Web não estava em **Somente eu**, a tela avisa, sem impedir a atualização.
+
 **Faltou uma permissão.** Se alguma caixa ficou desmarcada na tela do Google, o instalador percebe antes de escrever e **Tentar de novo** volta ao passo **Autorizar**, que pede só o que falta; nada do seu projeto muda.
 
 **Voltar atrás.** Depois de atualizar, ou ao abrir o instalador num projeto que tem cópia, **Voltar para a versão anterior** pede confirmação na própria tela e volta para a cópia guardada antes de atualizar. Depois, a tela oferece **Atualizar de novo**. Também dá para voltar pela implantação: em **Implantar › Gerenciar implantações › ✏️**, escolha a versão anterior e implante.
@@ -26,7 +55,7 @@ As duas valem para quem instalou pelo instalador e para quem instalou à mão (o
 
 **Atualizar à mão no celular.** A folha avisa que o passo a passo precisa de computador. O contador mostra **n de m copiados**.
 
-Para atualizar sem o aviso, cole os arquivos novos por cima dos antigos em **Extensões › Apps Script**, salve com `Ctrl+S` e publique em **Implantar › Gerenciar implantações › ✏️ › Versão: Nova versão › Implantar**. Não use *Nova implantação*: ela gera outro endereço.
+Para atualizar sem o aviso, cole os arquivos novos por cima dos antigos em **Extensões › Apps Script**, salve com `Ctrl+S` e publique em **Implantar › Gerenciar implantações › ✏️ › Versão: Nova versão › Implantar**. Não use *Nova implantação*: ela gera outro endereço. Se aparecer "Selecione um projeto para abrir", escolha **Finanças**.
 
 ## Da versão 1 para a 2
 
@@ -70,7 +99,7 @@ Nada a fazer. A aba `cartoes` aparece sozinha quando você cadastrar o primeiro 
 
 A atualização troca só o código. A planilha e os dados ficam como estavam. Para voltar a usar o app:
 
-1. Abra a planilha e vá em **Extensões › Apps Script**.
+1. Abra a planilha e vá em **Extensões › Apps Script**. Se aparecer "Selecione um projeto para abrir", escolha **Finanças**.
 2. Em **Implantar › Gerenciar implantações**, clique em ✏️ e, em **Versão**, escolha a anterior (quem atualizou pelo instalador vê **Cópia antes de atualizar para X**). Clique em **Implantar**. O endereço continua o mesmo.
 3. Abra o app. Quando sair a correção, a **Visão geral** mostra a faixa de versão nova: atualize por ela.
 
@@ -99,7 +128,7 @@ A 2.8.0 muda as contas do mês, não os dados. Nenhuma aba nem coluna nova.
 
 **1. Guarde uma cópia (recomendado).** Na planilha: **Arquivo › Fazer uma cópia**. Em caso de dúvida, é só voltar a ela.
 
-**2. Abra o editor:** na planilha, **Extensões › Apps Script**.
+**2. Abra o editor:** na planilha, **Extensões › Apps Script**. Se aparecer "Selecione um projeto para abrir", escolha **Finanças**.
 
 **3. Troque os arquivos:**
 

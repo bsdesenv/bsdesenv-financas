@@ -132,7 +132,7 @@ function abrirMovimentoCaixinha(aoSalvar, entrada = null) {
         if (b.dataset.f === 'fechar') { fecharFolha(); return; }
         const entradas = S.dados.caixinha || [];
         if (b.dataset.f === 'apagar' && entrada) {
-          if (!saldoCorridoOk(entradas.filter((y) => y.id !== entrada.id), resgatesCaixinha())) {
+          if (!saldoCaixinhaAceita(entradas, entradas.filter((y) => y.id !== entrada.id), resgatesCaixinha())) {
             cxErro(el, 'Não dá para apagar: o saldo da caixinha ficaria negativo em alguma data. Reduza antes os resgates.'); return;
           }
           registrar({ t: 'caixinha-', id: entrada.id });
@@ -146,7 +146,7 @@ function abrirMovimentoCaixinha(aoSalvar, entrada = null) {
         if (d.erro) { cxErro(el, d.erro); return; }
         const ev = { id: entrada ? entrada.id : novoIdCaixinha(), ...d };
         const sem = entrada ? entradas.filter((y) => y.id !== entrada.id) : entradas;
-        if (!saldoCorridoOk(sem.concat(ev), resgatesCaixinha())) { cxErro(el, 'Esse valor deixaria o saldo da caixinha negativo em alguma data.'); return; }
+        if (!saldoCaixinhaAceita(entradas, sem.concat(ev), resgatesCaixinha())) { cxErro(el, 'Esse valor deixaria o saldo da caixinha negativo em alguma data.'); return; }
         registrar({ t: 'caixinha', e: ev });
         fecharFolha();
         if (aoSalvar) aoSalvar();

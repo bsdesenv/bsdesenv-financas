@@ -43,7 +43,7 @@ O formato das abas (`lancamentos`, `categorias`, `orcamento`, `config`) é o mes
 
 **Por quê:** usuários têm anos de dados na planilha. Perder ou exigir reformatar é inaceitável.
 
-**Como fazer em vez disso:** novos campos entram como novas chaves em `config` ou como aba nova e opcional (como a `recorrencias` e a `cartoes`, criadas só na primeira gravação); as abas existentes não ganham colunas, e código antigo ignora o que não entende. Se migração for inevitável, ela é feita pelo instalador, com backup.
+**Como fazer em vez disso:** novos campos entram como novas chaves em `config` ou como aba nova e opcional (como a `recorrencias`, a `cartoes` e a `caixinha`, criadas só na primeira gravação, e a chave `copia:X.Y.Z` da R-013); as abas existentes não ganham colunas, e código antigo ignora o que não entende. Se migração for inevitável, ela é feita pelo instalador, com backup.
 
 ---
 
@@ -143,8 +143,33 @@ No fechamento, **Levar**, **Caixinha** e **Deixar** são exclusivos; fechar de n
 
 ## R-012 — Nada chega ao main sem o ensaio de atualização verde
 
-Todo push para o `main` ou para uma tag `vX.Y.Z` passa pelo portão de publicação (`testes/portao-publicacao.sh`, chamado pelo hook `pre-push`): árvore de trabalho igual ao commit, ensaio de atualização lendo o próprio commit, `npm test`, e2e do instalador e e2e do app. O ensaio (`testes/ensaio-atualizacao.test.mjs`) instala do zero e atualiza a partir das cinco últimas versões publicadas, com o instalador do repositório e com o publicado no Google (`instalador/publicado.json`), e abre o app só com o que ficou gravado no projeto. Vale para qualquer mudança, não só para versão nova. Pular o hook (`--no-verify`) e trocar o `core.hooksPath` são barrados pelo `safety-net.sh`.
+Todo push para o `main` ou para uma tag `vX.Y.Z` passa pelo portão de publicação (`testes/portao-publicacao.sh`, chamado pelo hook `pre-push`): árvore de trabalho igual ao commit, ensaio de atualização lendo o próprio commit, `npm test`, e2e do instalador e e2e do app. O ensaio (`testes/ensaio-atualizacao.test.mjs`) instala do zero e atualiza a partir das cinco últimas versões publicadas, com o instalador do repositório e com o publicado no Google (`instalador/publicado.json`), e abre o app só com o que ficou gravado no projeto. Também ensaia quem instalou à mão, das tags v2.0.0 a v2.4.1: o caminho B, com as variantes de arquivo (`Code` no lugar de `Código`, código repetido, arquivo da pessoa sem a marca, nome de topo repetido), e o caminho A, com o app antigo gravando depois da 3.x e falha em cada etapa sem a planilha ir para a lixeira. O caminho A só roda no instalador que tem `conferirPlanilha`; o publicado sem ela passa só pelo B. Vale para qualquer mudança, não só para versão nova. Pular o hook (`--no-verify`) e trocar o `core.hooksPath` são barrados pelo `safety-net.sh`.
 
 **Por quê:** o `main` é o canal. O app e o instalador leem o `versao.json` de lá, e o CI cria a tag que todos baixam. A 3.8.0 saiu sem o `FolhaCaixinha` no `versao.json`, e quem atualizou ficou sem o app: todos os testes liam `src/`, e nenhum abria o que o instalador grava. Num projeto público não há como consertar a instalação de cada pessoa.
 
 **Como fazer em vez disso:** rode `sh testes/portao-publicacao.sh` antes do merge. Arquivo novo em `src/` entra em `ARQUIVOS` (`testes/gerar-versao.mjs`), seguido de `npm run versao`. Quem publicar o instalador atualiza `instalador/publicado.json` no mesmo commit. Portão vermelho não se contorna: corrige-se a causa.
+
+---
+
+## R-013 — A planilha é copiada antes da primeira leitura de cada versão
+
+Na primeira abertura de cada versão, `garantirCopia_` (`src/Dados.gs`) roda antes de qualquer `aba_`, em `carregar` e `sincronizar`: confere as abas, copia a planilha (`Spreadsheet.copy`, nome "Finanças — cópia antes da X.Y.Z (dd/mm/aaaa)") e só então lê. `estado` só confere: sem a cópia desta versão, lê em modo só leitura e não copia. Uma cópia por versão, registrada na `config` como `copia:X.Y.Z` com o ID da cópia, sob `LockService.getDocumentLock()`. O `onEdit` (gatilho simples da planilha) é a exceção: soma a `revisao` na `config` sem esperar a cópia. Se apagar a chave `copia:X.Y.Z` numa corrida, a próxima abertura faz outra cópia; nada se perde.
+
+1. Planilha com dados e sem nenhuma aba do Finanças: recusa com "Esta planilha não parece ser do Finanças" e não grava nada.
+2. Planilha vazia: instalação nova, sem cópia (a chave recebe `nova`).
+3. Cópia que falha: modo só leitura. O servidor lê sem criar aba (`MODO_LEITURA`), `sincronizar` recusa e o app mostra o motivo com **Tentar de novo**.
+4. Vale para toda atualização de versão, por qualquer caminho. O `onEdit` fica de fora: só soma na `config.revisao`.
+
+**Por quê:** a primeira leitura já grava (o `aba_` cria as abas que faltam), e uma atualização que dê errado não pode custar os dados de anos. A cópia é a rede de segurança que a pessoa abre sozinha, sem instalador nem desfazer.
+
+**Como fazer em vez disso:** código novo que leia ou grave a planilha passa por `carregar`, `estado` ou `sincronizar`, que já chamam o `garantirCopia_`. Não crie caminho de leitura que pule essa função, e não troque o `copia:` por outra marca sem teste em `testes/servidor.test.mjs`.
+
+---
+
+## R-014 — O instalador não joga na lixeira nem manda apagar a planilha da pessoa
+
+No caminho A (`?atualizar=1`), a planilha não foi criada pelo instalador: tem os dados de quem já usa o Finanças. `conferirPlanilha` e `criarProjeto` com `daPessoa` a marcam em `CAMINHO_A`, nas propriedades do usuário, antes de qualquer escrita. Com a marca, `lixeira_` não age, e `falhaInstalacao_` diz que a planilha e os dados continuam como estavam, sem pedir para apagar nada. `publicarApp` com `daPessoa` só publica o projeto que o servidor guardou para aquela planilha.
+
+**Por quê:** a lixeira em caso de falha existe para a planilha vazia que o próprio instalador acabou de criar. Na planilha de quem já usa o app, a mesma limpeza levaria anos de dados. E um `scriptId` vindo da página não pode publicar projeto de outra planilha.
+
+**Como fazer em vez disso:** etapa nova que receba planilha que o instalador não criou chama `marcarDaPessoa_` antes de escrever e leva o `daPessoa` explícito até `falhaInstalacao_` e `lixeira_`, sem depender só da marca em `CAMINHO_A`. Mensagem com "apague" e lixeira só para a planilha que o instalador criou nesta instalação: marcador `appProperties`, criada há no máximo 60 minutos (`createdTime`), sem `daPessoa` e fora de `CAMINHO_A`. Qualquer outra recebe mensagem neutra. `CAMINHO_A` é lido e gravado sob `LockService.getUserLock()` (`comTrava_`, não reentrante). `testes/instalador.test.mjs` cobre a trava, e o ensaio (R-012) cobre a falha no caminho A.

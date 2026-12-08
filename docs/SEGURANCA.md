@@ -14,6 +14,8 @@ O Finanças é código aberto (MIT) e roda inteiro na sua conta Google. Esta pá
 - **Caixinha (3.8.0).** A aba opcional `caixinha` fica na mesma planilha e usa o mesmo escopo `spreadsheets.currentonly`. Não há integração bancária nem envio do saldo para fora.
 - **Extrato lido só no navegador.** O **Importar extrato** (CSV ou OFX, até 2 MB) lê o arquivo no próprio navegador, sem enviá-lo a nenhum serviço. Só os lançamentos que você marca vão para a planilha, pelo mesmo caminho validado dos demais, e as descrições passam por escape.
 
+**Cópia de segurança automática (3.9.0).** Na primeira abertura de cada versão, antes de ler ou gravar, o app copia a planilha inteira para o Drive de quem a possui, com o nome "Finanças — cópia antes da X.Y.Z (dd/mm/aaaa)". A cópia usa o escopo que o app já tinha (`spreadsheets.currentonly`), sem permissão nova. Se ela falha, o app abre só para ver e não grava nada até a cópia sair. Planilha com dados e sem as abas do Finanças é recusada sem gravar. As cópias ficam no Drive da pessoa, uma por versão, e o app não apaga nenhuma.
+
 ## Consulta de versão nova
 
 - **Quem faz:** o seu navegador, no máximo uma vez por hora — ao abrir o app, ao voltar para a aba e na verificação periódica (dá para desligar em **Ajustes › Atualizações**). O resultado fica guardado por 1 h no próprio navegador.
@@ -66,12 +68,13 @@ O instalador é um **projeto Apps Script separado**, publicado pela bsdesenv, pa
   - `script.external_request` — baixar os arquivos do GitHub;
   - `drive.file` — criar e mexer apenas nos arquivos que ele mesmo criou.
 - **Não lê seus dados.** Não usa `SpreadsheetApp`, `DriveApp` nem `Session`. O `drive.file` não dá acesso às suas outras planilhas ou arquivos; ele cria a planilha do Finanças e mantém o projeto vinculado a ela.
+- **Quem já usa (Já uso o Finanças).** Do link colado, o instalador pede ao Drive só o tipo do arquivo e se ele está na lixeira, quando o Drive deixa; não abre as abas. Nas suas propriedades de usuário, que só você vê, ele guarda os IDs das planilhas ligadas por esse caminho, para nunca mandá-las à lixeira.
 - **Link do "Atualizar para X".** O app abre o instalador com só dois IDs no endereço: o do projeto e o da implantação. Nenhum dado da planilha vai no link.
 - **Conferência antes de criar.** Antes de criar qualquer coisa, o instalador confere a autorização, a chave da API e os hashes dos arquivos.
 - **QR code no navegador.** O QR do endereço do app é gerado na própria página do instalador, sem serviço externo.
 - **Voltar à versão anterior.** Só aceita cópias chamadas **Cópia antes de atualizar**, de um projeto Finanças.
 - **Sem permissão nova.** Esta versão não pede nenhuma autorização além das listadas acima.
-- **Falha no meio.** Se a instalação falhar mesmo assim, a planilha que ele criou vai para a lixeira sozinha.
+- **Falha no meio.** Se a instalação falhar mesmo assim, a planilha que ele criou vai para a lixeira sozinha. A planilha que você já usava nunca vai para a lixeira.
 - **Só mexe no Finanças.** Antes de atualizar, lê o projeto e confere se existe um arquivo de servidor com a marca `bsdesenv-financas` e um `VERSAO_APP` válido. Se não for o Finanças, recusa sem alterar nada. Isso vale também para quem instalou à mão.
 - **Cópia antes de atualizar.** Uma versão do projeto é guardada antes da troca; o número aparece no fim da atualização para você voltar atrás em **Gerenciar implantações**.
 - **Código conferido.** Os arquivos vêm do repositório público, da tag da versão, e são conferidos por SHA-256 antes de qualquer escrita. Arquivos extras que você criou são mantidos.

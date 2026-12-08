@@ -82,6 +82,8 @@ Na versão 2:
 
 A gravação de cada aba é uma escrita única. As linhas que sobram são limpas depois, então a aba nunca fica vazia no meio de uma gravação.
 
+**Cópia por versão (3.9.0).** `carregar`, `estado` e `sincronizar` chamam `garantirCopia_` (`src/Dados.gs`) antes de qualquer `aba_`. Na primeira chamada de cada versão, ela copia a planilha (`Spreadsheet.copy`) sob `LockService.getDocumentLock()` e só então grava `copia:X.Y.Z` na `config`, com o ID da cópia (`nova` em planilha vazia). Se a cópia falha, liga `MODO_LEITURA`: `linhas_` lê sem criar aba, `carregar` devolve `somenteLeitura` com o motivo e `sincronizar` recusa. Planilha com dados e sem nenhuma aba de `ABAS_NUCLEO` é recusada sem gravar. `estado` não copia: só avisa que a cópia falta. No cliente, `somenteLeitura` vira o selo **Só leitura** e um aviso fixo com **Tentar de novo**. Já `copiaAgora`, no primeiro uso de um endereço (cache vazio), mostra uma vez o cartão do atalho. `paraCliente_` tira da visão a categoria apagada que a 2.x deixou em `config.categoriaGuardar`, `categoriaSobra`, `categoriaResgate` ou numa recorrência, sem mexer na planilha.
+
 ## Limite do sincronizar (3.2.0)
 
 `npm run medir:sincronizar` roda o `sincronizar` contra a planilha falsa de `testes/gas-mock.mjs` e conta o trabalho (leituras, linhas e gravações), não o tempo. Medição desta versão:

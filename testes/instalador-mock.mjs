@@ -57,6 +57,8 @@ export function criarAmbiente({ apiLigada = true, autorizado = true, escopos = n
     consultasAutorizacao: [], // cada lista de escopos passada a getAuthorizationInfo
     planilhas: [],
     props: { ...props },
+    propsUsuario: {},  // PropertiesService.getUserProperties (por pessoa; o caminho A guarda aqui)
+    travaUsuario: { presa: false, outraAba: false, pegou: 0 }, // LockService.getUserLock; outraAba: outra aba já a segura
   };
   let seq = 0;
 
@@ -85,7 +87,7 @@ export function criarAmbiente({ apiLigada = true, autorizado = true, escopos = n
       }
       if (metodo === 'GET') {
         const pl = env.planilhas.find((x) => x.id === url.split('?')[0].split('/').pop());
-        return pl ? resp(200, { name: pl.name, createdTime: pl.createdTime, appProperties: pl.appProperties }) : resp(404, { error: { message: 'File not found' } });
+        return pl ? resp(200, { name: pl.name, createdTime: pl.createdTime, appProperties: pl.appProperties, mimeType: pl.mimeType, trashed: !!pl.trashed }) : resp(404, { error: { message: 'File not found' } });
       }
       const id = 'PLANILHA' + String(++seq).padStart(14, '0');
       env.planilhas.push({ id, createdTime: new Date().toISOString(), ...corpo });
@@ -117,9 +119,9 @@ export function criarAmbiente({ apiLigada = true, autorizado = true, escopos = n
       if (metodo === 'PUT') p.files = plano(corpo.files);
       if (query.versionNumber) {
         const v = p.versions[Number(query.versionNumber) - 1];
-        return v ? resp(200, { files: plano(v.files) }) : resp(404, { error: { message: 'Version not found' } });
+        return v ? resp(200, { files: v.files }) : resp(404, { error: { message: 'Version not found' } });
       }
-      return resp(200, { scriptId: id, files: plano(p.files) });
+      return resp(200, { scriptId: id, files: p.files }); // resp já serializa: a resposta é uma cópia
     }
     if (sub === 'versions') {
       if (metodo === 'GET') {
@@ -166,7 +168,7 @@ export function criarAmbiente({ apiLigada = true, autorizado = true, escopos = n
     // Sonda da chave da API: escrita num projeto que não existe. Não conta como escrita de verdade.
     const alvo = /^https:\/\/script\.googleapis\.com\/v1\/projects\/([^/]+)/.exec(url);
     const sonda = host === 'google' && metodo !== 'GET' && !!alvo && !env.projetos[alvo[1]];
-    env.chamadas.push({ host, metodo, url, corpo, auth: req.headers && req.headers.Authorization, sonda });
+    env.chamadas.push({ host, metodo, url, corpo, auth: req.headers && req.headers.Authorization, sonda, travada: env.travaUsuario.presa });
     for (const f of env.falhas) {
       if (f.vezes !== 0 && f.casar({ host, metodo, url, corpo, sonda })) {
         if (f.vezes > 0) f.vezes--;
@@ -206,13 +208,31 @@ export function criarAmbiente({ apiLigada = true, autorizado = true, escopos = n
       computeDigest: (alg, texto) => Array.from(crypto.createHash('sha256').update(texto, 'utf8').digest()).map((b) => (b > 127 ? b - 256 : b)),
       sleep: () => { env.esperas++; },
     },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in env.props ? env.props[k] : null) }) },
+    LockService: {
+      getUserLock: () => ({
+        // Não reentrante, como a do Google: pegar duas vezes na mesma execução é defeito do código.
+        waitLock: () => {
+          if (env.travaUsuario.outraAba) throw new Error('Could not obtain lock after 30000 ms');
+          if (env.travaUsuario.presa) throw new Error('trava pega duas vezes na mesma execução');
+          env.travaUsuario.presa = true;
+          env.travaUsuario.pegou++;
+        },
+        releaseLock: () => { env.travaUsuario.presa = false; },
+      }),
+    },
+    PropertiesService: {
+      getScriptProperties: () => ({ getProperty: (k) => (k in env.props ? env.props[k] : null) }),
+      getUserProperties: () => ({
+        getProperty: (k) => (k in env.propsUsuario ? env.propsUsuario[k] : null),
+        setProperty: (k, v) => { env.propsUsuario[k] = String(v); },
+      }),
+    },
     HtmlService: {
       createHtmlOutputFromFile: (nome) => ({ getContent: () => `<script>/* ${nome} */</script>` }),
       createTemplateFromFile: (nome) => {
         const modelo = { nome };
         modelo.evaluate = () => {
-          const saida = { nome, titulo: null, metas: {}, valores: { script: modelo.script, implantacao: modelo.implantacao }, ajustes: [] };
+          const saida = { nome, titulo: null, metas: {}, valores: { script: modelo.script, implantacao: modelo.implantacao, atualizar: modelo.atualizar }, ajustes: [] };
           saida.setTitle = (t) => { saida.titulo = t; return saida; };
           saida.addMetaTag = (k, v) => { saida.metas[k] = v; return saida; };
           saida.setFaviconUrl = (u) => { saida.favicon = u; return saida; };

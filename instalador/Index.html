@@ -159,7 +159,7 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
 }
 </style>
 </head>
-<body data-script="<?= script ?>" data-implantacao="<?= implantacao ?>">
+<body data-script="<?= script ?>" data-implantacao="<?= implantacao ?>" data-atualizar="<?= atualizar ?>">
 <main>
   <header class="topo">
     <div class="marca">
@@ -193,7 +193,11 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
   var IMPL = document.body.getAttribute('data-implantacao') || '';
   var URL_CONFIG = 'https:\/\/script.google.com/home/usersettings';
   var URL_MAO = 'https:\/\/github.com/bsdesenv/bsdesenv-financas/blob/main/docs/INSTALAR.md#instalar-à-mão';
-  var PASSOS = ['Autorizar', 'Ligar a API', 'Escolher o nome', 'Instalar'];
+  /* MODO_A: caminho "Já uso o Finanças" (app novo ligado à planilha que a pessoa já tem). Abre direto com ?atualizar=1. */
+  var MODO_A = document.body.getAttribute('data-atualizar') === '1';
+  var PASSOS_NOVO = ['Autorizar', 'Ligar a API', 'Escolher o nome', 'Instalar'];
+  var PASSOS_A = ['Autorizar', 'Ligar a API', 'Colar o link', 'Criar o app'];
+  function passos() { return MODO_A ? PASSOS_A : PASSOS_NOVO; }
   var raiz = document.getElementById('conteudo');
   var barraAcao = document.getElementById('acao');
   /* passo: 1 a 4 na trilha; 0 fora dela (atualizar, erros sem passo). */
@@ -229,7 +233,7 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
 
   /* ---------- moldura: trilha, progresso e barra de ação ---------- */
   function trilhaHtml(n) {
-    return PASSOS.map(function (nome, i) {
+    return passos().map(function (nome, i) {
       var k = i + 1, cls = k < n ? 'feito' : (k === n ? 'atual' : 'futuro');
       return '<li class="' + cls + '"' + (k === n ? ' aria-current="step"' : '') + '><span class="bolinha" aria-hidden="true">' + (k < n ? '\u2713' : k) + '</span>' +
         '<span>' + nome + '<span class="so-leitor">' + (k < n ? ' (feito)' : (k === n ? ' (passo atual)' : '')) + '</span></span></li>';
@@ -240,9 +244,9 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
     document.body.classList.toggle('sem-trilha', !t);
     ['progresso', 'trilha-det', 'trilha-pc'].forEach(function (id) { document.getElementById(id).hidden = !t; });
     if (!t) return;
-    document.getElementById('prog-txt').textContent = 'Passo ' + n + ' de ' + PASSOS.length;
-    document.getElementById('prog-nome').textContent = PASSOS[n - 1];
-    document.getElementById('prog-preenchido').style.width = (n * 100 / PASSOS.length) + '%';
+    document.getElementById('prog-txt').textContent = 'Passo ' + n + ' de ' + passos().length;
+    document.getElementById('prog-nome').textContent = passos()[n - 1];
+    document.getElementById('prog-preenchido').style.width = (n * 100 / passos().length) + '%';
     document.getElementById('prog-barra').setAttribute('aria-valuenow', String(n));
     document.getElementById('trilha-m').innerHTML = trilhaHtml(n);
     document.getElementById('trilha-d').innerHTML = trilhaHtml(n);
@@ -251,7 +255,7 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
   function mostrar(html, acao, n) {
     passo = n || 0;
     moldura(passo);
-    raiz.innerHTML = (passo ? '<p class="olho">Passo ' + passo + ' de ' + PASSOS.length + '</p>' : '') + html;
+    raiz.innerHTML = (passo ? '<p class="olho">Passo ' + passo + ' de ' + passos().length + '</p>' : '') + html;
     barraAcao.innerHTML = acao || '';
     var h = raiz.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus(); }
   }
@@ -331,6 +335,7 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
     if (!e.apiLigada) return desenharApi();
     if (SCRIPT) return desenharAtualizar(e);
     if (!e.versao) return mostrarErro({ etapa: 'Consultar a versão publicada', texto: e.versaoErro || 'Não consegui consultar a versão publicada.', desfeito: 'Nada foi criado nem alterado no seu Drive.', repetir: carregar }, 3);
+    if (MODO_A) return desenharJaUso();
     desenharNome();
   }
 
@@ -364,7 +369,8 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
   function desenharNome() {
     mostrar('<section class="cartao"><h2>Escolha o nome da planilha</h2>' +
       '<p>É o nome que aparece no seu Drive. Seus dados ficam só nela.</p>' +
-      '<label for="nome">Nome da planilha</label><input id="nome" maxlength="80" value="' + esc(nomePlanilha) + '" autocomplete="off"></section>' + painelCriar() + painelRecuperar(),
+      '<label for="nome">Nome da planilha</label><input id="nome" maxlength="80" value="' + esc(nomePlanilha) + '" autocomplete="off"></section>' + painelCriar() +
+      '<section class="cartao recuperar"><p>Já usa o Finanças e quer a versão nova sem perder nada?</p><div class="acoes"><button class="botao sec" id="ja-uso" type="button">Já uso o Finanças</button></div></section>' + painelRecuperar(),
       '<button class="botao" id="continuar" type="button">Continuar</button>', 3);
     var campo = document.getElementById('nome');
     campo.oninput = function () {
@@ -372,6 +378,10 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
       document.getElementById('criar-nome').textContent = '\u201c' + (campo.value.trim() || 'Finanças') + '\u201d';
     };
     ligar('continuar', function () { nomePlanilha = campo.value.trim() || 'Finanças'; desenharInstalar(); });
+    ligar('ja-uso', function () { MODO_A = true; desenharJaUso(); });
+    ligarRecuperar();
+  }
+  function ligarRecuperar() {
     ligar('recuperar-ir', recuperar);
     var rec = document.getElementById('recuperar-id');
     if (rec) rec.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); recuperar(); } };
@@ -388,8 +398,9 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
     return m ? m[1] : '';
   }
   function painelRecuperar() {
-    return '<details class="cartao recuperar" id="recuperar"><summary>Já tem o Finanças e ele não abre?</summary>' +
-      '<p>Cole aqui o ID do script ou o endereço do editor do Apps Script. O instalador abre a correção desse projeto, sem mexer na planilha.</p>' +
+    return '<details class="cartao recuperar" id="recuperar"><summary>' + (MODO_A ? 'Manter o endereço atual (no computador)' : 'Já tem o Finanças e ele não abre?') + '</summary>' +
+      (MODO_A ? '<p>No computador, dá para trocar o código no próprio projeto e manter o mesmo endereço do app. Cole o endereço do editor (planilha \u203a Extensões \u203a Apps Script) ou o ID do script.</p>'
+        : '<p>Cole aqui o ID do script ou o endereço do editor do Apps Script. O instalador abre a correção desse projeto, sem mexer na planilha.</p>') +
       '<p class="sub">Para achar: na planilha, <strong>Extensões \u203a Apps Script \u203a \u2699\uFE0F Configurações do projeto \u203a ID do script</strong>.</p>' +
       '<label for="recuperar-id">ID do script ou endereço do editor</label>' +
       '<input id="recuperar-id" maxlength="300" autocomplete="off" spellcheck="false">' +
@@ -405,6 +416,76 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
     erro.textContent = mensagem;
     if (mensagem) return;
     SCRIPT = id; IMPL = ''; carregar();
+  }
+
+  /* ---------- caminho A: Já uso o Finanças (app novo, mesma planilha) ---------- */
+  /* Mesmo padrão de RE_LINK_PLANILHA em instalador/Codigo.gs. */
+  var RE_LINK_PLANILHA = /^https:\/\/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{20,120})(?:[\/?#]|$)/;
+  /* O texto vira o ID da planilha: o link dela ou só o ID. Vazio se não for nenhum dos dois. */
+  function idDaPlanilha(texto) {
+    var t = String(texto || '').trim();
+    if (RE_ID.test(t)) return t;
+    var m = RE_LINK_PLANILHA.exec(t);
+    return m ? m[1] : '';
+  }
+  var MSG_SEM_LINK = 'Não achei o link de uma planilha nesse texto. No app Planilhas, abra a planilha e toque em ⋮ › Compartilhar › Copiar link.';
+  function painelJaUso(v) {
+    return '<section class="cartao criar" aria-labelledby="criar-t"><h3 id="criar-t">O que será criado</h3><ul class="lista-criar">' +
+      '<li><span class="ico" aria-hidden="true">1</span><b>Um app novo, na versão ' + esc(v.versao) + '</b><span>ligado à sua planilha, que não é tocada</span></li>' +
+      '<li><span class="ico" aria-hidden="true">2</span><b>Um app da Web só seu</b><span>com um endereço novo: só você abre</span></li></ul>' +
+      '<p class="sub">Seus lançamentos continuam onde estão. O app antigo segue abrindo, com os mesmos dados, até você apagar o atalho dele. O instalador nunca apaga a sua planilha.</p></section>';
+  }
+  function desenharJaUso() {
+    var v = ultimo && ultimo.versao;
+    if (!v) return carregar();
+    mostrar('<section class="cartao"><h2>Já uso o Finanças</h2>' +
+      '<p>Cole o link da planilha do Finanças (ou só o ID dela). O instalador liga um app novo a ela, sem perder nada.</p>' +
+      '<label for="planilha-link">Link da planilha (ou só o ID)</label>' +
+      '<input id="planilha-link" maxlength="300" autocomplete="off" spellcheck="false" inputmode="url">' +
+      '<p class="sub">Abra a planilha (no app antigo: Ajustes › Abrir a planilha) e toque em ⋮ › Compartilhar › Copiar link.</p>' +
+      '<p class="erro-campo" id="planilha-erro" role="alert" hidden></p>' +
+      '<div class="acoes"><button class="botao sec" id="ja-uso-novo" type="button">Instalar do zero</button></div></section>' + painelJaUso(v) + painelRecuperar(),
+      '<button class="botao" id="ja-uso-ir" type="button">Criar o app novo</button>', 3);
+    var campo = document.getElementById('planilha-link');
+    function ir() {
+      var id = idDaPlanilha(campo.value), erro = document.getElementById('planilha-erro');
+      erro.hidden = !!id;
+      erro.textContent = id ? '' : MSG_SEM_LINK;
+      if (id) criarAppDaPlanilha(campo.value.trim());
+    }
+    campo.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); ir(); } };
+    ligar('ja-uso-ir', ir);
+    ligar('ja-uso-novo', function () { MODO_A = false; desenharNome(); });
+    ligarRecuperar();
+  }
+
+  var ETAPAS_JA_USO = ['Conferir a planilha', 'Criar o app', 'Publicar'];
+  function criarAppDaPlanilha(texto) {
+    var v = ultimo.versao.versao;
+    var cfg = {
+      titulo: 'Criando o app novo ' + v, nomes: ETAPAS_JA_USO, trilha: 4, ctx: { versao: v }, notas: [],
+      etapas: [
+        { fazer: function (c) {
+            return chamar('conferirPlanilha', [texto]).then(function (r) { c.planilhaId = r.planilhaId; c.versao = r.versao; return r; });
+          }, nota: function (r) { return 'Link conferido; ' + r.arquivos + ' arquivos conferidos (SHA-256)'; } },
+        { fazer: function (c) { return chamar('criarProjeto', [c.planilhaId, c.versao, true]).then(function (r) { c.scriptId = r.scriptId; return r; }); },
+          nota: function (r, c) { return r.atualizado ? 'Projeto anterior reaproveitado e atualizado para a versão ' + c.versao : r.reaproveitado ? 'Projeto da tentativa anterior reaproveitado' : 'Projeto vinculado criado, código enviado'; } },
+        { fazer: function (c) { return chamar('publicarApp', [c.planilhaId, c.scriptId, c.versao, true]).then(function (r) { c.resultado = r; return r; }); },
+          nota: function () { return 'App da Web publicado'; } }
+      ],
+      fim: function (c) { sucessoInstalar(c, true); },
+      falha: function (i, err) {
+        var c = cfg.ctx, texto = msg(err);
+        var semPermissao = /Falta autorizar|não tem permissão/i.test(texto);
+        mostrarErro({
+          etapa: cfg.nomes[i], texto: texto, detalhe: detalheDe(cfg.nomes[i], texto, c.versao),
+          desfeito: 'Seus dados não foram tocados. Um projeto novo pode ter ficado ligado à planilha; a nova tentativa o reaproveita.',
+          /* a nova tentativa retoma da etapa que falhou; o projeto já criado é reaproveitado */
+          repetir: semPermissao ? carregar : function () { executar(cfg, i); }
+        }, 4);
+      }
+    };
+    executar(cfg, 0);
   }
 
   function desenharInstalar() {
@@ -545,11 +626,12 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
       '<li><strong>Android:</strong> Chrome › ⋮ › Adicionar à tela inicial.</li></ul>' +
       '<p class="sub">Abra o app primeiro por este aparelho e faça isso na própria página do app.</p></section>';
   }
-  function sucessoInstalar(c) {
+  function sucessoInstalar(c, jaUso) {
     var r = c.resultado;
     /* PC (pointer: fine) mostra o QR; celular (pointer: coarse) mostra as instruções. Sem nenhum dos dois, vale o QR. */
     var pc = !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-    mostrar('<section class="cartao"><h2>Pronto! O Finanças ' + esc(r.versao) + ' está no seu Drive</h2>' +
+    mostrar('<section class="cartao"><h2>' + (jaUso ? 'Pronto! O app novo está ligado à sua planilha' : 'Pronto! O Finanças ' + esc(r.versao) + ' está no seu Drive') + '</h2>' +
+      (jaUso ? '<p>Seus dados continuam onde estavam. Este é um endereço novo: abra, ponha na tela inicial e <strong>apague o atalho do app antigo</strong>.</p>' : '') +
       '<p>Falta só abrir o app pela primeira vez.</p>' +
       '<div class="aviso"><strong>O Google vai mostrar um aviso:</strong> “O Google não verificou este app”. É esperado: o app foi criado agora, na sua conta, e o desenvolvedor é você mesmo. Escolha Avançado, depois Acessar o Finanças, e autorize.</div>' +
       '<div class="acoes"><a class="botao sec" id="abrir-planilha" href="' + link(r.planilhaUrl) + '" target="_blank" rel="noopener">Abrir a planilha</a></div></section>' + levarHtml(pc),
@@ -640,12 +722,15 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
       titulo: 'Atualizando para ' + versao, nomes: ETAPAS_ATUALIZAR, trilha: 0, ctx: ctx, notas: [],
       etapas: [
         { fazer: function (c) {
-            return chamar('prepararAtualizacao', [SCRIPT, IMPL, c.versao]).then(function (r) { if (r.jaAtual) c.encerrar = true; return r; });
+            return chamar('prepararAtualizacao', [SCRIPT, IMPL, c.versao]).then(function (r) { if (r.jaAtual) c.encerrar = true; c.avisos = r.avisos || []; return r; });
           }, nota: function (r) { return r.jaAtual ? '' : r.arquivos + ' arquivos conferidos (SHA-256)'; } },
         { fazer: function (c) { return chamar('guardarCopia', [SCRIPT, c.versao]).then(function (r) { c.copia = r.copiaSeguranca; return r; }); },
           nota: function (r) { return 'Cópia guardada (versão ' + r.copiaSeguranca + ' no Apps Script)'; } },
-        { fazer: function (c) { return chamar('trocarCodigo', [SCRIPT, c.versao]).then(function (r) { c.extras = r.extrasMantidos || []; return r; }); },
-          nota: function (r) { return r.extrasMantidos && r.extrasMantidos.length ? 'Código trocado; arquivos seus mantidos: ' + r.extrasMantidos.join(', ') : 'Código trocado'; } },
+        { fazer: function (c) { return chamar('trocarCodigo', [SCRIPT, c.versao]).then(function (r) { c.extras = r.extrasMantidos || []; c.repetidos = r.codigoAntigoRemovido || []; return r; }); },
+          nota: function (r) {
+            return 'Código trocado' + (r.codigoAntigoRemovido && r.codigoAntigoRemovido.length ? '; código antigo repetido removido: ' + r.codigoAntigoRemovido.join(', ') : '') +
+              (r.extrasMantidos && r.extrasMantidos.length ? '; arquivos seus mantidos: ' + r.extrasMantidos.join(', ') : '');
+          } },
         { fazer: function (c) { return chamar('publicarAtualizacao', [SCRIPT, IMPL, c.versao]).then(function (r) { c.publicado = r; return r; }); },
           nota: function () { return 'Publicado no mesmo endereço'; } }
       ],
@@ -675,7 +760,9 @@ body.sem-trilha .corpo { max-width: 620px; margin: 0 auto; grid-template-columns
     var copia = { numero: c.copia, descricao: 'Cópia antes de atualizar para ' + c.versao };
     mostrar('<section class="cartao"><h2>Atualizado para ' + esc(r.versaoNova) + '!</h2>' +
       '<p>Recarregue o Finanças para usar a versão nova. O endereço do app é o mesmo.</p>' +
-      (c.extras && c.extras.length ? '<p class="sub">Arquivos seus mantidos: ' + esc(c.extras.join(', ')) + '.</p>' : '') + '</section>' + voltarHtml(copia),
+      (c.extras && c.extras.length ? '<p class="sub">Arquivos seus mantidos: ' + esc(c.extras.join(', ')) + '.</p>' : '') +
+      (c.repetidos && c.repetidos.length ? '<p class="sub">Código antigo repetido removido: ' + esc(c.repetidos.join(', ')) + '. A cópia de segurança o guarda.</p>' : '') +
+      (c.avisos || []).map(function (t) { return '<p class="aviso">' + esc(t) + '</p>'; }).join('') + '</section>' + voltarHtml(copia),
       url ? '<a class="botao" id="abrir-app" href="' + link(url) + '" target="_blank" rel="noopener">Abrir o Finanças</a>' : '', 0);
     ligarVoltar(copia, impl);
   }

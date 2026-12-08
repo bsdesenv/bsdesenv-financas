@@ -13,6 +13,7 @@ Branch de trabalho: `main`. Branch principal: `main`.
 |---|---|
 | Plano financeiro e UX | Em revisão: a sessão atual trabalha na revisão do plano financeiro e da experiência de uso do app. |
 | Caixinha | Implementada no branch `caixinha` (07/12/2026), aguardando revisão para a `main`: saldo à parte, fora dos cálculos; no fechamento, **Levar / Caixinha / Deixar** são exclusivos. Resgate (07/12/2026): lançamento na Resgate Caixinha, dividido sozinho em sobra do ano e renda extra. |
+| Instalação à mão (antes da 2.7) | Branch `atualizar-manual` (08/12/2026), versão 3.9.0: caminho A pelo site, também no celular, e cópia de segurança automática pelo app (R-013, R-014). A prova técnica passou na conta de teste. Pergunta do plano respondida: ninguém usa a v1, e o instalador segue recusando-a sem escrever. |
 | Versão 3.2.0 | Publicada em 25/11/2026: cartão de crédito com fatura no Mês, Diagnósticos, impressão do Mês e testes de acessibilidade locais (axe, 200% de zoom, só teclado, capturas em 320/390/1440). |
 | Versão 3.1.0 | Publicada em 25/11/2026 (planejamento de verdade: recorrências, parcelas, sobra levada, importar extrato). O app avisa quando houver nova versão; o instalador faz atualização preservando dados. |
 
@@ -43,12 +44,16 @@ A página `docs/index.html` (Antes de começar) está no repositório, mas só v
 **Status:** aberta.
 
 - `escolherImplantacoes_` (instalador): se o `implantacaoId` informado não existir, aponta todas as implantações web do projeto, como antes da 3.6.0. Avaliar recusar com "Implantação não encontrada".
+- Instalador não verificado pelo Google: teto de 100 usuários na vida do projeto, e cada pessoa que atualizar pelo caminho A conta nele. A verificação está em `docs/plans/291126-validacao-oauth.md`.
 - e2e "3.1.0 parcelas … Duplicar" falhou uma vez na suíte completa rodando junto com outro e2e; passou 5 de 5 sozinho, antes e depois da 3.6.0. Suspeita de instabilidade sob carga.
 - Portão de publicação (R-012): falta só a pendência 6 de `docs/plans/071226-portao-de-publicacao.md` (o prumo absorver o `pre-push.d/` e as regras novas do `safety-net.sh`). Rulesets no GitHub ativos desde 08/12/2026: `main` sem force-push nem exclusão; tags `v*` sem mover nem apagar. Instalador 3.8.2 publicado na implantação 9.
 - Caixinha (revisão do resgate, 07/12/2026): importar em modo mesclar mantém a `categoriaResgate` local, e os lançamentos da categoria do backup viram renda comum. Mesma regra da `categoriaSobra`.
 - Caixinha: `importar_` pode trocar o grupo de uma categoria técnica (Sobra, Resgate) para gasto sem as travas de `salvarCat_`; a chave da config cai sem motivo no resumo.
 - Caixinha: o Desfazer do primeiro resgate (`cat-`) apaga a categoria no cliente mesmo se outra operação passou a usá-la; o servidor recusa e a sincronização acusa.
 - Caixinha: `aplicarOp` descarta em silêncio a entrada não positiva (a folha já impede); o erro só aparece na sincronização.
+- Atualização (revisão da 3.9.0, 08/12/2026): o cartão "Apague o atalho do app antigo" sai em qualquer primeira abertura sem cache que fez a cópia, inclusive para quem atualizou mantendo o endereço (caminho B). Só o instalador sabe que o endereço é novo; saída possível: um marcador na URL que o caminho A entrega.
+- Atualização (revisão da 3.9.0): `sincronizar` segura a trava do script (25 s) e, dentro dela, espera a do documento por até 30 s na cópia. Um `sincronizar` concorrente pode estourar e voltar pela fila, sem perda.
+- Atualização (revisão da 3.9.0): `lerModelo_` descarta lançamento sem id, ano ou mês, e a regravação da aba o apaga. Herdado da 2.x (mesmo filtro e mesma regravação na 2.4.1); a cópia da versão o guarda.
 
 ---
 

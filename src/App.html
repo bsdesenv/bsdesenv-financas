@@ -97,7 +97,9 @@ function anunciarSinc(problema) {
 function renderSinc() {
   const pend = S.fila.length;
   let cls; let txt; let titulo; let icone;
-  if (S.offline) {
+  if (S.dados && S.dados.somenteLeitura) {
+    cls = 'off'; icone = 'nuvemOff'; txt = 'Só leitura'; titulo = S.dados.somenteLeitura;
+  } else if (S.offline) {
     cls = 'off'; icone = 'nuvemOff';
     txt = pend ? `${pend} pendente${pend > 1 ? 's' : ''}` : 'Sem conexão';
     titulo = 'Sem conexão com a planilha. As alterações ficam guardadas neste aparelho e são enviadas assim que der. Toque para tentar agora.';
@@ -483,10 +485,36 @@ function mostrarErroCarga(e) {
 }
 let tRecarga = 0;
 let tentativasCarga = 0;
+/** Cópia de segurança falhou: o servidor só deixa ler. Aviso fixo com Tentar de novo, que refaz a cópia. */
+function avisarSomenteLeitura() {
+  const motivo = S.dados && S.dados.somenteLeitura;
+  if (!motivo) { S.leituraAviso = ''; return; }
+  if (S.leituraAviso === motivo) return;
+  S.leituraAviso = motivo;
+  aviso(motivo, { tipo: 'erro', acao: 'Tentar de novo', fixo: true, fn: () => { S.leituraAviso = ''; carregarDoServidor(); } });
+}
+/** Uma vez, no primeiro uso de um endereço novo do app: pede para a pessoa trocar o atalho. */
+function mostrarCartaoAtalho() {
+  if (!S.cartaoAtalho || S.exemplo || !S.montado || pilha.length) return;
+  S.cartaoAtalho = false;
+  LS.gravar('cartao-atalho', true);
+  abrirFolha({
+    tipo: 'cartao-atalho',
+    montar(el) {
+      el.innerHTML = topoFolha('Apague o atalho do app antigo e use este', 'Endereço novo')
+        + '<div class="folha-corpo"><p>Este é o app atualizado. Seus dados são os mesmos, e uma cópia da planilha foi guardada antes da atualização.</p>'
+        + '<p>Se você tinha o app antigo na tela inicial ou nos favoritos, apague esse atalho e salve o endereço desta página no lugar. Lançar no app antigo ainda funciona, mas ele não tem as novidades.</p></div>'
+        + '<footer class="folha-rodape"><button type="button" class="botao primario grande" data-f="fechar" data-autofoco>Entendi</button></footer>';
+      el.addEventListener('click', (e) => { if (e.target.closest('[data-f="fechar"]')) fecharFolha(); });
+    },
+  });
+}
 async function carregarDoServidor({ inicial = false, filaSalva = null, filaAntiga = null } = {}) {
   if (S.exemplo) return;
   try {
     const d = JSON.parse(await chamar('carregar'));
+    // O cartão do atalho vale só na primeira abertura de um endereço novo, quando o servidor acabou de copiar a planilha.
+    if (d.copiaAgora && S.primeiroUso && !LS.ler('cartao-atalho')) S.cartaoAtalho = true;
     let antigasRecuperadas = 0;
     if (filaAntiga && filaAntiga.planilha === d.planilha.id && Array.isArray(filaAntiga.ops)) {
       const vistos = new Set(S.fila.map((op) => JSON.stringify(op)));
@@ -507,6 +535,8 @@ async function carregarDoServidor({ inicial = false, filaSalva = null, filaAntig
     if (!S.montado) montarApp(); else render();
     fixarGuardar();
     if (recuperadas) aviso(`${recuperadas === 1 ? 'Uma alteração feita' : recuperadas + ' alterações feitas'} sem conexão ${recuperadas === 1 ? 'foi recuperada' : 'foram recuperadas'} e já está${recuperadas === 1 ? '' : 'ão'} sendo gravada${recuperadas === 1 ? '' : 's'}.`);
+    avisarSomenteLeitura();
+    mostrarCartaoAtalho();
     if (S.fila.length) enviar();
   } catch (e) {
     S.atualizando = false; S.offline = true;
@@ -545,6 +575,8 @@ function lerAtalhosDaUrl() {
 async function iniciar() {
   aplicarTema(LS.ler('tema') || 'auto');
   const cache = LS.ler('cache');
+  S.primeiroUso = !(cache && cache.anos);
+  if (cache) { delete cache.somenteLeitura; delete cache.copiaAgora; }
   // Só quem usou uma versão anterior à 2.8.0 neste aparelho conheceu a regra antiga e vê o aviso da mudança.
   if (cache && compararVersoes(cache.versaoApp || '0', '2.8.0') < 0) LS.gravar('aviso-2.8.0-mostrar', true);
   const filaSalva = LS.ler('fila');
@@ -561,6 +593,7 @@ async function iniciar() {
   hist.replace(estadoHist(0));
   await carregarDoServidor({ inicial: true, filaSalva, filaAntiga });
   lerAtalhosDaUrl();
+  mostrarCartaoAtalho();
   if (S.montado) mostrarOQueMudou();
 }
 function acompanharVirada() {

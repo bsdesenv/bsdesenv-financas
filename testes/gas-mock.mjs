@@ -97,7 +97,18 @@ export function criarPlanilha(abasIniciais = {}) {
     };
   }
 
+  /** Cópias feitas por Spreadsheet.copy e falhas a injetar (`falhas.copia`, `falhas.trava`: texto do erro). */
+  const copias = [];
+  const falhas = { copia: null, trava: null };
   const ss = {
+    getSheets: () => [...abas.values()].map(folha),
+    getSpreadsheetTimeZone: () => 'America/Sao_Paulo',
+    copy: (nome) => {
+      if (falhas.copia) throw new Error(falhas.copia);
+      const id = 'copia-' + (copias.length + 1);
+      copias.push({ nome, id, abas: [...abas.entries()].map(([n, a]) => [n, a.dados.map((l) => [...l])]) });
+      return { getId: () => id, getName: () => nome };
+    },
     getSheetByName: (n) => (abas.has(n) ? folha(abas.get(n)) : null),
     insertSheet: (n) => { abas.set(n, { nome: n, dados: [] }); return folha(abas.get(n)); },
     getId: () => 'planilha-de-teste',
@@ -112,7 +123,7 @@ export function criarPlanilha(abasIniciais = {}) {
     const n = folha(a).getLastRow();
     return a.dados.slice(1, n);
   };
-  return { ss, abas, ler, contagem, zerarContagem };
+  return { ss, abas, ler, contagem, zerarContagem, copias, falhas };
 }
 
 function avaliarTemplate(html, incluir) {
@@ -126,6 +137,7 @@ function avaliarTemplate(html, incluir) {
 // opcoes.planilha: uma planilha de criarPlanilha já usada por outro servidor (versão anterior).
 export function criarServidor(abasIniciais = {}, opcoes = {}) {
   const planilha = opcoes.planilha ?? criarPlanilha(abasIniciais);
+  planilha.travas ??= [];
   const lerHtml = (n) => {
     if (!opcoes.html) return fs.readFileSync(path.join(SRC, n + '.html'), 'utf8');
     if (!Object.hasOwn(opcoes.html, n)) throw new Error(`Nenhum arquivo HTML com o nome ${n} foi encontrado.`);
@@ -145,12 +157,28 @@ export function criarServidor(abasIniciais = {}, opcoes = {}) {
   const ctx = {
     console,
     SpreadsheetApp: { getActiveSpreadsheet: () => planilha.ss, flush: () => {} },
-    LockService: { getScriptLock: () => ({ waitLock: () => {}, tryLock: () => true, releaseLock: () => {} }) },
+    LockService: {
+      getScriptLock: () => ({ waitLock: () => {}, tryLock: () => true, releaseLock: () => {} }),
+      getDocumentLock: () => {
+        const trava = { presa: false };
+        planilha.travas.push(trava);
+        return {
+          waitLock: () => { if (planilha.falhas.trava) throw new Error(planilha.falhas.trava); trava.presa = true; },
+          releaseLock: () => { trava.presa = false; },
+        };
+      },
+    },
     ScriptApp: {
       getScriptId: () => 'ID_DO_PROJETO_DE_TESTE',
       getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/ID_DA_IMPLANTACAO_DE_TESTE/exec' }),
     },
-    Utilities: { getUuid: () => crypto.randomUUID() },
+    Utilities: {
+      getUuid: () => crypto.randomUUID(),
+      formatDate: (d, _fuso, formato) => {
+        const dois = (n) => String(n).padStart(2, '0');
+        return formato === 'dd/MM/yyyy' ? `${dois(d.getDate())}/${dois(d.getMonth() + 1)}/${d.getFullYear()}` : d.toISOString();
+      },
+    },
     HtmlService: {
       createHtmlOutput: (html) => saida(html),
       createHtmlOutputFromFile: (n) => saida(lerHtml(n)),

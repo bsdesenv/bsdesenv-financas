@@ -124,6 +124,17 @@ function validarCaixinha_(e) {
  * `resgates` são lançamentos da categoria de resgate; resgate com valor não positivo reprova.
  */
 function saldoCorridoOk_(caixinha, resgates) {
+  for (var i = 0; i < resgates.length; i++) {
+    if (!(Number(resgates[i].valor) > 0)) return false;
+  }
+  return menorSaldoCaixinha_(caixinha, resgates) >= 0;
+}
+
+/**
+ * Menor ponto do saldo corrido, em centavos (0 se nunca fica abaixo). Resgate com valor não positivo
+ * é ignorado: o app antigo (2.x) aceita e deixa na planilha.
+ */
+function menorSaldoCaixinha_(caixinha, resgates) {
   var itens = [];
   var i;
   for (i = 0; i < caixinha.length; i++) {
@@ -134,7 +145,7 @@ function saldoCorridoOk_(caixinha, resgates) {
   }
   for (i = 0; i < resgates.length; i++) {
     var r = resgates[i];
-    if (!(Number(r.valor) > 0)) return false;
+    if (!(Number(r.valor) > 0)) continue;
     itens.push({ ano: Number(r.ano), mes: Number(r.mes), dia: Number(r.dia) || 0, peso: 1, id: String(r.id), cent: -Math.round(Number(r.valor) * 100) });
   }
   itens.sort(function (a, b) {
@@ -145,11 +156,21 @@ function saldoCorridoOk_(caixinha, resgates) {
     return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
   });
   var saldo = 0;
+  var menor = 0;
   for (i = 0; i < itens.length; i++) {
     saldo += itens[i].cent;
-    if (saldo < 0) return false;
+    if (saldo < menor) menor = saldo;
   }
-  return true;
+  return menor;
+}
+
+/**
+ * A mudança é aceita se o saldo fica em ordem ou, quando o app antigo já o deixou negativo, se não piora.
+ * `antes` e `depois` são pares { caixinha, resgates }.
+ */
+function caixinhaAceita_(antes, depois) {
+  if (saldoCorridoOk_(depois.caixinha, depois.resgates)) return true;
+  return menorSaldoCaixinha_(depois.caixinha, depois.resgates) >= menorSaldoCaixinha_(antes.caixinha, antes.resgates);
 }
 
 /** Lançamentos da categoria de resgate (todos os anos); lista vazia se a categoria não existe na config. */
@@ -168,7 +189,8 @@ function listaCom_(lista, novo) {
 
 function salvarCaixinha_(m, e) {
   var novo = validarCaixinha_(e);
-  if (!saldoCorridoOk_(listaCom_(m.caixinha, novo), resgatesCaixinha_(m.lanc, m.cfg.categoriaResgate))) {
+  var rs = resgatesCaixinha_(m.lanc, m.cfg.categoriaResgate);
+  if (!caixinhaAceita_({ caixinha: m.caixinha, resgates: rs }, { caixinha: listaCom_(m.caixinha, novo), resgates: rs })) {
     throw new Error('o saldo da caixinha não pode ficar negativo em nenhuma data');
   }
   var i = indice_(m.caixinha, 'id', novo.id);
@@ -182,7 +204,8 @@ function apagarCaixinha_(m, id) {
   var i = indice_(m.caixinha, 'id', id);
   if (i < 0) return;
   var resto = m.caixinha.filter(function (c) { return c.id !== id; });
-  if (!saldoCorridoOk_(resto, resgatesCaixinha_(m.lanc, m.cfg.categoriaResgate))) {
+  var rs = resgatesCaixinha_(m.lanc, m.cfg.categoriaResgate);
+  if (!caixinhaAceita_({ caixinha: m.caixinha, resgates: rs }, { caixinha: resto, resgates: rs })) {
     throw new Error('apagar deixaria o saldo da caixinha negativo em alguma data');
   }
   m.caixinha.splice(i, 1);

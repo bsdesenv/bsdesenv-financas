@@ -80,7 +80,7 @@ const ehResgate = (c) => Boolean(c && S.dados && S.dados.categoriaResgate && S.d
 const ehTecnica = (c) => ehSobra(c) || ehResgate(c);
 /** Grava na config o id da categoria de economia (uma vez), para ela não depender do nome. */
 function fixarGuardar() {
-  if (!S.dados || S.dados.categoriaGuardar) return;
+  if (!S.dados || S.dados.categoriaGuardar || S.dados.somenteLeitura) return;
   const g = catGuardar();
   if (g) registrar({ t: 'cfg', k: 'categoriaGuardar', v: g.id });
 }
@@ -180,9 +180,15 @@ function aplicarOp(d, op) {
    ===================================================================== */
 let tEnvio = 0;
 let tRetentativa = 0;
+/** Sem a cópia de segurança o servidor só deixa ler: a alteração não entra, e a pessoa vê o motivo. */
+function bloqueadoPorLeitura() {
+  if (S.exemplo || !S.dados || !S.dados.somenteLeitura) return false;
+  aviso('Só leitura: ' + S.dados.somenteLeitura, { tipo: 'erro', acao: 'Tentar de novo', fn: () => { S.leituraAviso = ''; carregarDoServidor(); } });
+  return true;
+}
 /** Várias operações de uma vez: aplica todas, grava a fila e o cache uma só vez. */
 function registrarLote(ops) {
-  if (!ops.length) return;
+  if (!ops.length || bloqueadoPorLeitura()) return;
   for (const op of ops) aplicarOp(S.dados, op);
   S.versao++;
   if (S.exemplo) { agendarRender(); return; }
@@ -193,6 +199,7 @@ function registrarLote(ops) {
   agendarRender();
 }
 function registrar(op) {
+  if (bloqueadoPorLeitura()) return;
   aplicarOp(S.dados, op);
   S.versao++;
   if (S.exemplo) { agendarRender(); return; }
@@ -204,7 +211,7 @@ function registrar(op) {
 }
 function agendarEnvio(ms = 500) { clearTimeout(tEnvio); tEnvio = setTimeout(enviar, ms); }
 async function enviar() {
-  if (S.exemplo || S.enviando || !S.fila.length || !S.dados) return;
+  if (S.exemplo || S.enviando || !S.fila.length || !S.dados || S.dados.somenteLeitura) return;
   S.enviando = true;
   renderSinc();
   const lote = S.fila.slice(0, 200);
@@ -248,7 +255,7 @@ async function verificarNovidades(forcar = false) {
   try {
     const r = await chamar('estado');
     S.offline = false; S.falhas = 0;
-    if (r.revisao !== S.dados.revisao && !S.fila.length) await carregarDoServidor();
+    if ((r.revisao !== S.dados.revisao || Boolean(r.somenteLeitura) !== Boolean(S.dados.somenteLeitura)) && !S.fila.length) await carregarDoServidor();
     else { S.ultimaSync = Date.now(); renderSinc(); }
   } catch (e) {
     S.offline = true; renderSinc();

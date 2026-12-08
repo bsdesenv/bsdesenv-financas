@@ -2212,7 +2212,7 @@ await caso('3.1.0 recorrências: criar pela categoria, plano vem da recorrência
   await p.evaluate(() => abrirCategoria('aluguel', 2026, 11)); await folhaAberta(p);
   assert.ok(await p.$('#fc-rec [data-f="rec-nova"]'), 'o bloco Todo mês oferece criar');
   await p.$eval('#fc-rec [data-f="rec-nova"]', (e) => e.click());
-  await p.waitForSelector('#rc-valor');
+  await p.waitForSelector('.folha.aberta #rc-valor');
   await p.type('#rc-valor', '120000'); await p.type('#rc-dia', '25');
   await p.click('#rc-auto');
   await salvarTopo(p); await sincronizado(p);
@@ -2231,7 +2231,7 @@ await caso('3.1.0 recorrências: criar pela categoria, plano vem da recorrência
   await p.evaluate(() => fecharFolha()); await semFolha(p);
   await p.evaluate(() => abrirCategoria('aluguel', 2026, 12)); await folhaAberta(p);
   await p.$eval('#fc-rec [data-f="rec-editar"]', (e) => e.click());
-  await p.waitForSelector('#rc-valor');
+  await p.waitForSelector('.folha.aberta #rc-valor');
   await p.$eval('#rc-valor', (e) => { e.value = ''; });
   await p.type('#rc-valor', '130000');
   await salvarTopo(p);
@@ -2264,7 +2264,7 @@ await caso('3.1.0 recorrências: fim gravado além de 60 meses do começo contin
   await p.evaluate(() => fecharFolha()); await semFolha(p);
   await p.evaluate(() => abrirCategoria('aluguel', 2026, 10)); await folhaAberta(p);
   await p.$eval('#fc-rec [data-f="rec-editar"]', (e) => e.click());
-  await p.waitForSelector('#rc-valor');
+  await p.waitForSelector('.folha.aberta #rc-valor');
   assert.equal(await p.$eval('#rc-fim', (e) => e.value), '202610', 'o fim gravado existe como opção e fica selecionado');
   await salvarTopo(p);
   await p.waitForSelector('#rc-valor', { hidden: true }); await sincronizado(p);
@@ -2284,7 +2284,7 @@ await caso('3.1.0 recorrências: “De mês em diante” numa recorrência que j
   await sincronizado(p);
   await p.evaluate(() => abrirCategoria('aluguel', 2026, 10)); await folhaAberta(p);
   await p.$eval('#fc-rec [data-f="rec-editar"]', (e) => e.click());
-  await p.waitForSelector('#rc-valor');
+  await p.waitForSelector('.folha.aberta #rc-valor');
   await p.$eval('#rc-valor', (e) => { e.value = ''; });
   await p.type('#rc-valor', '130000');
   await salvarTopo(p);
@@ -2504,7 +2504,8 @@ await caso('3.1.0 parcelas: “1200x10” abre o Novo já parcelado; editar “n
   assert.ok(a.linhas().some((l) => l[0] !== 'pb' && l[1] === 2026 && l[2] === 12 && l[3] === 1 && l[6] === 5000), 'cópia em dezembro, dia 1');
   // Repetir todo mês: abre a recorrência já preenchida e fecha o editar ao criar
   await p.evaluate(() => abrirEditar('pb')); await folhaAberta(p);
-  await p.click('[data-f="todo-mes"]'); await p.waitForSelector('#rc-valor');
+  // Espera a folha da recorrência abrir: antes disso, salvarTopo pegaria o Editar de baixo e o salvar dele fecharia a de cima.
+  await p.click('[data-f="todo-mes"]'); await p.waitForSelector('.folha.aberta #rc-valor');
   assert.equal(numDe(await p.$eval('#rc-valor', (e) => e.value)), 5000);
   await salvarTopo(p); await semFolha(p); await sincronizado(p);
   assert.equal(recsDe(a).length, 1, 'recorrência criada a partir do lançamento');
@@ -3498,7 +3499,7 @@ await caso('3.2.0 recorrência: mover “A partir de” para depois do “Até�
   const p = await abrir(a, PC, montarPagina(a, 'recorrencia-inicio-depois-do-fim'));
   await pronto(p);
   await p.evaluate(() => abrirRecorrencia({ cid: 'aluguel', ano: 2026, mes: 11, aoSalvar: () => {} }));
-  await p.waitForSelector('#rc-valor');
+  await p.waitForSelector('.folha.aberta #rc-valor');
   await p.type('#rc-valor', '80000');
   await p.select('#rc-fim', '202612');
   await p.select('#rc-ini', '202701');

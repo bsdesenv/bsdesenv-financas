@@ -45,7 +45,6 @@ A página `docs/index.html` (Antes de começar) está no repositório, mas só v
 
 - `escolherImplantacoes_` (instalador): se o `implantacaoId` informado não existir, aponta todas as implantações web do projeto, como antes da 3.6.0. Avaliar recusar com "Implantação não encontrada".
 - Instalador não verificado pelo Google: teto de 100 usuários na vida do projeto, e cada pessoa que atualizar pelo caminho A conta nele. A verificação está em `docs/plans/291126-validacao-oauth.md`.
-- e2e "3.1.0 parcelas … Duplicar" falhou uma vez na suíte completa rodando junto com outro e2e; passou 5 de 5 sozinho, antes e depois da 3.6.0. Suspeita de instabilidade sob carga. Caiu de novo no portão da 3.9.0 (08/12/2026): estourou aos 16 s na suíte, contra 6 s sozinho, onde passou 3 de 3; a segunda rodada do portão passou.
 - Portão de publicação (R-012): falta só a pendência 6 de `docs/plans/071226-portao-de-publicacao.md` (o prumo absorver o `pre-push.d/` e as regras novas do `safety-net.sh`). Rulesets no GitHub ativos desde 08/12/2026: `main` sem force-push nem exclusão; tags `v*` sem mover nem apagar. Instalador 3.8.2 publicado na implantação 9.
 - Caixinha (revisão do resgate, 07/12/2026): importar em modo mesclar mantém a `categoriaResgate` local, e os lançamentos da categoria do backup viram renda comum. Mesma regra da `categoriaSobra`.
 - Caixinha: `importar_` pode trocar o grupo de uma categoria técnica (Sobra, Resgate) para gasto sem as travas de `salvarCat_`; a chave da config cai sem motivo no resumo.

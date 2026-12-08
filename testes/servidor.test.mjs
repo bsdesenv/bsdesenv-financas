@@ -1287,7 +1287,7 @@ function dominioDoCliente() {
   const fonte = fs.readFileSync(path.join(raiz, 'src', 'Dominio.html'), 'utf8');
   const ini = fonte.indexOf('/* <dominio>'); const fim = fonte.indexOf('/* </dominio> */');
   assert.ok(ini > 0 && fim > ini);
-  return vm.runInNewContext(`${fonte.slice(ini, fim)}\n;({ saldoCorridoOk })`, { TextDecoder });
+  return vm.runInNewContext(`${fonte.slice(ini, fim)}\n;({ saldoCorridoOk, saldoCaixinhaAceita, menorSaldoCaixinha, alocarResgates, folgaCaixinha })`, { TextDecoder });
 }
 
 test('saldoCorridoOk_ (servidor) e saldoCorridoOk (cliente) dão o mesmo veredito', () => {
@@ -1297,4 +1297,267 @@ test('saldoCorridoOk_ (servidor) e saldoCorridoOk (cliente) dão o mesmo veredit
     assert.equal(ctx.saldoCorridoOk_(entradas, resgates), esperado, `servidor: ${nome}`);
     assert.equal(cliente.saldoCorridoOk(entradas, resgates), esperado, `cliente: ${nome}`);
   }
+});
+
+// ---------- Cópia de segurança antes de ler (3.9.0) ----------
+const dataDeHoje = () => { const d = new Date(); const dois = (n) => String(n).padStart(2, '0'); return `${dois(d.getDate())}/${dois(d.getMonth() + 1)}/${d.getFullYear()}`; };
+const VERSAO_ATUAL = JSON.parse(fs.readFileSync(path.join(RAIZ_SRC, '..', 'package.json'), 'utf8')).version;
+
+test('cópia: planilha vazia é instalação nova, sem cópia, e registra a chave sem copiar de novo', () => {
+  const { ctx, planilha } = criarServidor();
+  const d = JSON.parse(ctx.carregar());
+  assert.equal(d.copiaAgora, undefined);
+  assert.equal(d.somenteLeitura, undefined);
+  assert.equal(planilha.copias.length, 0);
+  assert.equal(cfgDe(planilha)[`copia:${VERSAO_ATUAL}`], 'nova');
+  ctx.carregar();
+  assert.equal(planilha.copias.length, 0);
+});
+
+test('cópia: planilha com dados e sem as abas do Finanças é recusada sem gravar nada', () => {
+  const alheia = { Vendas: [['produto', 'qtd'], ['caneta', 3]] };
+  const { ctx, planilha } = criarServidor(alheia);
+  const antes = JSON.stringify([...planilha.abas.entries()]);
+  assert.throws(() => ctx.carregar(), /não parece ser do Finanças/);
+  assert.throws(() => ctx.estado(), /não parece ser do Finanças/);
+  assert.throws(() => ctx.sincronizar(0, '[]'), /não parece ser do Finanças/);
+  assert.equal(planilha.copias.length, 0);
+  assert.equal(JSON.stringify([...planilha.abas.entries()]), antes, 'nenhuma aba criada nem alterada');
+});
+
+test('cópia: planilha do Finanças é copiada antes de qualquer aba nova, com o nome e a chave certos', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  assert.ok(!planilha.abas.has('recorrencias'));
+  const d = JSON.parse(ctx.carregar());
+  assert.equal(d.copiaAgora, true);
+  assert.equal(planilha.copias.length, 1);
+  const c = planilha.copias[0];
+  assert.equal(c.nome, `Finanças — cópia antes da ${VERSAO_ATUAL} (${dataDeHoje()})`);
+  assert.ok(!c.abas.some(([n]) => n === 'recorrencias'), 'a cópia saiu antes de o aba_ criar abas');
+  assert.ok(!c.abas.find(([n]) => n === 'config')[1].some((l) => String(l[0]).startsWith('copia:')), 'a cópia não leva a própria chave');
+  assert.equal(cfgDe(planilha)[`copia:${VERSAO_ATUAL}`], c.id);
+  assert.equal(planilha.travas.length, 1);
+  assert.ok(planilha.travas.every((t) => !t.presa), 'a trava do documento foi solta');
+});
+
+test('cópia: versão já copiada não copia de novo, em carregar, estado e sincronizar', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  ctx.carregar();
+  planilha.cache.avancoMs = 11 * 60 * 1000; // a marca de cópia recente já venceu
+  const d = JSON.parse(ctx.carregar());
+  assert.equal(d.copiaAgora, undefined);
+  assert.equal(ctx.estado().revisao, 0);
+  assert.equal(ctx.estado().somenteLeitura, undefined);
+  sinc(ctx, 0, [lanc('x9')]);
+  assert.equal(planilha.copias.length, 1);
+  assert.equal(planilha.travas.length, 1, 'o caminho comum nem pega a trava');
+  assert.ok(cfgDe(planilha)[`copia:${VERSAO_ATUAL}`], 'a chave sobrevive a uma gravação da config');
+});
+
+test('cópia: outra versão faz a sua própria cópia', () => {
+  const abas = planilhaV1();
+  abas.config.push(['copia:3.8.2', 'id-antigo']);
+  const { ctx, planilha } = criarServidor(abas);
+  ctx.carregar();
+  assert.equal(planilha.copias.length, 1);
+});
+
+test('cópia: falha abre só para ver, sem criar aba nem gravar, e Tentar de novo copia', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  planilha.falhas.copia = 'Drive cheio';
+  const d = JSON.parse(ctx.carregar());
+  assert.match(d.somenteLeitura, /cópia de segurança.*Drive cheio/);
+  assert.equal(d.copiaAgora, undefined);
+  assert.equal(d.anos['2026'].lancamentos.length, 3, 'lê os dados');
+  assert.ok(!planilha.abas.has('recorrencias') && !planilha.abas.has('caixinha'), 'não cria aba');
+  assert.ok(!cfgDe(planilha)[`copia:${VERSAO_ATUAL}`], 'sem chave, a próxima abertura tenta de novo');
+  assert.match(ctx.estado().somenteLeitura, /Drive cheio|ainda não/);
+  assert.throws(() => ctx.sincronizar(0, JSON.stringify([lanc('x9')])), /cópia de segurança/);
+  assert.equal(planilha.ler('lancamentos').length, 3, 'nada gravado');
+  assert.ok(planilha.travas.every((t) => !t.presa));
+  planilha.falhas.copia = null;
+  const d2 = JSON.parse(ctx.carregar());
+  assert.equal(d2.somenteLeitura, undefined);
+  assert.equal(d2.copiaAgora, true);
+  assert.equal(planilha.copias.length, 1);
+  assert.equal(sinc(ctx, 0, [lanc('x9')]).aplicadas, 1);
+});
+
+test('cópia: estado não copia; avisa que falta e carregar faz a cópia', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  const e = ctx.estado();
+  assert.ok(e.somenteLeitura);
+  assert.equal(planilha.copias.length, 0);
+  assert.ok(!planilha.abas.has('recorrencias'));
+  ctx.carregar();
+  assert.equal(ctx.estado().somenteLeitura, undefined);
+});
+
+test('cópia: trava do documento que não sai vira só leitura, sem copiar', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  planilha.falhas.trava = 'Tempo esgotado';
+  const d = JSON.parse(ctx.carregar());
+  assert.match(d.somenteLeitura, /Outra janela/);
+  assert.equal(planilha.copias.length, 0);
+  planilha.falhas.trava = null;
+  assert.equal(JSON.parse(ctx.carregar()).copiaAgora, true);
+});
+
+test('cópia: quem espera a trava e acha a cópia já feita por outra janela não copia de novo', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  const original = ctx.LockService.getDocumentLock;
+  ctx.LockService.getDocumentLock = () => {
+    const t = original();
+    const espera = t.waitLock;
+    t.waitLock = () => { espera(); planilha.abas.get('config').dados.push([`copia:${VERSAO_ATUAL}`, 'de-outra-janela']); };
+    return t;
+  };
+  const d = JSON.parse(ctx.carregar());
+  assert.equal(planilha.copias.length, 0);
+  assert.equal(d.copiaAgora, undefined);
+});
+
+test('cópia: a segunda carregar em até 10 minutos devolve copiaAgora e não copia de novo (resposta da primeira perdida)', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  ctx.carregar(); // a resposta se perde: a página recarregou durante a cópia
+  const item = planilha.cache.itens.get(`copiaRecente:${VERSAO_ATUAL}`);
+  assert.ok(item, 'a cópia marcou o cache do script');
+  assert.equal(Math.round((item.ate - Date.now()) / 1000 / 60), 10, 'a marca vale 10 minutos');
+  const d = JSON.parse(ctx.carregar());
+  assert.equal(d.copiaAgora, true);
+  assert.equal(d.somenteLeitura, undefined);
+  assert.equal(planilha.copias.length, 1, 'uma cópia só');
+  assert.equal(JSON.parse(ctx.carregar()).copiaAgora, true, 'vale até a marca vencer');
+  assert.equal(planilha.travas.length, 1, 'a segunda nem pega a trava');
+});
+
+test('cópia: a marca de cópia recente vence em 10 minutos e a marca de outra versão não vale', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  ctx.carregar();
+  planilha.cache.avancoMs = 9 * 60 * 1000;
+  assert.equal(JSON.parse(ctx.carregar()).copiaAgora, true, 'aos 9 minutos ainda vale');
+  planilha.cache.avancoMs = 10 * 60 * 1000 + 1000;
+  assert.equal(JSON.parse(ctx.carregar()).copiaAgora, undefined, 'passados os 10 minutos, não');
+  planilha.cache.itens.set('copiaRecente:0.0.1', { valor: '1', ate: Date.now() + 600000 });
+  planilha.cache.itens.delete(`copiaRecente:${VERSAO_ATUAL}`);
+  assert.equal(JSON.parse(ctx.carregar()).copiaAgora, undefined, 'marca de outra versão não conta');
+  assert.equal(planilha.copias.length, 1);
+});
+
+test('cópia: planilha vazia (instalação nova) não marca nem devolve copiaAgora em nenhuma carregar', () => {
+  const { ctx, planilha } = criarServidor();
+  assert.equal(JSON.parse(ctx.carregar()).copiaAgora, undefined);
+  assert.equal(JSON.parse(ctx.carregar()).copiaAgora, undefined);
+  assert.equal(planilha.cache.itens.size, 0);
+  assert.equal(planilha.copias.length, 0);
+});
+
+test('cópia: a que falhou (modo leitura) não marca nem devolve copiaAgora, mesmo com marca de uma cópia anterior', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  planilha.falhas.copia = 'Drive cheio';
+  assert.equal(JSON.parse(ctx.carregar()).copiaAgora, undefined);
+  assert.equal(planilha.cache.itens.size, 0);
+  planilha.cache.itens.set(`copiaRecente:${VERSAO_ATUAL}`, { valor: '1', ate: Date.now() + 600000 });
+  const d = JSON.parse(ctx.carregar());
+  assert.ok(d.somenteLeitura);
+  assert.equal(d.copiaAgora, undefined, 'em modo leitura o cartão não sai');
+});
+
+test('cópia: cache do script com erro não derruba a abertura; só o cartão deixa de sair', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  planilha.falhas.cache = 'Cache indisponível';
+  const d = JSON.parse(ctx.carregar());
+  assert.equal(d.somenteLeitura, undefined);
+  assert.equal(d.copiaAgora, true, 'quem copiou agora ainda recebe o aviso');
+  assert.equal(planilha.copias.length, 1);
+  assert.equal(JSON.parse(ctx.carregar()).copiaAgora, undefined);
+  assert.equal(cfgDe(planilha)[`copia:${VERSAO_ATUAL}`], planilha.copias[0].id);
+});
+
+test('cópia: grava a chave na planilha (flush) antes de soltar a trava do documento', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  ctx.carregar();
+  assert.deepEqual(planilha.eventos, ['flush', 'solta']);
+});
+
+test('cópia: o onEdit não copia nem exige a chave', () => {
+  const { ctx, planilha } = criarServidor(planilhaV1());
+  const range = { getSheet: () => ({ getName: () => 'lancamentos' }) };
+  ctx.onEdit({ range });
+  assert.equal(planilha.copias.length, 0);
+  assert.equal(Number(cfgDe(planilha).revisao), 1);
+});
+
+// ---------- Tolerância ao que o app antigo (2.x) deixa ----------
+test('2.x: categoria apagada que segue em categoriaGuardar, categoriaSobra e recorrência some da visão sem mexer na planilha', () => {
+  const abas = planilhaV1();
+  abas.config.push(['categoriaGuardar', 'sumiu'], ['categoriaSobra', 'sumiu2'], ['categoriaResgate', 'sumiu3'], ['pular:2026-03:r1', '1'], ['pular:2026-03:r2', '1']);
+  abas.recorrencias = [
+    ['id', 'categoriaId', 'descricao', 'valor', 'dia', 'inicio', 'fim', 'ativa', 'automatico'],
+    ['r1', 'sumiu', 'Academia', 90, 5, 202601, '', 1, 0],
+    ['r2', 'mercado', 'Feira', 40, 6, 202601, '', 1, 0],
+  ];
+  const { ctx, planilha } = criarServidor(abas);
+  const d = JSON.parse(ctx.carregar());
+  assert.equal(d.categoriaGuardar, '');
+  assert.equal(d.categoriaSobra, '');
+  assert.equal(d.categoriaResgate, '');
+  assert.deepEqual(d.recorrencias.map((r) => r.id), ['r2']);
+  assert.deepEqual(Object.keys(d.marcas), ['pular:2026-03:r2']);
+  assert.equal(planilha.ler('recorrencias').length, 2, 'a planilha segue como estava');
+  assert.equal(cfgDe(planilha).categoriaGuardar, 'sumiu');
+  assert.equal(sinc(ctx, 0, [{ t: 'cfg', k: 'categoriaGuardar', v: 'mercado' }]).aplicadas, 1, 'o app consegue fixar outra categoria no lugar');
+  assert.equal(JSON.parse(ctx.carregar()).categoriaGuardar, 'mercado');
+});
+
+test('2.x: resgate negativo na categoria de resgate não trava a caixinha nem o fechamento', () => {
+  const abas = planilhaV1();
+  abas.categorias.push(['resg', 'Resgate Caixinha', 'renda', 9]);
+  abas.config.push(['categoriaResgate', 'resg']);
+  abas.lancamentos.push(['xr1', 2026, 12, 5, 'resg', 'Resgate', -80]);
+  const { ctx, planilha } = criarServidor(abas);
+  const d = JSON.parse(ctx.carregar());
+  assert.equal(d.categoriaResgate, 'resg');
+  assert.equal(d.anos['2026'].lancamentos.find((l) => l.id === 'xr1').valor, -80);
+  const r = sinc(ctx, 0, [cx('c202611', { valor: 100 })]);
+  assert.equal(r.rejeitadas.length, 0, 'a sobra do fechamento entra');
+  assert.equal(planilha.ler('caixinha').length, 1);
+  assert.equal(sinc(ctx, r.revisao, [{ t: 'caixinha-', id: 'c202611' }]).rejeitadas.length, 0);
+  const r2 = sinc(ctx, 2, [resgate('rnovo', { valor: -5 })]);
+  assert.match(r2.rejeitadas[0].motivo, /positivo/, 'o resgate novo segue exigindo valor positivo');
+});
+
+test('2.x: saldo da caixinha já negativo aceita o que melhora ou mantém e recusa o que piora', () => {
+  const abas = planilhaV1();
+  abas.categorias.push(['resg', 'Resgate Caixinha', 'renda', 9]);
+  abas.config.push(['categoriaResgate', 'resg']);
+  abas.lancamentos.push(['xr1', 2026, 12, 5, 'resg', 'Resgate', 300]);
+  abas.caixinha = [['id', 'ano', 'mes', 'dia', 'descricao', 'valor'], ['cmanual1', 2026, 11, 1, 'Fora', 100]];
+  const { ctx, planilha } = criarServidor(abas);
+  assert.equal(ctx.saldoCorridoOk_([{ id: 'cmanual1', ano: 2026, mes: 11, dia: 1, valor: 100 }], [{ id: 'xr1', ano: 2026, mes: 12, dia: 5, valor: 300 }]), false);
+  let r = sinc(ctx, 0, [cx('c202610', { mes: 10, valor: 50 })]);
+  assert.equal(r.rejeitadas.length, 0, 'entrar dinheiro melhora o saldo');
+  r = sinc(ctx, r.revisao, [cx('c202610', { mes: 10, valor: 60 })]);
+  assert.equal(r.rejeitadas.length, 0, 'aumentar a entrada melhora');
+  r = sinc(ctx, r.revisao, [{ t: 'caixinha-', id: 'c202610' }]);
+  assert.equal(r.rejeitadas.length, 1, 'apagar a entrada piora');
+  r = sinc(ctx, r.revisao, [cx('cmanual1', { mes: 11, dia: 1, valor: 40 })]);
+  assert.equal(r.rejeitadas.length, 1, 'reduzir a entrada piora');
+  assert.equal(planilha.ler('caixinha').length, 2);
+  r = sinc(ctx, r.revisao, [resgate('xr1', { valor: 120 })]);
+  assert.equal(r.rejeitadas.length, 0, 'reduzir o resgate melhora');
+  r = sinc(ctx, r.revisao, [resgate('xr1', { valor: 500 })]);
+  assert.equal(r.rejeitadas.length, 1, 'aumentar o resgate piora');
+});
+
+test('2.x: o cliente tolera igual ao servidor (resgate não positivo, saldo já negativo)', () => {
+  const cliente = dominioDoCliente();
+  const ent = [{ id: 'cmanual1', ano: 2026, mes: 11, dia: 1, valor: 100 }];
+  const resg = [{ id: 'xr1', ano: 2026, mes: 12, dia: 5, valor: 300 }];
+  assert.equal(cliente.saldoCorridoOk(ent, resg), false);
+  assert.equal(cliente.saldoCaixinhaAceita(ent, ent.concat({ id: 'f2', ano: 2026, mes: 11, dia: 2, valor: 10 }), resg), true);
+  assert.equal(cliente.saldoCaixinhaAceita(ent, [{ ...ent[0], valor: 40 }], resg), false);
+  assert.equal(cliente.menorSaldoCaixinha(ent, [{ id: 'n', ano: 2026, mes: 12, dia: 1, valor: -80 }]), 0, 'resgate negativo é ignorado');
+  const aloc = cliente.alocarResgates(ent, [{ id: 'n', ano: 2026, mes: 12, dia: 1, valor: -80 }]);
+  assert.deepEqual({ ...aloc.get('n') }, { sobra: 0, extra: -80 });
 });

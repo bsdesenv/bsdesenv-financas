@@ -74,6 +74,10 @@ p { margin: 0; }
 .btn:hover { background: var(--acento-forte); color: var(--acento-tinta); transform: translateY(-1px); }
 .btn:active { transform: none; }
 .btn:focus-visible { outline-color: var(--tinta); }
+.btn.sec, .btn.sec:hover { background: transparent; color: var(--acento); box-shadow: inset 0 0 0 2px var(--acento); }
+.par { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.barra-cta .par { justify-content: center; }
+.barra-cta .par .btn { flex: 1 1 0; width: auto; min-width: 0; padding: 0 12px; font-size: .95rem; }
 .so-pc { display: none; }
 
 /* Selos */
@@ -187,6 +191,7 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; padding:
   .telas .pc { width: 72%; }
   .barra-cta { position: static; padding: 24px 0 0; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .barra-cta .btn { width: auto; min-width: 320px; }
+  .barra-cta .par .btn { flex: 0 1 auto; min-width: 240px; padding: 0 28px; font-size: 1.05rem; }
   .porque { padding: 28px 32px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -313,8 +318,12 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; padding:
       <h2 id="t-pronto">Pronto para começar?</h2>
       <p class="mudo">Você precisa só de uma conta Google.</p>
       <div class="barra-cta">
-        <a class="btn" href="https://script.google.com/macros/s/AKfycbwjAGEw8zZ_ju1NImYSjU539npZRQPM48cl-tgJLugXVe0gxE0lkx_gKmEi3DIL6wFzZA/exec">Começar a instalação</a>
+        <div class="par">
+          <a class="btn" href="https://script.google.com/macros/s/AKfycbwjAGEw8zZ_ju1NImYSjU539npZRQPM48cl-tgJLugXVe0gxE0lkx_gKmEi3DIL6wFzZA/exec">Começar a instalação</a>
+          <a class="btn sec" href="https://script.google.com/macros/s/AKfycbwjAGEw8zZ_ju1NImYSjU539npZRQPM48cl-tgJLugXVe0gxE0lkx_gKmEi3DIL6wFzZA/exec?atualizar=1">Já uso o Finanças</a>
+        </div>
       </div>
+      <p class="mudo">Instalou à mão, antes do instalador? Atualize sem perder seus dados.</p>
       <p class="alt"><a href="https://github.com/bsdesenv/bsdesenv-financas/blob/main/docs/INSTALAR.md#instalar-à-mão">Prefere instalar à mão?</a></p>
     </section>
   </div>

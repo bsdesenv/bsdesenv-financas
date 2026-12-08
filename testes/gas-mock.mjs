@@ -97,7 +97,22 @@ export function criarPlanilha(abasIniciais = {}) {
     };
   }
 
+  /** Cópias feitas por Spreadsheet.copy e falhas a injetar (`falhas.copia`, `falhas.trava`, `falhas.cache`: texto do erro). */
+  const copias = [];
+  const falhas = { copia: null, trava: null, cache: null };
+  /** Ordem de `flush` e de trava solta, para o teste conferir a gravação antes de soltar. */
+  const eventos = [];
+  /** Cache do script: put/get com validade em segundos. `avancoMs` adianta o relógio do cache para expirar a marca. */
+  const cache = { itens: new Map(), avancoMs: 0, agora: () => Date.now() + cache.avancoMs };
   const ss = {
+    getSheets: () => [...abas.values()].map(folha),
+    getSpreadsheetTimeZone: () => 'America/Sao_Paulo',
+    copy: (nome) => {
+      if (falhas.copia) throw new Error(falhas.copia);
+      const id = 'copia-' + (copias.length + 1);
+      copias.push({ nome, id, abas: [...abas.entries()].map(([n, a]) => [n, a.dados.map((l) => [...l])]) });
+      return { getId: () => id, getName: () => nome };
+    },
     getSheetByName: (n) => (abas.has(n) ? folha(abas.get(n)) : null),
     insertSheet: (n) => { abas.set(n, { nome: n, dados: [] }); return folha(abas.get(n)); },
     getId: () => 'planilha-de-teste',
@@ -112,7 +127,7 @@ export function criarPlanilha(abasIniciais = {}) {
     const n = folha(a).getLastRow();
     return a.dados.slice(1, n);
   };
-  return { ss, abas, ler, contagem, zerarContagem };
+  return { ss, abas, ler, contagem, zerarContagem, copias, falhas, eventos, cache };
 }
 
 function avaliarTemplate(html, incluir) {
@@ -126,6 +141,7 @@ function avaliarTemplate(html, incluir) {
 // opcoes.planilha: uma planilha de criarPlanilha já usada por outro servidor (versão anterior).
 export function criarServidor(abasIniciais = {}, opcoes = {}) {
   const planilha = opcoes.planilha ?? criarPlanilha(abasIniciais);
+  planilha.travas ??= [];
   const lerHtml = (n) => {
     if (!opcoes.html) return fs.readFileSync(path.join(SRC, n + '.html'), 'utf8');
     if (!Object.hasOwn(opcoes.html, n)) throw new Error(`Nenhum arquivo HTML com o nome ${n} foi encontrado.`);
@@ -144,13 +160,47 @@ export function criarServidor(abasIniciais = {}, opcoes = {}) {
   };
   const ctx = {
     console,
-    SpreadsheetApp: { getActiveSpreadsheet: () => planilha.ss, flush: () => {} },
-    LockService: { getScriptLock: () => ({ waitLock: () => {}, tryLock: () => true, releaseLock: () => {} }) },
+    SpreadsheetApp: { getActiveSpreadsheet: () => planilha.ss, flush: () => { planilha.eventos.push('flush'); } },
+    CacheService: {
+      getScriptCache: () => {
+        const c = planilha.cache;
+        return {
+          put: (chave, valor, segundos) => {
+            if (planilha.falhas.cache) throw new Error(planilha.falhas.cache);
+            c.itens.set(chave, { valor: String(valor), ate: c.agora() + segundos * 1000 });
+          },
+          get: (chave) => {
+            if (planilha.falhas.cache) throw new Error(planilha.falhas.cache);
+            const i = c.itens.get(chave);
+            if (!i) return null;
+            if (c.agora() >= i.ate) { c.itens.delete(chave); return null; }
+            return i.valor;
+          },
+        };
+      },
+    },
+    LockService: {
+      getScriptLock: () => ({ waitLock: () => {}, tryLock: () => true, releaseLock: () => {} }),
+      getDocumentLock: () => {
+        const trava = { presa: false };
+        planilha.travas.push(trava);
+        return {
+          waitLock: () => { if (planilha.falhas.trava) throw new Error(planilha.falhas.trava); trava.presa = true; },
+          releaseLock: () => { trava.presa = false; planilha.eventos.push('solta'); },
+        };
+      },
+    },
     ScriptApp: {
       getScriptId: () => 'ID_DO_PROJETO_DE_TESTE',
       getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/ID_DA_IMPLANTACAO_DE_TESTE/exec' }),
     },
-    Utilities: { getUuid: () => crypto.randomUUID() },
+    Utilities: {
+      getUuid: () => crypto.randomUUID(),
+      formatDate: (d, _fuso, formato) => {
+        const dois = (n) => String(n).padStart(2, '0');
+        return formato === 'dd/MM/yyyy' ? `${dois(d.getDate())}/${dois(d.getMonth() + 1)}/${d.getFullYear()}` : d.toISOString();
+      },
+    },
     HtmlService: {
       createHtmlOutput: (html) => saida(html),
       createHtmlOutputFromFile: (n) => saida(lerHtml(n)),

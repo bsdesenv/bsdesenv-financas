@@ -51,7 +51,7 @@ function salvarLanc_(m, l) {
   var cr = m.cfg.categoriaResgate;
   if (cr && novo.categoriaId === cr) {
     if (!(novo.valor > 0)) throw new Error('o resgate da caixinha precisa ser positivo');
-    if (!saldoCorridoOk_(m.caixinha, resgatesCaixinha_(listaCom_(m.lanc, novo), cr))) {
+    if (!caixinhaAceita_({ caixinha: m.caixinha, resgates: resgatesCaixinha_(m.lanc, cr) }, { caixinha: m.caixinha, resgates: resgatesCaixinha_(listaCom_(m.lanc, novo), cr) })) {
       throw new Error('o resgate deixaria o saldo da caixinha negativo em alguma data');
     }
   }

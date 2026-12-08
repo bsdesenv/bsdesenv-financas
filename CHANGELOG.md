@@ -1,4 +1,4 @@
-## 3.9.0 — 2026-12-08
+## 3.10.0 — 2026-12-08
 
 ### Adicionado
 - **Cor do app por instalação.** Cinco paletas — Azul, Verde, Dourado, Laranja e Rosa — escolhidas na instalação e trocáveis em **Ajustes › Geral**. A mesma conta pode ter o Finanças pessoal e o da empresa com cores diferentes.
@@ -7,6 +7,27 @@
 ### Mudou
 - **Aviso da troca de cor.** No modo celular, a troca avisa que o ícone do atalho só acompanha ao refazer o atalho; no PC, a cor muda sem aviso.
 - **Escolha local, sem telemetria.** O instalador só leva a cor no endereço do app do próprio usuário; nenhuma chamada ao servidor recebe a escolha, e o app guarda a preferência na planilha.
+
+## 3.9.1 — 2026-12-08
+
+### Corrigido
+- **Cartão do atalho depois de recarregar.** Se a página recarrega ou fecha enquanto o app faz a cópia de segurança, o cartão "Apague o atalho do app antigo e use este" aparece ao abrir de novo, até 10 minutos depois da cópia.
+- **Aviso para não excluir o app antigo.** O cartão do atalho e a última tela do **Já uso o Finanças** avisam: não exclua nada em script.google.com, porque o Google apaga a planilha junto, sem volta.
+- **Uma cópia só, com duas janelas.** A marca da cópia vai para a planilha antes de liberar a próxima janela, que assim não copia de novo.
+
+### Mudou
+- **Site.** O botão **Já uso o Finanças** fica só no fim da página; o topo volta a ter só **Começar a instalação**.
+
+## 3.9.0 — 2026-12-08
+
+### Adicionado
+- **Cópia de segurança a cada versão.** Na primeira abertura de cada versão nova, antes de ler ou gravar qualquer coisa, o app confere as abas e copia a planilha para o seu Drive, com o nome "Finanças — cópia antes da X.Y.Z (dd/mm/aaaa)". É uma cópia por versão; apague as antigas quando quiser. Se a cópia falhar (Drive cheio, por exemplo), o app abre só para ver, mostra o motivo e oferece **Tentar de novo**. Planilha com dados e sem as abas do Finanças é recusada sem gravar nada, e planilha vazia é instalação nova, sem cópia.
+- **Cartão do atalho.** Na primeira abertura de um endereço novo do app, em planilha que já tinha dados, aparece uma vez: "Apague o atalho do app antigo e use este".
+- **Já uso o Finanças.** Quem instalou à mão, antes do instalador, atualiza pelo site, também no celular: toca em **Já uso o Finanças**, cola o link da planilha e o instalador cria um app novo ligado a ela, sem mexer nos dados. Se algo falhar, a planilha nunca vai para a lixeira, e uma nova tentativa reaproveita o que já foi criado.
+- **Atualização protegida.** Para manter o endereço, o instalador acha o Finanças em qualquer arquivo do projeto e tira o código antigo repetido. Se um arquivo seu repete um nome do código novo, ele recusa sem mexer em nada. Também avisa quando o app não está com acesso "Somente eu".
+
+### Mudou
+- **Tolera o que o app antigo (2.x) deixa.** Categoria apagada que segue na economia (Guardar), na sobra, no resgate ou numa recorrência some da visão sem mexer na planilha, e resgate negativo ou saldo da caixinha já negativo não travam a caixinha nem o fechamento do mês: só não deixam o saldo piorar.
 
 ## 3.8.2 — 2026-12-07
 

@@ -10,6 +10,8 @@ Há dois caminhos:
 
 Faça a instalação **no computador**. Depois é só abrir o endereço no celular. Você precisa de **uma conta Google pessoal** (Gmail): contas de empresa ou de escola costumam bloquear scripts pessoais.
 
+Já usa o Finanças (instalou à mão, antes do instalador)? Não instale de novo: no [site](https://financas.bsdesenv.com.br), toque em **Já uso o Finanças**. Veja [ATUALIZAR.md](ATUALIZAR.md#instalei-à-mão-antes-do-instalador).
+
 ## Instalar com o instalador (recomendado)
 
 O instalador é um projeto separado da bsdesenv. Ele cria a planilha, o projeto e a publicação no seu Drive, com o código conferido por SHA-256. Não lê seus dados. Veja as permissões em [SEGURANCA.md](SEGURANCA.md#instalador-opcional).
@@ -82,7 +84,7 @@ Não precisa digitar nada nela: as abas são criadas no primeiro acesso.
 
 ### 2. Abrir o editor de código
 
-Na mesma planilha: **Extensões › Apps Script**. Abre uma aba nova com um arquivo `Código.gs`.
+Na mesma planilha: **Extensões › Apps Script**. Abre uma aba nova com um arquivo `Código.gs`. Se aparecer "Selecione um projeto para abrir", escolha **Finanças**.
 
 ### 3. Colar os arquivos
 
@@ -163,7 +165,7 @@ O app avisa quando há versão nova (uma faixa na **Visão geral**, conferida no
 - **Atualizar para X** abre o instalador, que guarda uma cópia de segurança e troca o código em um clique, no mesmo endereço.
 - **Atualizar à mão…** mostra o passo a passo para colar cada arquivo no editor.
 
-Os dois valem para quem instalou pelo instalador e para quem instalou à mão. Os dados não são tocados. Detalhes e como voltar atrás em [ATUALIZAR.md](ATUALIZAR.md).
+Os dois valem para quem instalou pelo instalador e para quem instalou à mão. Os dados não são tocados. Detalhes e como voltar atrás em [ATUALIZAR.md](ATUALIZAR.md). Quem instalou à mão, antes do instalador, começa em [Instalei à mão](ATUALIZAR.md#instalei-à-mão-antes-do-instalador).
 
 A versão 3.8.0 não muda a instalação: a aba `caixinha` é opcional e só nasce na primeira gravação. O escopo continua `spreadsheets.currentonly`.
 

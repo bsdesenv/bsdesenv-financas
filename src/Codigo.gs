@@ -9,7 +9,7 @@
  * Detalhes: docs/ARQUITETURA.md (Dados, Sincronização, Segurança).
  */
 
-var VERSAO_APP = '3.9.0';
+var VERSAO_APP = '3.10.0';
 // Mesmo endereço de URL_INSTALADOR em TelaPlanilhaAjustes.html (um teste cobra a igualdade).
 var URL_INSTALADOR = 'https://script.google.com/macros/s/AKfycbwjAGEw8zZ_ju1NImYSjU539npZRQPM48cl-tgJLugXVe0gxE0lkx_gKmEi3DIL6wFzZA/exec';
 var URL_AJUDA_RECUPERACAO = 'https://github.com/bsdesenv/bsdesenv-financas/blob/main/docs/ATUALIZAR.md#se-o-app-não-abrir-depois-de-atualizar';
@@ -95,9 +95,16 @@ function incluir(nome) {
    API chamada pelo app (google.script.run)
    ================================================================ */
 
-/** Tudo o que o app precisa para abrir, como texto JSON. */
+/**
+ * Tudo o que o app precisa para abrir, como texto JSON. Antes de ler, garante a cópia da versão;
+ * com a cópia falha, devolve `somenteLeitura` (o motivo) e `copiaAgora` quando acabou de copiar.
+ */
 function carregar() {
-  return JSON.stringify(paraCliente_(lerModelo_()));
+  var g = garantirCopia_(true);
+  var dados = paraCliente_(lerModelo_(g.cfg));
+  if (g.leitura) dados.somenteLeitura = g.motivo;
+  if (g.agora || (!g.leitura && copiaRecente_())) dados.copiaAgora = true;
+  return JSON.stringify(dados);
 }
 
 /** Versão do código publicado agora: o app aberto compara com a que carregou e percebe a atualização. */
@@ -105,7 +112,10 @@ function versaoServidor() { return VERSAO_APP; }
 
 /** Consulta barata: só a revisão atual, para o app saber se há novidade. */
 function estado() {
-  return { revisao: Number(lerConfig_().revisao) || 0 };
+  var g = garantirCopia_(false);
+  var r = { revisao: Number((g.cfg || lerConfig_()).revisao) || 0 };
+  if (g.leitura) r.somenteLeitura = g.motivo;
+  return r;
 }
 
 /**
@@ -122,7 +132,9 @@ function sincronizar(revisaoCliente, opsTexto) {
   var trava = LockService.getScriptLock();
   trava.waitLock(25000);
   try {
-    var m = lerModelo_();
+    var g = garantirCopia_(true);
+    if (g.leitura) throw new Error(g.motivo);
+    var m = lerModelo_(g.cfg);
     var revAntes = Number(m.cfg.revisao) || 0;
     var rejeitadas = [];
     var aplicadas = 0;

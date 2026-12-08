@@ -1,7 +1,7 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.9.0",
-  "ref": "v3.9.0",
+  "versao": "3.10.0",
+  "ref": "v3.10.0",
   "data": "2026-12-08",
   "novidades": [
     "Cor do app por instalação",
@@ -15,32 +15,32 @@
       "tipo": "SERVER_JS",
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
-      "bytes": 7741,
-      "sha256": "c30b92e17345896b5c234c2fce7a4baa5091e919e0f6984afa0b7d384530c315"
+      "bytes": 8259,
+      "sha256": "90516f5b1bec8fb9f0eb9b7d39b380569139ab71397d4c28ffc9e10162f781ae"
     },
     {
       "nome": "Dados",
       "tipo": "SERVER_JS",
       "caminho": "src/Dados.gs",
       "editor": "Dados.gs",
-      "bytes": 8800,
-      "sha256": "6e2955e17103748751adc1f95c1e70240af6297505eb6076ed7d5864a20838db"
+      "bytes": 13424,
+      "sha256": "e39ca306f7476effd51d573e7517bb9a8c483fae70ccb1f64243d61856eb1b6d"
     },
     {
       "nome": "Operacoes",
       "tipo": "SERVER_JS",
       "caminho": "src/Operacoes.gs",
       "editor": "Operacoes.gs",
-      "bytes": 13266,
-      "sha256": "7e3571266ad61a45532426a638486db34fb33241ebacf4798d2cb2f1f056c878"
+      "bytes": 13357,
+      "sha256": "089bed25911d222230ac4586f5c2f9f1b872f95e2ceb3c84ee190a7b1e0bde6b"
     },
     {
       "nome": "Cadastros",
       "tipo": "SERVER_JS",
       "caminho": "src/Cadastros.gs",
       "editor": "Cadastros.gs",
-      "bytes": 17618,
-      "sha256": "847d70e90eac7deace5c518a9b20df219ff44da97f691adbf48204a5528c5603"
+      "bytes": 18594,
+      "sha256": "bbd954acecff99aa4e964299fc8cd697bd6c18bcb9048e3495174d88d58ec687"
     },
     {
       "nome": "Utilidades",
@@ -71,16 +71,16 @@
       "tipo": "HTML",
       "caminho": "src/Dominio.html",
       "editor": "Dominio.html",
-      "bytes": 39576,
-      "sha256": "62509dbcb02194077b9df9c23e33acd1b0c5f7d3e7748d901128cf1def2f8030"
+      "bytes": 40536,
+      "sha256": "916881b512cff46858e182c9480c76b2753f7426812fc20e0eb48046393e2b98"
     },
     {
       "nome": "Nucleo",
       "tipo": "HTML",
       "caminho": "src/Nucleo.html",
       "editor": "Nucleo.html",
-      "bytes": 22241,
-      "sha256": "8805cad761bc87fdd0d99d939b1cdf8f756066934c1d0082f40dffa82941ed94"
+      "bytes": 22804,
+      "sha256": "a823de0952ec65445c9191b956f3075cef53dfcc27af5bbf3d061bd589b58ce6"
     },
     {
       "nome": "Componentes",
@@ -143,8 +143,8 @@
       "tipo": "HTML",
       "caminho": "src/FolhaMes.html",
       "editor": "FolhaMes.html",
-      "bytes": 23522,
-      "sha256": "5a5a44e0b9ae775fdbd96408546b1652e56645a85dd78f36cd0d7cf8ce8fbbfc"
+      "bytes": 23551,
+      "sha256": "8b1da878de489946c860cea176bea742771ca3e2e62c4a6fb9574a1e63292130"
     },
     {
       "nome": "FolhaDados",
@@ -159,16 +159,16 @@
       "tipo": "HTML",
       "caminho": "src/FolhaCaixinha.html",
       "editor": "FolhaCaixinha.html",
-      "bytes": 16176,
-      "sha256": "3acc97c0d7efff0252bb53da4941020ebfd9c1b1911ad803fca14609ee33721e"
+      "bytes": 16206,
+      "sha256": "1b90a73f07f043b1296624f4919a76ad47ea2ea5c9fd8f86c58fa988a69c3071"
     },
     {
       "nome": "App",
       "tipo": "HTML",
       "caminho": "src/App.html",
       "editor": "App.html",
-      "bytes": 37655,
-      "sha256": "5586c2ab3764582e16d3c1890cdd60688ba4a569cec0702b5cdca80f78eff637"
+      "bytes": 39931,
+      "sha256": "46afb32f473c5ccfa6a53187ed854a65f44c203f5eb721d927d08a8e5464dbcf"
     },
     {
       "nome": "appsscript",

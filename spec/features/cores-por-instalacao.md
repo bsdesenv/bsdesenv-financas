@@ -161,7 +161,7 @@ Contraste conferido (WCAG 2.2): acento sobre fundo claro de 4,78 a 7,30; branco 
 - R-004: chave nova em `config`, sem coluna nem migração; código antigo ignora `cor`.
 - R-005: nenhum dado pessoal; as paletas são valores fixos.
 - R-008/R-003: `doGet` é leitura pura; nenhuma escrita ou criação de aba no GET.
-- R-012: a entrega termina em 3.9.0 e passa pelo portão de publicação; o instalador publicado é atualizado no mesmo fluxo.
+- R-012: a entrega termina em 3.10.0 e passa pelo portão de publicação; o instalador publicado é atualizado no mesmo fluxo.
 - Privacidade: a escolha não é enviada ao instalador, não é registrada e não sai do navegador do usuário e da planilha dele.
 
 ---
@@ -259,7 +259,7 @@ devs: 1
 - verifica: sh spec/_fontes/verificar-documentacao.sh
 - executor: mecanico
 
-### T-047 — Release 3.9.0 [concluida]
+### T-047 — Release 3.10.0 [concluida]
 - refs: US-023, US-024
 - depende: T-041, T-042, T-046
 - motivo_depende: o release só entra depois da spec e da doc aprovadas em T-046
@@ -267,7 +267,7 @@ devs: 1
 - possui: -
 - le: -
 - contexto: package.json, CHANGELOG.md, spec/convencoes-processo.md
-- prova: package.json e VERSAO_APP em 3.9.0; CHANGELOG com a seção; versao.json regerado; npm test verde
+- prova: package.json e VERSAO_APP em 3.10.0; CHANGELOG com a seção; versao.json regerado; npm test verde
 - verifica: npm test
 - executor: mecanico
 ```

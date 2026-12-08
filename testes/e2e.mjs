@@ -31,12 +31,17 @@ const moeda = (v) => new Intl.NumberFormat('pt-BR', { style: 'currency', currenc
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------- ambiente: servidor + página ---------- */
-function criarAmbiente(abas) {
+// `copiada: false` deixa a cópia da versão por fazer, para os cenários dela; nos outros, o app já abriu uma vez e o cartão do atalho não aparece.
+// A marca de cópia recente (10 min) sai junto: sem isso, a primeira abertura da página mostraria o cartão em todo cenário.
+function criarAmbiente(abas, { copiada = true } = {}) {
   const servidor = criarServidor(abas);
+  if (copiada) { servidor.ctx.carregar(); servidor.planilha.cache.itens.clear(); }
   const amb = { servidor, falhar: false };
   amb.ponte = async (fn, args) => {
     await sleep(25);
     if (amb.falhar) throw new Error('Falha de rede simulada');
+    // Resposta perdida: o servidor executa a `carregar`, mas a página recarregou e nunca recebe o retorno.
+    if (fn === 'carregar' && amb.perderCarregar) { amb.perderCarregar = false; servidor.ctx.carregar(); await new Promise(() => {}); }
     if (typeof servidor.ctx[fn] !== 'function') throw new Error('função inexistente: ' + fn);
     return servidor.ctx[fn](...args);
   };
@@ -2273,7 +2278,7 @@ await caso('3.1.0 recorrências: criar pela categoria, plano vem da recorrência
   await p.evaluate(() => abrirCategoria('aluguel', 2026, 11)); await folhaAberta(p);
   assert.ok(await p.$('#fc-rec [data-f="rec-nova"]'), 'o bloco Todo mês oferece criar');
   await p.$eval('#fc-rec [data-f="rec-nova"]', (e) => e.click());
-  await p.waitForSelector('#rc-valor');
+  await p.waitForSelector('.folha.aberta #rc-valor');
   await p.type('#rc-valor', '120000'); await p.type('#rc-dia', '25');
   await p.click('#rc-auto');
   await salvarTopo(p); await sincronizado(p);
@@ -2292,7 +2297,7 @@ await caso('3.1.0 recorrências: criar pela categoria, plano vem da recorrência
   await p.evaluate(() => fecharFolha()); await semFolha(p);
   await p.evaluate(() => abrirCategoria('aluguel', 2026, 12)); await folhaAberta(p);
   await p.$eval('#fc-rec [data-f="rec-editar"]', (e) => e.click());
-  await p.waitForSelector('#rc-valor');
+  await p.waitForSelector('.folha.aberta #rc-valor');
   await p.$eval('#rc-valor', (e) => { e.value = ''; });
   await p.type('#rc-valor', '130000');
   await salvarTopo(p);
@@ -2325,7 +2330,7 @@ await caso('3.1.0 recorrências: fim gravado além de 60 meses do começo contin
   await p.evaluate(() => fecharFolha()); await semFolha(p);
   await p.evaluate(() => abrirCategoria('aluguel', 2026, 10)); await folhaAberta(p);
   await p.$eval('#fc-rec [data-f="rec-editar"]', (e) => e.click());
-  await p.waitForSelector('#rc-valor');
+  await p.waitForSelector('.folha.aberta #rc-valor');
   assert.equal(await p.$eval('#rc-fim', (e) => e.value), '202610', 'o fim gravado existe como opção e fica selecionado');
   await salvarTopo(p);
   await p.waitForSelector('#rc-valor', { hidden: true }); await sincronizado(p);
@@ -2345,7 +2350,7 @@ await caso('3.1.0 recorrências: “De mês em diante” numa recorrência que j
   await sincronizado(p);
   await p.evaluate(() => abrirCategoria('aluguel', 2026, 10)); await folhaAberta(p);
   await p.$eval('#fc-rec [data-f="rec-editar"]', (e) => e.click());
-  await p.waitForSelector('#rc-valor');
+  await p.waitForSelector('.folha.aberta #rc-valor');
   await p.$eval('#rc-valor', (e) => { e.value = ''; });
   await p.type('#rc-valor', '130000');
   await salvarTopo(p);
@@ -2565,7 +2570,8 @@ await caso('3.1.0 parcelas: “1200x10” abre o Novo já parcelado; editar “n
   assert.ok(a.linhas().some((l) => l[0] !== 'pb' && l[1] === 2026 && l[2] === 12 && l[3] === 1 && l[6] === 5000), 'cópia em dezembro, dia 1');
   // Repetir todo mês: abre a recorrência já preenchida e fecha o editar ao criar
   await p.evaluate(() => abrirEditar('pb')); await folhaAberta(p);
-  await p.click('[data-f="todo-mes"]'); await p.waitForSelector('#rc-valor');
+  // Espera a folha da recorrência abrir: antes disso, salvarTopo pegaria o Editar de baixo e o salvar dele fecharia a de cima.
+  await p.click('[data-f="todo-mes"]'); await p.waitForSelector('.folha.aberta #rc-valor');
   assert.equal(numDe(await p.$eval('#rc-valor', (e) => e.value)), 5000);
   await salvarTopo(p); await semFolha(p); await sincronizado(p);
   assert.equal(recsDe(a).length, 1, 'recorrência criada a partir do lançamento');
@@ -3559,7 +3565,7 @@ await caso('3.2.0 recorrência: mover “A partir de” para depois do “Até�
   const p = await abrir(a, PC, montarPagina(a, 'recorrencia-inicio-depois-do-fim'));
   await pronto(p);
   await p.evaluate(() => abrirRecorrencia({ cid: 'aluguel', ano: 2026, mes: 11, aoSalvar: () => {} }));
-  await p.waitForSelector('#rc-valor');
+  await p.waitForSelector('.folha.aberta #rc-valor');
   await p.type('#rc-valor', '80000');
   await p.select('#rc-fim', '202612');
   await p.select('#rc-ini', '202701');
@@ -4256,6 +4262,99 @@ await caso('3.3.0 Ajustes no PC: índice à esquerda, seção à direita, começ
   await p.$eval('.lat-item[data-tela="ajustes"]', (e) => e.click()); await sleep(250);
   assert.equal(await p.$eval('.aj-secao h2', (e) => e.textContent), 'Geral');
   await p.close();
+});
+
+await caso('3.9.0 cópia: primeiro uso de um endereço novo copia a planilha e mostra o cartão do atalho uma única vez', async () => {
+  const a = criarAmbiente(abasDoBackup(exemplo), { copiada: false });
+  const p = await abrir(a, CEL, montarPagina(a, 'copia-cartao'));
+  await pronto(p); await folhaAberta(p);
+  assert.equal(await p.$eval('.folha.aberta h2', (e) => e.textContent), 'Apague o atalho do app antigo e use este');
+  assert.equal(a.servidor.planilha.copias.length, 1, 'a cópia saiu na abertura');
+  assert.match(await p.$eval('.folha.aberta .folha-corpo', (e) => e.textContent), /Apague só o atalho\. Não exclua nada em script\.google\.com: o Google apagaria a sua planilha junto, sem volta\./);
+  assert.match(a.servidor.planilha.copias[0].nome, /^Finanças — cópia antes da \d+\.\d+\.\d+ \(\d{2}\/\d{2}\/\d{4}\)$/);
+  await p.$eval('.folha.aberta [data-f="fechar"]', (e) => e.click());
+  await esperar(async () => (await p.$('.folha.aberta')) === null);
+  await p.reload({ waitUntil: 'domcontentloaded' });
+  await pronto(p); await sleep(400);
+  assert.equal(await p.$('.folha.aberta'), null, 'não volta ao reabrir');
+  assert.equal(a.servidor.planilha.copias.length, 1, 'uma cópia por versão');
+});
+
+await caso('3.9.1 cópia: a página recarrega durante a cópia, a resposta se perde e o cartão do atalho sai ao abrir de novo, uma vez', async () => {
+  const a = criarAmbiente(abasDoBackup(exemplo), { copiada: false });
+  a.perderCarregar = true;
+  const p = await abrir(a, CEL, montarPagina(a, 'copia-recarga'));
+  await esperar(async () => a.servidor.planilha.copias.length === 1);
+  assert.equal(await p.$('.folha.aberta'), null, 'a resposta nunca chegou: sem cartão');
+  await p.reload({ waitUntil: 'domcontentloaded' });
+  await pronto(p); await folhaAberta(p);
+  assert.equal(await p.$eval('.folha.aberta h2', (e) => e.textContent), 'Apague o atalho do app antigo e use este');
+  assert.equal(a.servidor.planilha.copias.length, 1, 'a segunda carregar não copiou de novo');
+  await p.$eval('.folha.aberta [data-f="fechar"]', (e) => e.click());
+  await esperar(async () => (await p.$('.folha.aberta')) === null);
+  await p.reload({ waitUntil: 'domcontentloaded' });
+  await pronto(p); await sleep(400);
+  assert.equal(await p.$('.folha.aberta'), null, 'o cartão não volta depois de visto');
+});
+
+await caso('3.9.0 cópia: quem já usava este endereço não vê o cartão na atualização seguinte', async () => {
+  const a = criarAmbiente(abasDoBackup(exemplo));
+  const p = await abrir(a, CEL, montarPagina(a, 'copia-sem-cartao'));
+  await pronto(p); await sleep(600);
+  const config = a.servidor.planilha.abas.get('config');
+  config.dados = config.dados.filter((l) => !String(l[0]).startsWith('copia:'));
+  await p.reload({ waitUntil: 'domcontentloaded' });
+  await pronto(p); await sleep(400);
+  assert.equal(a.servidor.planilha.copias.length, 2, 'a cópia da nova versão saiu');
+  assert.equal(await p.$('.folha.aberta'), null, 'com cache do app neste endereço, não é o primeiro uso');
+});
+
+await caso('3.9.0 cópia: se a cópia falha o app abre só para ver e Tentar de novo refaz a cópia', async () => {
+  const a = criarAmbiente(abasDoBackup(exemplo), { copiada: false });
+  a.servidor.planilha.falhas.copia = 'Drive cheio';
+  const p = await abrir(a, CEL, montarPagina(a, 'copia-falha'));
+  await pronto(p);
+  await p.waitForSelector('.aviso .aviso-acao');
+  assert.match(await p.$eval('.aviso .aviso-txt', (e) => e.textContent), /Drive cheio/);
+  assert.equal(await p.$eval('.aviso .aviso-acao', (e) => e.textContent), 'Tentar de novo');
+  assert.equal(await p.$('.folha.aberta'), null, 'sem cartão enquanto a cópia não saiu');
+  const antes = a.linhas().length;
+  const cid = await p.evaluate(() => S.dados.categorias.find((c) => c.grupo === 'variavel').id);
+  await p.evaluate((c) => registrar({ t: 'lanc', l: { id: 'zz1', ano: 2026, mes: 11, dia: 3, categoriaId: c, descricao: 'x', valor: 10 } }), cid);
+  await sleep(900);
+  assert.equal(await p.evaluate(() => S.fila.length), 0, 'a alteração não entra na fila');
+  assert.equal(a.linhas().length, antes, 'nada gravado na planilha');
+  assert.equal(a.servidor.planilha.copias.length, 0);
+  a.servidor.planilha.falhas.copia = null;
+  await p.$eval('.aviso .aviso-acao', (e) => e.click());
+  await p.waitForFunction(() => !S.dados.somenteLeitura, { timeout: 8000 });
+  assert.equal(a.servidor.planilha.copias.length, 1, 'Tentar de novo copiou');
+  await folhaAberta(p);
+  assert.equal(await p.$eval('.folha.aberta h2', (e) => e.textContent), 'Apague o atalho do app antigo e use este');
+  await p.$eval('.folha.aberta [data-f="fechar"]', (e) => e.click());
+  await esperar(async () => (await p.$('.folha.aberta')) === null);
+  await p.evaluate((c) => registrar({ t: 'lanc', l: { id: 'zz2', ano: 2026, mes: 11, dia: 3, categoriaId: c, descricao: 'x', valor: 10 } }), cid);
+  await sincronizado(p);
+  assert.equal(a.linhas().length, antes + 1, 'depois da cópia grava');
+});
+
+await caso('3.9.0 tolera: categoria apagada em recorrência e na economia, e resgate negativo, não quebram o app', async () => {
+  const dados = JSON.parse(JSON.stringify(exemplo));
+  const abas = abasDoBackup(dados);
+  abas.config.push(['categoriaGuardar', 'sumiu'], ['categoriaResgate', 'sumiu2']);
+  abas.recorrencias = [
+    ['id', 'categoriaId', 'descricao', 'valor', 'dia', 'inicio', 'fim', 'ativa', 'automatico'],
+    ['rorf', 'sumiu', 'Academia', 90, 5, 202601, '', 1, 0],
+  ];
+  abas.caixinha = [['id', 'ano', 'mes', 'dia', 'descricao', 'valor'], ['cfora1', 2026, 5, 1, 'Fora', 100]];
+  const a = criarAmbiente(abas);
+  const p = await abrir(a, CEL, montarPagina(a, 'tolera-2x'));
+  await pronto(p);
+  assert.deepEqual(p.erros, []);
+  assert.equal(await p.evaluate(() => S.dados.recorrencias.length), 0);
+  await p.evaluate(() => irPara('mes', { historico: false })); await sleep(300);
+  assert.equal(await p.$('#carga:not([hidden])'), null, 'a tela do Mês abre');
+  assert.deepEqual(p.erros, []);
 });
 
 await caso('nenhum erro de JavaScript em nenhuma página', async () => {

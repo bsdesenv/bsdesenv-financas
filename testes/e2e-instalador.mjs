@@ -308,6 +308,62 @@ await caso('instalador aberto num projeto que já tem cópia: oferece voltar', a
   await p.close();
 });
 
+const ID_PLANILHA = 'MINHAPLANILHAFAKE1111111';
+const LINK_PLANILHA = `https://docs.google.com/spreadsheets/d/${ID_PLANILHA}/edit?usp=sharing`;
+
+await caso('?atualizar=1: abre em "Já uso o Finanças", valida o link e liga o app novo à planilha (PC e celular)', async () => {
+  for (const movel of [false, true]) {
+    const p = await abrir('ja-uso', { movel });
+    exige(/Já uso o Finanças/.test(await texto(p)) && /Passo 3 de 4/.test(await texto(p)), 'abre na tela do caminho A, passo 3 de 4');
+    exige(/Colar o link/.test(await p.evaluate(() => document.body.textContent)), 'a trilha chama o passo de "Colar o link"');
+    exige(/Manter o endereço atual \(no computador\)/.test(await p.$eval('#recuperar', (d) => d.innerText)), 'o caminho B segue à vista');
+    /* link inválido: erro no campo e nada é chamado */
+    await p.type('#planilha-link', 'https://example.com/nada');
+    await p.click('#ja-uso-ir');
+    exige(/Não achei o link de uma planilha/.test(await p.$eval('#planilha-erro', (e) => e.textContent)) && !(await p.$eval('#planilha-erro', (e) => e.hidden)), 'erro do link');
+    exige(!(await log(p)).includes('conferirPlanilha'), 'link inválido não chama o servidor');
+    /* link válido */
+    await p.$eval('#planilha-link', (i) => { i.value = ''; });
+    await p.type('#planilha-link', LINK_PLANILHA);
+    await p.click('#ja-uso-ir');
+    await esperarTexto(p, /Pronto! O app novo está ligado à sua planilha/);
+    exige((await log(p)).filter((f) => f !== 'estado').join() === 'conferirPlanilha,criarProjeto,publicarApp', 'ordem das chamadas: ' + (await log(p)));
+    exige((await p.evaluate(() => window.__args.criarProjeto)).join() === `${ID_PLANILHA},3.5.0,true`, 'criarProjeto recebeu a planilha e o sinal de planilha da pessoa');
+    exige((await p.evaluate(() => window.__args.publicarApp))[3] === true, 'publicarApp recebeu o sinal de planilha da pessoa');
+    exige(/apague o atalho do app antigo/.test(await texto(p)) && /não verificou este app/.test(await texto(p)), 'aviso do atalho antigo e do Google');
+    exige(/Não exclua nada em script\.google\.com/.test(await texto(p)) && /apagaria a planilha junto/.test(await texto(p)), 'aviso de não excluir o app antigo, só no caminho A');
+    exige(await p.$eval('#abrir-app', (a) => a.href) === URL_APP, 'link do app novo');
+    await p.close();
+  }
+});
+
+await caso('"Já uso o Finanças" também aparece na tela do nome, e "Instalar do zero" volta a ela', async () => {
+  const p = await abrir('pronto-para-instalar');
+  await p.click('#ja-uso');
+  await esperarTexto(p, /Link da planilha \(ou só o ID\)/);
+  exige(/Criar o app novo/.test(await p.$eval('#acao', (e) => e.innerText)), 'botão principal');
+  await p.click('#ja-uso-novo');
+  await esperarTexto(p, /Escolha o nome da planilha/);
+  await p.close();
+});
+
+await caso('"Já uso" com falha no publicar: não fala em lixeira nem em apagar, e tentar de novo retoma da etapa', async () => {
+  const p = await abrir('ja-uso-erro');
+  await p.type('#planilha-link', ID_PLANILHA);
+  await p.click('#ja-uso-ir');
+  await p.waitForSelector('.erro-bloco', { timeout: 8000 });
+  const t = await texto(p);
+  exige(/Parou em: Publicar/.test(t) && /Sua planilha e seus dados continuam como estavam/.test(t), 'etapa e garantia');
+  exige(/Seus dados não foram tocados\. Um projeto novo pode ter ficado ligado à planilha; a nova tentativa o reaproveita\./.test(t), 'o que foi desfeito');
+  exige(!/Apague a planilha|lixeira/i.test(t), 'sem ordem de apagar nem lixeira');
+  await p.click('#erro-repetir');
+  await p.waitForFunction(() => window.__log.filter((f) => f === 'publicarApp').length === 2 && document.querySelector('.erro-bloco'), { timeout: 8000 });
+  const l = await log(p);
+  exige(l.filter((f) => f === 'conferirPlanilha').length === 1 && l.filter((f) => f === 'criarProjeto').length === 1, 'retoma da etapa que falhou: ' + l);
+  exige(!(await log(p)).includes('desfazerInstalacao'), 'não tenta desfazer nada');
+  await p.close();
+});
+
 await browser.close();
 preview.kill();
 console.log(falhas ? `\n${falhas} caso(s) falharam` : '\nTodos os casos passaram');

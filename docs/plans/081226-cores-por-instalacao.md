@@ -61,7 +61,7 @@ Cálculo WCAG 2.2 nos pares que existem hoje:
 5. **CSS:** cinco paletas em `[data-cor]` (clara, escura pela mídia e escura pelo `data-tema`), com tokens de marca (acento, fraco, forte, marca-2/marca-3, herói). Os roxos fixos de hoje (logo, botão primário, botão +, herói, fundo ambiente, barra de destaque) passam a usar os tokens. O azul continua sendo o padrão dos tokens atuais, com o gradiente do botão e do logo um passo mais escuro para passar AA.
 6. **Ícones:** quatro PNGs novos de 192×192 em `docs/img/` (`icone-verde-192.png`, `icone-roxo-192.png`, `icone-laranja-192.png`, `icone-rosa-192.png`); o azul continua `icone-192.png`. Um gerador em `testes/gerar-icones.mjs` reproduz os cinco a partir da tabela; `testes/e2e.mjs --prints` continua regerando o azul.
 7. **Testes:** servidor (favicon, precedência, validação da config); um teste de contrato do CSS (as cinco paletas e nenhum hex de marca fora delas); e2e do app (Ajustes, URL no primeiro acesso, temas claro/escuro); e2e do instalador (link/QR/cópia com `?cor=`, e nenhuma cor nas chamadas ao servidor); versão.
-8. **Docs, spec e release:** INSTALAR, USAR, ARQUITETURA, a página "Antes de começar", a nota de privacidade e a spec; versão 3.9.0; publicar o instalador e atualizar `instalador/publicado.json` depois do merge.
+8. **Docs, spec e release:** INSTALAR, USAR, ARQUITETURA, a página "Antes de começar", a nota de privacidade e a spec; versão 3.10.0; publicar o instalador e atualizar `instalador/publicado.json` depois do merge.
 
 A tabela executável das paletas e os critérios de aceite estão em `spec/features/cores-por-instalacao.md`.
 
@@ -88,7 +88,7 @@ A tabela executável das paletas e os critérios de aceite estão em `spec/featu
 
 ## Rollback
 
-Reverter o commit/tag 3.9.0. A chave `cor` fica na planilha e é ignorada pelo código anterior; nenhum dado financeiro muda. Os quatro PNGs novos podem ficar em `docs/img/` sem uso. O instalador volta a ser o publicado anteriormente, reposto pelo mesmo fluxo de publicação. Não há código morto a remover: os hex fixos saem no próprio diff das paletas.
+Reverter o commit/tag 3.10.0. A chave `cor` fica na planilha e é ignorada pelo código anterior; nenhum dado financeiro muda. Os quatro PNGs novos podem ficar em `docs/img/` sem uso. O instalador volta a ser o publicado anteriormente, reposto pelo mesmo fluxo de publicação. Não há código morto a remover: os hex fixos saem no próprio diff das paletas.
 
 ## O que muda na spec
 
@@ -101,9 +101,11 @@ Reverter o commit/tag 3.9.0. A chave `cor` fica na planilha e é ignorada pelo c
 
 ## Publicação e versão
 
-- `package.json` e `VERSAO_APP` em `3.9.0`; seção `3.9.0 — 2026-12-08` no `CHANGELOG.md`; `npm run versao` para regerar o `versao.json`.
+- `package.json` e `VERSAO_APP` em `3.10.0`; seção `3.10.0 — 2026-12-08` no `CHANGELOG.md`; `npm run versao` para regerar o `versao.json`.
 - Depois do merge: publicar o `instalador/` na conta bsdesenv (implantação central) e atualizar `instalador/publicado.json` no mesmo commit de publicação, como manda a R-012. O app chega aos usuários pela tag e pelo aviso de versão.
 
 Executor: grafo em `spec/features/cores-por-instalacao.md`; um dev.
 
 > Adendo de 08/12/2026: a pedido do usuário, o roxo saiu das cinco paletas e entrou o dourado (id `dourado`; valores e ícone na feature). O restante do plano continua.
+
+> Adendo de 08/12/2026: a 3.9.0 e a 3.9.1 já estavam ocupadas pela frente de atualização manual; esta entrega foi integrada sobre a 3.9.1 e saiu na 3.10.0.

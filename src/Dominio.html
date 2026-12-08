@@ -743,6 +743,8 @@ function alocarResgates(entradas, resgates) {
     const ate = (sobras.get(x.ano) || []).filter((s) => s.mes < x.mes).reduce((a, s) => a + s.c, 0);
     const disponivel = Math.max(0, ate - (usada.get(x.ano) || 0));
     const valor = centavos(x.r.valor);
+    // Resgate não positivo (o app 2.x aceita): fica como renda comum, sem usar sobra.
+    if (!(valor > 0)) { saida.set(x.r.id, { sobra: 0, extra: valor / 100 }); continue; }
     const sobra = Math.min(valor, disponivel);
     usada.set(x.ano, (usada.get(x.ano) || 0) + sobra);
     saida.set(x.r.id, { sobra: sobra / 100, extra: (valor - sobra) / 100 });
@@ -751,15 +753,26 @@ function alocarResgates(entradas, resgates) {
 }
 /** Nenhum ponto do saldo corrido (entradas e resgates na ordem do contrato) fica abaixo de zero. */
 function saldoCorridoOk(entradas, resgates) {
+  if ((resgates || []).some((r) => !(centavos(r.valor) > 0))) return false;
   let saldo = 0;
   for (const e of eventosCaixinha(entradas, resgates)) { saldo += e.c; if (saldo < 0) return false; }
   return true;
+}
+/** Menor ponto do saldo corrido, em centavos (0 se nunca fica abaixo). Resgate não positivo é ignorado. */
+function menorSaldoCaixinha(entradas, resgates) {
+  let saldo = 0; let menor = 0;
+  for (const e of eventosCaixinha(entradas, (resgates || []).filter((r) => centavos(r.valor) > 0))) { saldo += e.c; if (saldo < menor) menor = saldo; }
+  return menor;
+}
+/** A mudança nas entradas é aceita se o saldo corrido fica em ordem ou, já negativo pelo app 2.x, se não piora. */
+function saldoCaixinhaAceita(antes, depois, resgates) {
+  return saldoCorridoOk(depois, resgates) || menorSaldoCaixinha(depois, resgates) >= menorSaldoCaixinha(antes, resgates);
 }
 /** Maior valor que um resgate pode ter na posição dada: o menor saldo corrido dali em diante, sem o resgate de mesmo id. Nunca negativo. */
 function folgaCaixinha(entradas, resgates, pos) {
   const alvo = { ano: Number(pos.ano), mes: Number(pos.mes), dia: Number(pos.dia) || 0, peso: 1, id: String(pos.id) };
   let saldo = 0; let menor = null;
-  for (const e of eventosCaixinha(entradas, resgates, pos.id)) {
+  for (const e of eventosCaixinha(entradas, (resgates || []).filter((r) => centavos(r.valor) > 0), pos.id)) {
     if (ordemCaixinha(e, alvo) >= 0 && menor === null) menor = saldo;
     saldo += e.c;
     if (menor !== null) menor = Math.min(menor, saldo);

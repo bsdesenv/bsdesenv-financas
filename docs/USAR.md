@@ -236,6 +236,8 @@ A **Caixinha** é um saldo separado, para o dinheiro que você quer deixar fora 
 - Para editar ou apagar um resgate, toque nele na caixinha. No Extrato, ele abre só para leitura, com **Abrir caixinha**. Todo gravar oferece **Desfazer**.
 - Fechar o mês de novo regrava o movimento de fechamento. Trocar o destino remove o anterior: **Levar** e **Caixinha** são exclusivos.
 
+Se o app antigo deixou um resgate negativo, ou o saldo já está negativo, a caixinha e o fechamento do mês continuam funcionando. O app só não deixa o saldo piorar.
+
 ### Extrato
 
 Todos os lançamentos, agrupados por dia, com busca (no computador: tecla `/`) e filtros numa linha só: **Tudo**, **Saídas**, **Rendas** e **Categoria**. Toque num lançamento para editar, duplicar ou apagar. O botão com a seta para cima, ao lado da busca (**Importar extrato**), traz lançamentos de um arquivo do banco (veja **Importar extrato**).
@@ -357,6 +359,12 @@ Pode continuar lançando. O app guarda no aparelho, mostra "Sem conexão" e envi
 ## Celular e computador ao mesmo tempo
 
 Pode usar os dois. Cada aparelho envia só o que mudou, então um não apaga o que o outro fez. Ao voltar para a aba do app, ele busca as novidades da planilha.
+
+## Versão nova
+
+**Cópia de segurança.** Na primeira abertura de cada versão nova, o app faz sozinho uma cópia da planilha no seu Drive: "Finanças — cópia antes da X.Y.Z (dd/mm/aaaa)". Se não conseguir (com o Drive cheio, por exemplo), mostra **Só leitura** e o motivo. Dá para ver tudo, mas não lançar. Libere espaço e toque em **Tentar de novo**. As cópias antigas podem ser apagadas quando você quiser.
+
+**Endereço novo.** Quem atualizou por **Já uso o Finanças** ganha um endereço novo. Na primeira abertura, o app mostra uma vez o cartão "Apague o atalho do app antigo e use este", mesmo que a página recarregue durante a cópia. O cartão também lembra de não excluir nada em script.google.com. O app antigo ainda lança na mesma planilha, mas não tem as contas novas.
 
 ## Atalhos
 

@@ -9,7 +9,11 @@ Entra aqui o termo que um recém-chegado entenderia errado, e principalmente **o
 | **disponível** | Renda do mês − o que já saiu − o que ainda está reservado (contas a pagar + planos restantes). Gastar dentro de um plano não muda o disponível. |
 | **liberar** | Encerrar uma despesa no mês (marca `encerrada:AAAA-MM:<id>`): o que faltava do plano deixa de ser reservado e volta ao **disponível**; o plano continua gravado e o mês fecha no que foi gasto. Na renda, a mesma marca se chama **Não vem mais**. |
 | **renda** | Entrada de dinheiro do mês. Pode ser prevista e recebida parcialmente; receber parte de uma renda prevista não altera o disponível. |
+| **cópia da planilha** | Cópia da planilha inteira que o app faz sozinho na primeira abertura de cada versão, antes de ler (`copia:X.Y.Z` na `config`; R-013). Não é a **cópia antes de atualizar**, que é uma versão do código do projeto, feita pelo instalador. |
+| **só leitura** | Modo em que o app abre quando a cópia da planilha falha: lê sem criar aba, não grava e oferece **Tentar de novo**. |
 | **cópia antes de atualizar** | Versão do projeto Apps Script que o instalador cria antes de trocar o código, com descrição "Cópia antes de atualizar para X". É o único alvo aceito por "Voltar para a versão anterior". Não é backup dos dados: os dados ficam na planilha e não mudam. |
+| **caminho A** | Atualização de quem instalou à mão antes da 2.7, pelo botão **Já uso o Finanças** (`?atualizar=1`): o instalador cria um projeto novo ligado à mesma planilha e publica um endereço novo. Funciona no celular. A planilha nunca vai para a lixeira (R-014). |
+| **caminho B** | Atualização no lugar: o instalador troca o código do projeto que já existe e mantém o endereço. É o "Atualizar agora" do app e, para quem instalou à mão, o "Manter o endereço atual (no computador)". |
 | **fixo** | Categoria de despesa que se repete todo mês (ex.: aluguel, internet). Um dos valores de `GRUPOS`. |
 | **variável** | Categoria de despesa que varia de mês a mês (ex.: mercado, lazer). Um dos valores de `GRUPOS`. |
 | **economia** | Categoria de despesa negativa/sobra guardada no mês. Fechamento do mês guarda a sobra realizada aqui. |

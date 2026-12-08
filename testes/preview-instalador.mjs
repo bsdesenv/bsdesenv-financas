@@ -13,6 +13,8 @@
  *   instalar-erro        como o anterior, mas criarProjeto() falha (o servidor já mandou a planilha à lixeira)
  *   instalar-erro-planilha  como o anterior, mas criarPlanilha() falha (nada a desfazer)
  *   instalar-sem-permissao  criarPlanilha() falha por falta de autorização; o estado() seguinte passa a pedir o passo 1
+ *   ja-uso               como pronto-para-instalar, mas aberto com ?atualizar=1 ("Já uso o Finanças": link da planilha, app novo)
+ *   ja-uso-erro          como o anterior, mas publicarApp() falha com a mensagem do caminho A (a planilha da pessoa não é tocada)
  *   erro-estado          estado() falha (bloco de erro)
  *   atualizar            instalação existente (?script= vem fixo) com versão nova publicada, sem cópia de segurança
  *   atualizar-copia      o mesmo, com alvo.copia = { numero: 8, ... } (oferece "Voltar para a versão anterior")
@@ -32,7 +34,7 @@ const argSaida = process.argv.find((a) => a.startsWith('--saida='));
 const SAIDA = argSaida ? path.resolve(argSaida.slice('--saida='.length)) : path.join(RAIZ, 'testes', 'saida', 'preview-instalador');
 const ID_SCRIPT = 'AKfycbxFAKEscriptFAKEscriptFAKE0001';
 const ID_IMPL = 'AKfycbxFAKEimplantacaoFAKE0000002';
-const CENARIOS = ['autorizar', 'sem-api', 'pronto-para-instalar', 'instalar-erro', 'instalar-erro-planilha', 'instalar-sem-permissao', 'erro-estado', 'atualizar', 'atualizar-copia'];
+const CENARIOS = ['autorizar', 'sem-api', 'pronto-para-instalar', 'instalar-erro', 'instalar-erro-planilha', 'instalar-sem-permissao', 'erro-estado', 'atualizar', 'atualizar-copia', 'ja-uso', 'ja-uso-erro'];
 
 const modelo = fs.readFileSync(path.join(RAIZ, 'instalador', 'Index.html'), 'utf8');
 const qr = fs.readFileSync(path.join(RAIZ, 'instalador', 'Qr.html'), 'utf8');
@@ -43,6 +45,7 @@ function pagina(cenario) {
   return modelo
     .replace('<?= script ?>', atualizar ? ID_SCRIPT : '')
     .replace('<?= implantacao ?>', atualizar ? ID_IMPL : '')
+    .replace('<?= atualizar ?>', cenario.startsWith('ja-uso') ? '1' : '')
     .replace("<?!= incluir_('Qr') ?>", () => qr)
     .replace('<head>', () => `<head><script>${ponte(cenario)}</script>`);
 }
@@ -84,11 +87,16 @@ function ponte(cenario) {
       if (cenario === 'instalar-erro-planilha') throw new Error('Error: O Google recusou criar a planilha (HTTP 403).');
       return { planilhaId: 'PLANILHAFAKE0001', planilhaUrl: 'https:\\/\\/docs.google.com/spreadsheets/d/FAKE/edit', nome: nome };
     },
-    criarProjeto: function () {
+    conferirPlanilha: function (texto) {
+      var m = /[A-Za-z0-9_-]{20,}/.exec(texto);
+      return { planilhaId: m[0], planilhaUrl: 'https:\\/\\/docs.google.com/spreadsheets/d/' + m[0] + '/edit', versao: versao.versao, arquivos: 5, reaproveita: false };
+    },
+    criarProjeto: function (planilhaId, v, daPessoa) {
       if (cenario === 'instalar-erro') throw new Error('Error: A instalação não terminou: o Google recusou o envio do código (HTTP 403). Nada ficou no seu Drive.');
       return { scriptId: ${JSON.stringify(ID_SCRIPT)} };
     },
-    publicarApp: function () {
+    publicarApp: function (planilhaId, scriptId, v, daPessoa) {
+      if (cenario === 'ja-uso-erro') throw new Error('Error: A atualização não terminou: O Google está ocupado; tente de novo em instantes. Sua planilha e seus dados continuam como estavam. Tente de novo: o instalador reaproveita o que já criou.');
       return { versao: versao.versao, appUrl: url, planilhaUrl: 'https:\\/\\/docs.google.com/spreadsheets/d/FAKE/edit', editorUrl: 'https:\\/\\/script.google.com/home/projects/FAKE/edit', scriptId: ${JSON.stringify(ID_SCRIPT)} };
     },
     desfazerInstalacao: function () { return { limpou: true }; },

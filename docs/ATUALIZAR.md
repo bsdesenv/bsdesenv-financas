@@ -5,7 +5,7 @@
 
 Se você copiou os arquivos à mão, siga estes passos. Pode ser no celular ou no computador. Seus dados ficam na planilha.
 
-1. Abra o site **financas.bsdesenv.com.br** e toque em **Já uso o Finanças**.
+1. Abra o site **financas.bsdesenv.com.br** e toque em **Já uso o Finanças**, lá embaixo.
 2. Autorize com a mesma conta Google da planilha.
 3. Cole o link da planilha. Para achar: abra a planilha (no app antigo, **Ajustes › Abrir a planilha**) e toque em ⋮ › **Compartilhar** › **Copiar link**.
 4. Toque em **Criar o app novo** e espere aparecer "Pronto! O app novo está ligado à sua planilha".

@@ -161,7 +161,7 @@ Mandar só depois da fase 5.
 
 > Oi! O Finanças agora se atualiza sozinho. Para passar para a versão nova sem perder nada:
 >
-> 1. Abra **financas.bsdesenv.com.br** (pode ser no celular) e toque em **Já uso o Finanças**.
+> 1. Abra **financas.bsdesenv.com.br** (pode ser no celular) e toque em **Já uso o Finanças**, lá embaixo.
 > 2. Siga os passos. Leva uns 3 minutos.
 >
 > Seus lançamentos continuam onde estão, e o app faz sozinho uma cópia de segurança da planilha. No fim, aparece o endereço do app novo: ponha na tela inicial e apague o atalho antigo. Não exclua nada em script.google.com: o Google apagaria a planilha junto.

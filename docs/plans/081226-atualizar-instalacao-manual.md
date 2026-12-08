@@ -1,7 +1,7 @@
 # Atualizar sozinho quem instalou o Finanças à mão
 
 > Plano de 08/12/2026.
-> Status: fase 0 (prova técnica) concluída em 08/12/2026, com tudo passando. Fases 1 a 5 executadas em 08/12/2026: versão 3.9.0 no main e instalador publicado na implantação 10. Fase 6 (3.9.1) em execução.
+> Status: fase 0 (prova técnica) concluída em 08/12/2026, com tudo passando. Fases 1 a 5 executadas em 08/12/2026: versão 3.9.0 no main e instalador publicado na implantação 10. Fase 6 executada em 08/12/2026: versão 3.9.1 no main e instalador na implantação 11, com teste ao vivo.
 > Revisado no mesmo dia, depois de duas observações do usuário: "hoje todo mundo usa celular" e "fazer a cópia é obrigação do script".
 > Ajustado com o levantamento do código: a leitura já grava, a mensagem de falha do instalador e o app antigo, que regrava as abas.
 > Lista executável: `spec/features/atualizar-instalacao-manual.md`.
@@ -164,6 +164,14 @@ Pedida em 08/12/2026, depois do teste ao vivo. Fecha as duas pendências que o t
 - **Aviso de não excluir** (`src/App.html`, `instalador/Index.html`): o cartão do atalho e a tela final do caminho A dizem para não excluir nada em script.google.com, porque o Google apaga a planilha junto.
 - **Site:** o botão "Já uso o Finanças" saiu do topo e ficou só no fim da página (caso raro), já no main.
 - **Publicação:** portão, main (o CI cria a tag v3.9.1) e instalador na implantação 11, pelo mesmo caminho da fase 5. Teste ao vivo na conta de teste: recarregar durante a cópia e conferir o cartão e a tela final.
+- **Achado no portão:** o e2e instável "3.1.0 parcelas … Duplicar" era corrida do teste. Ele esperava só o `#rc-valor` existir, e o `salvarTopo` pegava o Editar de baixo. Com a espera pela folha aberta, passou 12 de 12 e saiu da Q-003.
+
+### Teste ao vivo da 3.9.1 (08/12/2026, depois da fase 6)
+
+- Instalador na implantação 11: o "Já uso o Finanças" com a planilha da prova reaproveitou o projeto do teste anterior, no mesmo endereço, e passou o app para a 3.9.1. A tela final traz o aviso "Não exclua nada em script.google.com".
+- A primeira abertura fez a cópia da 3.9.1. Com o cache local do app apagado, como quem fechou a página durante a cópia, a recarga mostrou o cartão do atalho com o aviso novo. O cache do script funcionou sem pedir permissão.
+- Na planilha, só a `config` mudou: ganhou uma linha `copia:3.9.1`, sem segunda cópia. As abas de dados ficaram iguais, aba por aba.
+- Limpeza: a cópia da 3.9.1 foi para a lixeira; o projeto do teste ficou, pelo mesmo motivo do teste anterior. O instalador seguiu intacto.
 
 ## 8. Mensagem para as pessoas
 

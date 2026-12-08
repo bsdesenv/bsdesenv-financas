@@ -1,7 +1,7 @@
 # Feature: Atualizar sozinho quem instalou o Finanças à mão
 
 > status: pronta
-> Nota: plano em `docs/plans/081226-atualizar-instalacao-manual.md`. Fase 0 (prova técnica) concluída em 08/12/2026; fases 1 a 5 executadas (3.9.0, implantação 10); fase 6 (3.9.1) em execução.
+> Nota: plano em `docs/plans/081226-atualizar-instalacao-manual.md`. Fase 0 (prova técnica) concluída em 08/12/2026; fases 1 a 5 executadas (3.9.0, implantação 10); fase 6 executada (3.9.1, implantação 11).
 
 ## Contexto
 
@@ -256,7 +256,7 @@ motivo_serial: a fase 0 é a única tarefa da onda 1 e já está concluída; as 
 - executor: pleno
 - decidir: como o mock simula o cache do script e como o teste reproduz a resposta perdida da primeira `carregar`
 
-### T-048 — Portão, main e instalador na implantação 11 [pendente]
+### T-048 — Portão, main e instalador na implantação 11 [concluida]
 - refs: AC-086
 - depende: T-047
 - motivo_depende: a implantação 11 publica a tela final que a T-047 muda, a partir da tag v3.9.1

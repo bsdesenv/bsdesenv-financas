@@ -100,6 +100,15 @@ São uns 30 minutos no Chrome do VNC, com uma planilha descartável que recebe u
 - O instalador seguiu intacto: `estado()` respondeu ok, na 3.8.2, depois de tudo.
 - Decisão pela tabela: primeira linha. O caminho A usa colar o link, sem seletor e sem nada novo para configurar. O item 3 não precisa rodar.
 
+### Teste ao vivo (08/12/2026, depois da fase 5)
+
+- Caminho A com o instalador publicado na implantação 10 (3.9.0): passa. Mesma conta de teste e mesma planilha da prova. O consentimento do app novo pediu só "planilhas nas quais este aplicativo foi instalado".
+- O app abriu na 3.9.0 com todos os dados e sem "Só leitura". Na planilha, só a `config` mudou: ganhou a linha `copia:3.9.0`.
+- A cópia "Finanças — cópia antes da 3.9.0 (08/12/2026)" saiu idêntica à planilha de antes, aba por aba.
+- O cartão do atalho não saiu: a página recarregou durante a cópia, e a segunda `carregar` achou a cópia pronta (Q-003).
+- Limpeza: a cópia foi para a lixeira. O projeto novo ficou, porque o painel do Apps Script avisa que excluir um projeto vinculado exclui de vez a planilha junto. Por isso o recado e o guia pedem para não excluir nada em script.google.com.
+- O instalador seguiu intacto: "Autorizar" e "Ligar a API" feitos.
+
 ## 7. Mudanças por fase
 
 ### Fase 0 — Prova técnica (seção 6)
@@ -155,7 +164,7 @@ Mandar só depois da fase 5.
 > 1. Abra **financas.bsdesenv.com.br** (pode ser no celular) e toque em **Já uso o Finanças**.
 > 2. Siga os passos. Leva uns 3 minutos.
 >
-> Seus lançamentos continuam onde estão, e o app faz sozinho uma cópia de segurança da planilha. No fim, aparece o endereço do app novo: ponha na tela inicial e apague o atalho antigo.
+> Seus lançamentos continuam onde estão, e o app faz sozinho uma cópia de segurança da planilha. No fim, aparece o endereço do app novo: ponha na tela inicial e apague o atalho antigo. Não exclua nada em script.google.com: o Google apagaria a planilha junto.
 
 ## 9. Riscos e limites
 

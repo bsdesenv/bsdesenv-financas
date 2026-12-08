@@ -12,6 +12,8 @@ Se você copiou os arquivos à mão, siga estes passos. Pode ser no celular ou n
 5. Abra o endereço novo, ponha na tela inicial e apague o atalho do app antigo.
 6. Antes de ler seus dados, o app novo faz sozinho uma cópia da planilha no seu Drive: "Finanças — cópia antes da X.Y.Z (dd/mm/aaaa)".
 
+**Não exclua o projeto do app antigo** em script.google.com. Ele está ligado à mesma planilha, e o Google apaga a planilha junto, sem volta. Basta apagar o atalho.
+
 No computador, quem quer manter o endereço atual usa **Manter o endereço atual (no computador)** e cola o endereço do editor do Apps Script.
 
 ### Se não der certo

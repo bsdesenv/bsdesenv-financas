@@ -218,7 +218,7 @@ motivo_serial: a fase 0 é a única tarefa da onda 1 e já está concluída; as 
 - verifica: grep -q "atualizar=1" docs/index.html && grep -q "Instalei à mão (antes do instalador)" docs/ATUALIZAR.md && grep -q "ATUALIZAR.md" docs/INSTALAR.md
 - executor: mecanico
 
-### T-046 — Portão, merge no main e publicação do instalador [pendente]
+### T-046 — Portão, merge no main e publicação do instalador [concluida]
 - refs: AC-082
 - depende: T-042, T-043, T-044, T-045
 - motivo_depende: a publicação vale só com as fases 1 a 4 prontas; o portão roda o ensaio (T-044) e leva o app (T-042) ao main

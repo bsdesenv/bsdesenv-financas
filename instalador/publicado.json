@@ -1,6 +1,6 @@
 {
-  "ref": "v3.8.2",
-  "implantacao": 9,
+  "ref": "v3.9.0",
+  "implantacao": 10,
   "data": "2026-12-08",
   "nota": "Commit cujo instalador/ está publicado no Google, na implantação única do instalador. Quem publicar o instalador atualiza este arquivo no mesmo commit: o ensaio de atualização (testes/ensaio-atualizacao.test.mjs) testa o instalador do repositório e o publicado."
 }

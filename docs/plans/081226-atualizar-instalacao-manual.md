@@ -1,7 +1,7 @@
 # Atualizar sozinho quem instalou o Finanças à mão
 
 > Plano de 08/12/2026.
-> Status: fase 0 (prova técnica) concluída em 08/12/2026, com tudo passando. Fases 1 a 4 executadas em 08/12/2026 (versão 3.9.0). Fase 5: publicar a 3.9.0 e o instalador na implantação 10.
+> Status: fase 0 (prova técnica) concluída em 08/12/2026, com tudo passando. Fases 1 a 5 executadas em 08/12/2026: versão 3.9.0 no main e instalador publicado na implantação 10.
 > Revisado no mesmo dia, depois de duas observações do usuário: "hoje todo mundo usa celular" e "fazer a cópia é obrigação do script".
 > Ajustado com o levantamento do código: a leitura já grava, a mensagem de falha do instalador e o app antigo, que regrava as abas.
 > Lista executável: `spec/features/atualizar-instalacao-manual.md`.

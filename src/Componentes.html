@@ -11,7 +11,7 @@ function hora(ts) { return new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-d
  * Máscara de centavos nos campos de valor, igual à do teclado do "+": os dígitos se acomodam da
  * direita para a esquerda enquanto se digita (15 → 0,15; 1563 → 15,63) e o campo mostra o valor
  * formatado. Preserva o sinal de estorno e não preenche campo vazio (o limite opcional segue nulo
- * se nada foi digitado). Campos com `data-multi` (sintaxe "10 20,50" e "36*4") ficam de fora.
+ * se nada foi digitado).
  */
 function mascararValor(input) {
   const neg = /^[-−]/.test(input.value);

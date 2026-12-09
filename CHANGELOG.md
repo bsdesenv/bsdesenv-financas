@@ -1,3 +1,10 @@
+## 3.11.1 — 2026-12-09
+
+### Corrigido
+- **Topo da caixinha sem quebra.** Sobra do ano, guardado da meta e renda extra viram linhas de largura inteira; rótulo e valor ficam em uma linha só no celular.
+- **Guardar direto na meta.** Quando falta valor para a meta de economia, o **Plano do mês** mostra **Guardar R$ …** e lança a transferência do que falta, com o vínculo na caixinha e Desfazer.
+- **Máscara no Lançar aqui.** O campo **Valor** do painel da categoria, inclusive Guardar, usa a máscara de centavos e lança um valor por vez; vários valores continuam no **Novo lançamento** no computador.
+
 ## 3.11.0 — 2026-12-09
 
 ### Adicionado

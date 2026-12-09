@@ -397,11 +397,11 @@ function abrirCategoria(cid, ano, mes) {
       el.innerHTML = topoFolha(c.nome, `${GRUPOS[c.grupo]} · ${Mes(mes)} de ${ano}`)
         + '<div class="folha-corpo"><div id="fc-resumo"></div><div class="lista fc-lista" id="fc-lista"></div>'
         + '<div><div class="rotulo" style="margin-bottom:6px">Lançar aqui</div><div class="fc-novo">'
-        + `<label class="sr" for="fc-valor">Valor</label><input class="entrada valor" id="fc-valor" inputmode="decimal" placeholder="Valor" autocomplete="off" data-multi${matchMedia('(pointer: coarse)').matches ? '' : ' data-autofoco'}>`
+        + `<label class="sr" for="fc-valor">Valor</label><input class="entrada valor" id="fc-valor" inputmode="decimal" placeholder="Valor" autocomplete="off"${matchMedia('(pointer: coarse)').matches ? '' : ' data-autofoco'}>`
         + '<label class="sr" for="fc-desc">Descrição</label><input class="entrada" id="fc-desc" placeholder="Descrição" autocomplete="off" maxlength="300">'
         + '<label class="sr" for="fc-dia">Dia</label><input class="entrada" id="fc-dia" inputmode="numeric" placeholder="dia" autocomplete="off" maxlength="2">'
         + `<button type="button" class="botao" data-f="adicionar">${ic('mais', 18)}Adicionar</button></div>`
-        + '<p class="entendi" id="fc-msg" aria-live="polite">Aceita vários valores: “217,93 176,15” ou “36*4”.</p></div>'
+        + '<p class="entendi" id="fc-msg" aria-live="polite">Digite os centavos: 150000 vira R$ 1.500,00.</p></div>'
         + `<div class="fc-plano"${semPlano ? ' hidden' : ''}><label class="campo">Plano de ${MESES[mes - 1]}<input class="entrada valor" id="fc-plano" inputmode="decimal" autocomplete="off"></label>`
         + `<button type="button" class="botao" data-f="repetir">Repetir até dezembro</button></div><p class="sub" id="fc-plano-dica"${semPlano ? ' hidden' : ''}></p><div class="fc-rec" id="fc-rec"${semPlano ? ' hidden' : ''}></div></div>`
         + '<footer class="folha-rodape linha"><span class="rotulo">Total do mês</span><span class="total-rodape" id="fc-total"></span></footer>';
@@ -439,16 +439,14 @@ function abrirCategoria(cid, ano, mes) {
       const estadoFechado = { fechado: null };
       const adicionar = () => {
         const msg = $('#fc-msg', el);
-        const txtValor = $('#fc-valor', el).value;
-        const vs = paraNumeros(txtValor);
-        if (!vs || !vs.length) {
-          msg.textContent = pareceVezes(txtValor) ? 'Para repetir um valor, use *, por exemplo 36*4.' : 'Digite um valor válido, como 32,90 ou 1.500.';
+        const v = paraNumero($('#fc-valor', el).value);
+        if (v === null || v === 0) {
+          msg.textContent = 'Digite um valor válido.';
           msg.className = 'entendi erro'; $('#fc-valor', el).focus(); return;
         }
-        const soma = vs.reduce((a, b) => a + b, 0);
-        if (foraDoNormal(cid, soma) && confirmadoAlto !== soma) {
-          confirmadoAlto = soma;
-          msg.textContent = `${moeda(soma)} é bem mais do que o habitual em ${c.nome}. Confira e toque em Adicionar de novo para lançar.`;
+        if (foraDoNormal(cid, v) && confirmadoAlto !== v) {
+          confirmadoAlto = v;
+          msg.textContent = `${moeda(v)} é bem mais do que o habitual em ${c.nome}. Confira e toque em Adicionar de novo para lançar.`;
           msg.className = 'entendi erro'; return;
         }
         const paraFechado = pedirConfirmacaoFechado([{ ano, mes }], estadoFechado);
@@ -458,12 +456,13 @@ function abrirCategoria(cid, ano, mes) {
         const dia = diaTxt ? Number(diaTxt) : (fase(ano, mes) === 'atual' ? hoje().dia : null);
         if (diaTxt && (!Number.isInteger(dia) || dia < 1 || dia > diasNoMes(ano, mes))) { msg.textContent = 'Dia inválido para este mês.'; msg.className = 'entendi erro'; return; }
         const desc = $('#fc-desc', el).value.trim();
-        const ids = vs.map((v) => { const id = novoId(); registrar({ t: 'lanc', l: { id, ano, mes, dia, categoriaId: cid, descricao: desc, valor: v } }); return id; });
+        const id = novoId();
+        registrar({ t: 'lanc', l: { id, ano, mes, dia, categoriaId: cid, descricao: desc, valor: v } });
         estadoFechado.fechado = null;
         atualizarFechamento(ano, mes);
         $('#fc-valor', el).value = ''; $('#fc-desc', el).value = '';
-        msg.textContent = `${ids.length > 1 ? ids.length + ' lançamentos adicionados' : 'Adicionado'}: ${moeda(vs.reduce((a, b) => a + b, 0))}.`; msg.className = 'entendi';
-        aviso(`Lançado em ${c.nome}: ${moeda(vs.reduce((a, b) => a + b, 0))}`, { acao: 'Desfazer', fn: () => { ids.forEach((id) => registrar({ t: 'lanc-', id })); atualizarFechamento(ano, mes); } });
+        msg.textContent = `Adicionado: ${moeda(v)}.`; msg.className = 'entendi';
+        aviso(`Lançado em ${c.nome}: ${moeda(v)}`, { acao: 'Desfazer', fn: () => { registrar({ t: 'lanc-', id }); atualizarFechamento(ano, mes); } });
         $('#fc-valor', el).focus();
       };
       el.addEventListener('click', (e) => {

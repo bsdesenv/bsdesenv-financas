@@ -1362,7 +1362,7 @@ button.onde-linha:hover { background: var(--cartao-2); }
 .cx-cartao-dir strong { font-size: 1.125rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cx-cartao-abrir { display: inline-flex; align-items: center; gap: 2px; font-size: 0.75rem; font-weight: 600; color: var(--acento-forte); }
 .cx-saldo { display: flex; flex-direction: column; gap: 3px; padding: 2px 0 12px; border-bottom: 1px solid var(--linha-2); }
-.cx-saldo > div { display: flex; align-items: baseline; gap: 8px; }
+.cx-saldo > div:first-child { display: flex; align-items: baseline; gap: 8px; }
 .cx-saldo .rotulo { margin: 0; }
 .cx-saldo strong { font-size: 1.75rem; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .cx-saldo strong.neg { color: var(--perigo); }
@@ -1380,10 +1380,10 @@ button.onde-linha:hover { background: var(--cartao-2); }
 .cx-item { flex-wrap: wrap; }
 .cx-item-div { flex: 1 0 100%; display: flex; }
 .selo.cx-selo-div { white-space: normal; overflow-wrap: anywhere; border-radius: 10px; padding: 3px 9px; line-height: 1.35; }
-.cx-partes { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-top: 8px; }
-.cx-parte { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px; border-radius: 12px; background: var(--chip); }
-.cx-parte span { font-size: 0.75rem; color: var(--tinta-3); overflow-wrap: anywhere; }
-.cx-parte strong { font-size: 0.9375rem; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cx-partes { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.cx-parte { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 8px 10px; border-radius: 10px; background: var(--chip); }
+.cx-parte span { font-size: 0.75rem; line-height: 1.3; color: var(--tinta-3); overflow-wrap: anywhere; }
+.cx-parte strong { font-size: 0.9375rem; line-height: 1.3; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cx-previa > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .cx-leitura { display: flex; flex-direction: column; }
 .cx-leitura-linha { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linha-2); font-size: 0.9375rem; }

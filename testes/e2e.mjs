@@ -504,8 +504,8 @@ await caso('computador: célula da planilha abre o painel e lança ali mesmo; se
   await pronto(p); await sincronizado(p);
   await irPara(p, 'planilha');
   await p.click('td.cel[data-cat="mercado"][data-mes="11"]'); await folhaAberta(p);
-  await p.type('#fc-valor', '1000');
-  assert.equal(await p.$eval('#fc-valor', (e) => e.value), '1000', 'o campo multi-valor do painel da célula fica sem máscara');
+  await p.type('#fc-valor', '100000');
+  assert.equal(await p.$eval('#fc-valor', (e) => e.value), moeda(1000), 'o campo do painel da célula usa a máscara');
   await p.keyboard.press('Enter'); await sleep(150);
   await p.keyboard.press('Escape'); await semFolha(p); await sincronizado(p);
   assert.ok(amb.linhas().some((l) => l[6] === 1000 && l[4] === 'mercado' && l[2] === 11), 'lançado na planilha');
@@ -909,6 +909,29 @@ await caso('meta: aparece no Plano do mês e “Limpar meta” remove', async ()
   assert.ok(!a.servidor.planilha.ler('orcamento').some((l) => l[1] === 'guardar' && l[2] === 11), 'meta removida da planilha');
   assert.equal(await p.$eval('.numero-heroi', (e) => e.textContent), moeda(9000), 'sem a meta, o disponível sobe');
   assert.ok(!(await p.$eval('#tela', (e) => e.innerText)).includes('Limpar meta'), 'o botão some');
+  await p.close();
+});
+
+await caso('meta: Guardar no Plano do mês lança o que falta e cria o vínculo na caixinha', async () => {
+  const dados = { nome: 'Meta guardar', categorias: [
+    { id: 'guardar', nome: 'Guardar', grupo: 'fixo', ordem: 1 },
+    { id: 'mercado', nome: 'Mercado', grupo: 'variavel', ordem: 2 },
+    { id: 'salario', nome: 'Salário', grupo: 'renda', ordem: 3 },
+  ], anos: { 2026: { lancamentos: [
+    { id: 'm1', mes: 11, dia: 1, categoriaId: 'salario', descricao: '', valor: 10000 },
+  ], orcamento: { guardar: { 11: 2000 }, salario: { 11: 10000 } } } } };
+  const a = criarAmbiente(abasDoBackup(dados));
+  const p = await abrir(a, PC, montarPagina(a, 'meta-guardar'));
+  await pronto(p);
+  const botao = await p.waitForSelector('[data-acao="meta-guardar"]');
+  assert.ok((await botao.evaluate((e) => e.textContent)).includes('Guardar ' + moeda(2000)), 'o botão da meta mostra o que falta');
+  await botao.click(); await sincronizado(p); await sleep(250);
+  const lanc = a.servidor.planilha.ler('lancamentos').find((l) => Number(l[1]) === 2026 && l[2] === 11 && l[4] === 'guardar');
+  assert.ok(lanc && lanc[6] === 2000, 'o Guardar da meta lançou o que faltava: ' + JSON.stringify(lanc));
+  const vinculo = a.servidor.planilha.ler('caixinha').find((l) => l[0] === 'g' + lanc[0]);
+  assert.ok(vinculo && vinculo[5] === 2000, 'o guardado entrou na caixinha');
+  await p.waitForFunction(() => !document.querySelector('[data-acao="meta-guardar"]'), { timeout: 5000 });
+  assert.ok((await cartaoDe(p, 'h-planos')).includes('guardado ' + moeda(2000)), 'o Plano do mês mostra o valor guardado');
   await p.close();
 });
 
@@ -1887,7 +1910,7 @@ await caso('3.10.1 painel da categoria: no celular, mostra todos os lançamentos
   await p.close();
 });
 
-await caso('2.8.0 vários valores no painel da categoria: “217,93 176,15” vira dois lançamentos', async () => {
+await caso('painel da categoria: máscara de centavos e um valor por vez', async () => {
   const dados = { nome: 'Vários valores', categorias: catsBase(), anos: { 2026: { lancamentos: [
     { id: 'vv1', mes: 11, dia: 1, categoriaId: 'salario', descricao: '', valor: 5000 },
   ], orcamento: { mercado: { 11: 1000 } } } } };
@@ -1895,10 +1918,11 @@ await caso('2.8.0 vários valores no painel da categoria: “217,93 176,15” vi
   const p = await abrir(a, PC, montarPagina(a, 'varios-valores'));
   await pronto(p);
   await p.evaluate(() => abrirCategoria('mercado', 2026, 11)); await folhaAberta(p);
-  await p.type('#fc-valor', '217,93 176,15');
+  await p.type('#fc-valor', '21793');
+  assert.equal(await p.$eval('#fc-valor', (e) => e.value), moeda(217.93), 'o campo do painel mostra a máscara');
   await p.keyboard.press('Enter'); await sleep(200); await sincronizado(p);
-  const valores = a.linhas().filter((l) => l[4] === 'mercado').map((l) => l[6]).sort((x, y) => x - y);
-  assert.deepEqual(valores, [176.15, 217.93]);
+  const valores = a.linhas().filter((l) => l[4] === 'mercado').map((l) => l[6]);
+  assert.deepEqual(valores, [217.93], 'lança um valor por vez');
   assert.ok(!a.linhas().some((l) => l[6] > 1e6), 'nunca 21.793.176,15');
   await p.keyboard.press('Escape'); await semFolha(p);
   await p.close();
@@ -3247,6 +3271,40 @@ await caso('caixinha vazia: o cartão no Início leva ao primeiro Guardar', asyn
   assert.ok(sobra <= 0, 'sem transbordo');
   assert.deepEqual(p.erros, [], 'sem erro de página');
   await p.close();
+});
+
+await caso('caixinha: topo com as três origens fica em uma linha em 320 e 390 px', async () => {
+  const montar = () => {
+    const abas = abasDoBackup({ nome: 'Topo caixinha', categorias: catsBase(), anos: { 2026: { lancamentos: [
+      { id: 'ct1', mes: 11, dia: 1, categoriaId: 'salario', descricao: '', valor: 5000 },
+    ], orcamento: {} } } });
+    abas.caixinha = [
+      ['id', 'ano', 'mes', 'dia', 'descricao', 'valor'],
+      ['c202610', 2026, 10, 31, 'Sobra de outubro', 4700],
+      ['gct2', 2026, 11, 3, 'Guardado da meta', 1200],
+      ['cextra', 2026, 11, 4, 'Dinheiro de fora', 2506.07],
+    ];
+    return abas;
+  };
+  for (const width of [320, 390]) {
+    const a = criarAmbiente(montar());
+    const p = await abrir(a, { ...CEL, width }, montarPagina(a, 'caixinha-topo-' + width));
+    await pronto(p);
+    await p.tap('.g-caixinha'); await folhaAberta(p);
+    const partes = await p.$$eval('.cx-parte', (els) => els.map((e) => {
+      const l = e.querySelector('span'); const v = e.querySelector('strong');
+      const umaLinha = (el) => el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) + 0.5;
+      return { rotulo: l.textContent, valor: v.textContent, rotuloUma: umaLinha(l), valorUma: umaLinha(v), sobra: v.scrollWidth - v.clientWidth };
+    }));
+    assert.equal(partes.length, 3, width + 'px: três origens');
+    assert.deepEqual(partes.map((x) => x.valor), [moeda(4700), moeda(1200), moeda(2506.07)], width + 'px: valores');
+    for (const x of partes) {
+      assert.ok(x.rotuloUma, `${width}px: o rótulo "${x.rotulo}" quebrou`);
+      assert.ok(x.valorUma, `${width}px: o valor "${x.valor}" quebrou`);
+      assert.ok(x.sobra <= 0, `${width}px: o valor "${x.valor}" transbordou ${x.sobra}px`);
+    }
+    await p.close();
+  }
 });
 
 await caso('3.8.0 caixinha fechamento recusa saldo negativo: levar a sobra de outubro com resgates em novembro e dezembro deixa a caixinha negativa e não grava nada', async () => {

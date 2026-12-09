@@ -1,14 +1,12 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.11.0",
-  "ref": "v3.11.0",
+  "versao": "3.11.1",
+  "ref": "v3.11.1",
   "data": "2026-12-09",
   "novidades": [
-    "Guardado da meta na caixinha",
-    "Resgate em três origens",
-    "Aviso de versão nova sozinho",
-    "Guardar negativo",
-    "Categoria Guardar criada pela meta"
+    "Topo da caixinha sem quebra",
+    "Guardar direto na meta",
+    "Máscara no Lançar aqui"
   ],
   "arquivos": [
     {
@@ -17,7 +15,7 @@
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
       "bytes": 8259,
-      "sha256": "b6171c6f7ee75f6e340931b7b05717c0081e05fd42279dda7c797d89a073e837"
+      "sha256": "f23f5b15e8b5e0d401ff3f8c401360d1baae1f945d551f12b43296d68bd45f56"
     },
     {
       "nome": "Dados",
@@ -64,8 +62,8 @@
       "tipo": "HTML",
       "caminho": "src/Estilos.html",
       "editor": "Estilos.html",
-      "bytes": 193145,
-      "sha256": "5a9ffd627b751a6d82ed6484be429791f2fcebba7fde35ad2d66ffd6a64d1be7"
+      "bytes": 193182,
+      "sha256": "1ab49ffeefd29bd445849c83f0176381c6636e9e6e1d52e8f92c66782cf56e6b"
     },
     {
       "nome": "Dominio",
@@ -88,8 +86,8 @@
       "tipo": "HTML",
       "caminho": "src/Componentes.html",
       "editor": "Componentes.html",
-      "bytes": 16067,
-      "sha256": "a1763fb2347ee8cc2e36740773e22dd5e4954ddb2c54124f5fe0c4252839f7ba"
+      "bytes": 15998,
+      "sha256": "eb115eb9057d79dad497f4be5405211a8861f66a6a07d30776dcc98cad65e130"
     },
     {
       "nome": "Folhas",
@@ -104,8 +102,8 @@
       "tipo": "HTML",
       "caminho": "src/TelaInicio.html",
       "editor": "TelaInicio.html",
-      "bytes": 48859,
-      "sha256": "b1f411665764cce2a8721b4125464cfb0d8bab0c55adbd7ccbc30e82c5af0968"
+      "bytes": 49146,
+      "sha256": "39b88c55dea42dbc8ead1eae4ee270c009527d71f7f130e2e1da90085664915f"
     },
     {
       "nome": "TelaMes",
@@ -136,8 +134,8 @@
       "tipo": "HTML",
       "caminho": "src/FolhaCategoria.html",
       "editor": "FolhaCategoria.html",
-      "bytes": 51790,
-      "sha256": "13a1fabd691524011f0846edc868c86cdc75fd5b285816f489c4820cf1b1601a"
+      "bytes": 51394,
+      "sha256": "bf50fceafac3cc815904533be6fc278638f74443b5afa88b267e9869b0f912f3"
     },
     {
       "nome": "FolhaMes",
@@ -160,16 +158,16 @@
       "tipo": "HTML",
       "caminho": "src/FolhaCaixinha.html",
       "editor": "FolhaCaixinha.html",
-      "bytes": 17244,
-      "sha256": "2fe5c8ebc0c09c8142219894efbae6dee6629790abb8af003e1afa7bd514f417"
+      "bytes": 17226,
+      "sha256": "d81494f22936f679ff94f3a9386e049128b5d19535d50044770cf4b051eb2742"
     },
     {
       "nome": "App",
       "tipo": "HTML",
       "caminho": "src/App.html",
       "editor": "App.html",
-      "bytes": 39931,
-      "sha256": "46afb32f473c5ccfa6a53187ed854a65f44c203f5eb721d927d08a8e5464dbcf"
+      "bytes": 39978,
+      "sha256": "b70848c6cd2e06d4f01ad179ddc143f816016ec4818b92aee114ff6158abc866"
     },
     {
       "nome": "appsscript",

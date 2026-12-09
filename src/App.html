@@ -282,6 +282,7 @@ const ACOES = {
   confirmar: (el) => confirmarPrevisto(el.dataset.cat, Number(el.dataset.ano), Number(el.dataset.mes)),
   'criar-guardar': (el) => definirGuardar(Number(el.dataset.valor) || 0),
   'meta-sugestao': (el) => definirGuardar(Number(el.dataset.valor) || 0),
+  'meta-guardar': () => { const g = catGuardar(); if (g) confirmarPrevisto(g.id, S.ano, S.mes); },
   'meta-foco': () => {
     const el = $('[data-foco="meta-guardar"]') || $('[data-foco="criar-guardar"]');
     if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus(); }
@@ -436,8 +437,8 @@ document.addEventListener('submit', (e) => {
 });
 // Campo de valor seleciona tudo ao receber foco: digitar substitui em vez de emendar.
 document.addEventListener('focusin', (e) => { const el = e.target; if (el.matches && el.matches('input.valor')) setTimeout(() => { try { el.select(); } catch (err) { /* sem seleção */ } }, 0); });
-// Máscara de centavos enquanto se digita, igual ao teclado do "+" (campos data-multi ficam de fora).
-document.addEventListener('input', (e) => { const el = e.target; if (el.matches && el.matches('input.valor:not([data-multi])')) mascararValor(el); });
+// Máscara de centavos enquanto se digita, igual ao teclado do "+".
+document.addEventListener('input', (e) => { const el = e.target; if (el.matches && el.matches('input.valor')) mascararValor(el); });
 document.addEventListener('input', (e) => { const el = e.target.closest('[data-digitar]'); if (el && DIGITAR[el.dataset.digitar]) DIGITAR[el.dataset.digitar](el, e); });
 function prenderFoco(e) {
   const f = pilha[pilha.length - 1]; if (!f) return;

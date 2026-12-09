@@ -304,6 +304,7 @@ function cartaoPlanoMes(r) {
       + `<div class="acoes"><button type="button" class="botao pequeno" data-acao="criar-guardar" data-valor="${sug.valor || 0}" data-foco="criar-guardar">Criar “Guardar”${sug.valor > 0 ? ` com ${moeda(sug.valor)}` : ''}</button></div></div>`;
   } else {
     const valorMeta = planoExp(g.id, S.ano, S.mes); const metaGravada = planoGravado(g.id, S.ano, S.mes); const guardado = celReal(g.id, S.ano, S.mes).soma;
+    const faltaMeta = Math.max(0, centavos(valorMeta) - centavos(Math.max(0, guardado))) / 100;
     const ajuste = guardado > 0
       ? ` · <button type="button" class="link" data-acao="categoria" data-cat="${esc(g.id)}" data-ano="${S.ano}" data-mes="${S.mes}" data-foco="ajustar-guardado" title="Editar ou apagar o que foi guardado em ${MESES[S.mes - 1]}" aria-label="Editar ou apagar o que foi guardado em ${MESES[S.mes - 1]}">${ic('lapis', 14)}Ajustar</button>`
       : '';
@@ -311,6 +312,7 @@ function cartaoPlanoMes(r) {
       + barra({ pct: valorMeta > 0 ? (Math.max(0, guardado) / valorMeta) * 100 : 0, estado: 'acento' })
       + `<div class="plano-meta-campo"><label class="campo">Meta de ${MESES[S.mes - 1]}<input class="entrada valor" data-mudar="plano" data-cat="${esc(g.id)}" data-foco="meta-guardar" inputmode="decimal" autocomplete="off" value="${metaGravada ? num(metaGravada) : ''}" placeholder="${valorMeta && !metaGravada ? num(valorMeta) : sug.valor ? num(sug.valor) : '0,00'}"></label>${marcaSalvo(g.id)}`
       + '<div class="acoes">'
+      + (faltaMeta > 0 ? `<button type="button" class="botao pequeno primario" data-acao="meta-guardar" data-foco="guardar-meta">${ic('caixa', 16)}Guardar ${moeda(faltaMeta)}</button>` : '')
       + (sug.valor > 0 && sug.valor !== valorMeta ? `<button type="button" class="botao pequeno" data-acao="meta-sugestao" data-valor="${sug.valor}" data-foco="meta-sugestao">Usar sugestão ${moeda(sug.valor)}</button>` : '')
       + (metaGravada > 0 ? '<button type="button" class="botao pequeno" data-acao="meta-limpar" data-foco="meta-limpar">Limpar meta</button>' : '')
       + '</div></div></div>';

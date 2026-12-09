@@ -31,3 +31,5 @@ Todo novo plano entra aqui na data em que é escrito.
 | 09/12/2026 | `091226-guardado-da-meta-na-caixinha.md` | Guardado confirmado da meta na caixinha, com vínculo ao lançamento, resgate em três origens e sem backfill; release 3.11.0 |
 | 09/12/2026 | `091226-aviso-de-versao-automatico.md` | Aviso de versão nova sem abrir Ajustes: consulta a cada 5 min em vez de 1 h; entra na 3.11.0 |
 | 09/12/2026 | `091226-aviso-de-versao-automatico.md` | Aviso de versão nova com o app aberto: consulta ao versao.json a cada 5 min, bolha e faixa sem abrir Ajustes; e2e do app aberto |
+| 09/12/2026 | `091226-caixinha-topo-e-guardar-na-meta.md` | Topo da caixinha em linhas sem quebra e botão Guardar no Plano do mês criando o vínculo na caixinha; release 3.11.1 |
+| 09/12/2026 | `091226-mascara-valor-painel-guardar.md` | Campo Valor do Lançar aqui (painel da categoria, inclusive Guardar) recebe a máscara de centavos e um valor por vez; sintaxe vários valores continua no Novo lançamento no computador |

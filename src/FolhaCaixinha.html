@@ -209,7 +209,7 @@ function abrirResgateCaixinha(aoSalvar, resgate = null) {
       };
       previa();
       el.addEventListener('input', (e) => {
-        if (e.target.matches('input.valor:not([data-multi])')) mascararValor(e.target);
+        if (e.target.matches('input.valor')) mascararValor(e.target);
         cxErro(el, ''); previa();
       });
       el.addEventListener('click', (e) => {

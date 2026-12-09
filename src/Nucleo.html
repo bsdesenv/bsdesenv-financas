@@ -96,6 +96,13 @@ function tirarLanc(d, id) {
     if (i >= 0) { b.lancamentos.splice(i, 1); return; }
   }
 }
+function lancDaBase(d, id) {
+  for (const b of Object.values(d.anos || {})) {
+    const l = b.lancamentos.find((x) => x.id === id);
+    if (l) return l;
+  }
+  return null;
+}
 function tirarRec(d, id) {
   d.recorrencias = (d.recorrencias || []).filter((x) => x.id !== id);
   for (const k of Object.keys(d.marcas || {})) if (k.startsWith('pular:') && k.endsWith(':' + id)) delete d.marcas[k];
@@ -104,11 +111,18 @@ function aplicarOp(d, op) {
   switch (op.t) {
     case 'lanc': {
       const l = op.l;
+      const antes = lancDaBase(d, l.id);
       tirarLanc(d, l.id);
       blocoAno(d, String(l.ano)).lancamentos.push({ id: l.id, mes: l.mes, dia: l.dia, categoriaId: l.categoriaId, descricao: l.descricao, valor: l.valor });
+      d.caixinha = aplicarGuardadoCaixinha(d.caixinha || [], d.categoriaGuardar, antes, l);
       break;
     }
-    case 'lanc-': tirarLanc(d, op.id); break;
+    case 'lanc-': {
+      const antes = lancDaBase(d, op.id);
+      tirarLanc(d, op.id);
+      d.caixinha = aplicarGuardadoCaixinha(d.caixinha || [], d.categoriaGuardar, antes, null);
+      break;
+    }
     case 'cat': {
       const i = d.categorias.findIndex((c) => c.id === op.c.id);
       if (i >= 0) d.categorias[i] = { ...op.c }; else d.categorias.push({ ...op.c });

@@ -292,6 +292,9 @@ function abrirNovo(opc = {}) {
         const alvos = lp ? lp.plano.map((x) => ({ id: comCartao(`${grupo}-${dois(x.k)}`), ano: x.ano, mes: x.mes, dia: x.dia, valor: x.valor, descricao: x.descricao }))
           : vs.map((v) => ({ id: comCartao(novoId()), ano: cartao ? fat.ano : d.ano, mes: cartao ? fat.mes : d.mes, dia: cartao ? fat.dia : d.dia, valor: v, descricao: desc }));
         const soma = lp ? lp.maior : vs.reduce((a, b) => a + b, 0);
+        if (S.dados.categoriaGuardar && st.cat === S.dados.categoriaGuardar && alvos.some((x) => x.valor < 0)) {
+          atualizarBotao(); avisoNv('A categoria de economia não aceita valor negativo. Para tirar da caixinha, use Resgatar.'); return;
+        }
         const paraFechado = pedirConfirmacaoFechado(alvos.map((x) => ({ ano: x.ano, mes: x.mes })), st);
         if (paraFechado) { atualizarBotao(); avisoNv(paraFechado); return; }
         if (foraDoNormal(st.cat, soma) && st.alto !== soma) {
@@ -435,7 +438,7 @@ function abrirResgateLeitura(l, ano) {
   abrirFolha({
     tipo: 'resgate-leitura',
     montar(el) {
-      const d = alocarResgates(S.dados.caixinha || [], resgatesCaixinha()).get(l.id) || { sobra: 0, extra: l.valor };
+      const d = alocarResgates(S.dados.caixinha || [], resgatesCaixinha()).get(l.id) || { sobra: 0, guardado: 0, extra: l.valor };
       el.innerHTML = topoFolha('Resgate Caixinha', 'Somente leitura')
         + '<div class="folha-corpo">'
         + '<div class="cx-leitura">'
@@ -455,7 +458,7 @@ function abrirResgateLeitura(l, ano) {
     },
   });
 }
-function abrirEditar(id) {
+function abrirEditar(id, aoSalvar) {
   const achado = acharLanc(id);
   if (!achado) { aviso('Esse lançamento não existe mais.'); return; }
   const { l, ano } = achado;
@@ -497,6 +500,7 @@ function abrirEditar(id) {
         const v = paraNumero($('#ed-valor', el).value);
         if (v === null || v === 0) { erroEd('Valor inválido. Para tirar o lançamento, use Apagar.'); return; }
         const catNova = $('#ed-cat', el).value;
+        if (S.dados.categoriaGuardar && catNova === S.dados.categoriaGuardar && v < 0) { erroEd('A categoria de economia não aceita valor negativo. Para tirar da caixinha, use Resgatar.'); return; }
         if (v !== original.valor && foraDoNormal(catNova, v) && confirmadoAlto !== v) {
           confirmadoAlto = v;
           erroEd(`${moeda(v)} é bem mais do que o habitual nesta categoria. Confira e toque em Salvar de novo.`); return;
@@ -529,28 +533,40 @@ function abrirEditar(id) {
           }
         }
         const mudou = alvos.some((x, i) => ['ano', 'mes', 'dia', 'categoriaId', 'descricao', 'valor'].some((k) => x[k] !== originais[i][k]));
+        let cxDepois = S.dados.caixinha || [];
+        for (let i = 0; i < alvos.length; i++) cxDepois = aplicarGuardadoCaixinha(cxDepois, S.dados.categoriaGuardar, originais[i], alvos[i]);
         if (mudou) {
+          if (!saldoCaixinhaAceita(S.dados.caixinha || [], cxDepois, resgatesCaixinha())) { erroEd('A caixinha não tem saldo para essa alteração. Reduza antes os resgates.'); return; }
           const meses = originais.map((x) => ({ ano: x.ano, mes: x.mes })).concat(alvos.map((x) => ({ ano: x.ano, mes: x.mes })));
-          const paraFechado = pedirConfirmacaoFechado(meses, estadoFechado);
+          let paraFechado = pedirConfirmacaoFechado(meses, estadoFechado);
+          const temGuardado = originais.some((x, i) => (S.dados.caixinha || []).some((c) => c.id === 'g' + x.id) || (S.dados.categoriaGuardar && (x.categoriaId === S.dados.categoriaGuardar || (alvos[i] && alvos[i].categoriaId === S.dados.categoriaGuardar))));
+          if (paraFechado && temGuardado) paraFechado += ' A caixinha acompanha o lançamento; a sobra do mês fechado só muda ao fechar de novo.';
           if (paraFechado) { erroEd(paraFechado); return; }
           alvos.forEach((x) => registrar({ t: 'lanc', l: x }));
           const reajustar = () => meses.forEach((x, i, a) => { if (a.findIndex((y) => y.ano === x.ano && y.mes === x.mes) === i) atualizarFechamento(x.ano, x.mes); });
           reajustar();
-          aviso(alvos.length > 1 ? `${alvos.length} parcelas alteradas.` : 'Lançamento alterado.', { acao: 'Desfazer', fn: () => { originais.forEach((x) => registrar({ t: 'lanc', l: x })); reajustar(); } });
+          aviso(alvos.length > 1 ? `${alvos.length} parcelas alteradas.` : 'Lançamento alterado.', { acao: 'Desfazer', fn: () => { originais.forEach((x) => registrar({ t: 'lanc', l: x })); reajustar(); if (aoSalvar) aoSalvar(); } });
         }
         fecharFolha();
+        if (aoSalvar) aoSalvar();
       };
       const apagar = (modo) => {
         const prox = modo === 'grupo' ? proximasParcelas(l.id) : [];
         const originais = [original, ...prox.map((x) => ({ ...x }))];
         const meses = originais.map((x) => ({ ano: x.ano, mes: x.mes }));
-        const paraFechado = pedirConfirmacaoFechado(meses, estadoFechado);
+        let cxDepois = S.dados.caixinha || [];
+        for (const x of originais) cxDepois = aplicarGuardadoCaixinha(cxDepois, S.dados.categoriaGuardar, x, null);
+        if (!saldoCaixinhaAceita(S.dados.caixinha || [], cxDepois, resgatesCaixinha())) { erroEd('Não dá para apagar: a caixinha ficaria negativa em alguma data. Reduza antes os resgates.'); return; }
+        let paraFechado = pedirConfirmacaoFechado(meses, estadoFechado);
+        const temGuardado = originais.some((x) => (S.dados.caixinha || []).some((c) => c.id === 'g' + x.id) || (S.dados.categoriaGuardar && x.categoriaId === S.dados.categoriaGuardar));
+        if (paraFechado && temGuardado) paraFechado += ' A caixinha acompanha o lançamento; a sobra do mês fechado só muda ao fechar de novo.';
         if (paraFechado) { erroEd(paraFechado); return; }
         originais.forEach((x) => registrar({ t: 'lanc-', id: x.id }));
         const reajustar = () => meses.forEach((x, i, a) => { if (a.findIndex((y) => y.ano === x.ano && y.mes === x.mes) === i) atualizarFechamento(x.ano, x.mes); });
         reajustar();
         fecharFolha();
-        aviso(originais.length > 1 ? `${originais.length} parcelas apagadas.` : 'Lançamento apagado.', { acao: 'Desfazer', fn: () => { originais.forEach((x) => registrar({ t: 'lanc', l: x })); reajustar(); } });
+        if (aoSalvar) aoSalvar();
+        aviso(originais.length > 1 ? `${originais.length} parcelas apagadas.` : 'Lançamento apagado.', { acao: 'Desfazer', fn: () => { originais.forEach((x) => registrar({ t: 'lanc', l: x })); reajustar(); if (aoSalvar) aoSalvar(); } });
       };
       el.addEventListener('click', (e) => {
         const b = e.target.closest('[data-f]');
@@ -572,12 +588,12 @@ function abrirEditar(id) {
         else if (f === 'apagar-proximas') apagar('grupo');
         else if (f === 'duplicar') {
           const hojeMes = original.ano === h.ano && original.mes === h.mes;
-          if (copiarLancamento(original, hojeMes ? { ano: h.ano, mes: h.mes, dia: h.dia } : { ano: original.ano, mes: original.mes, dia: original.dia }, estadoFechado, erroEd)) fecharFolha();
+          if (copiarLancamento(original, hojeMes ? { ano: h.ano, mes: h.mes, dia: h.dia } : { ano: original.ano, mes: original.mes, dia: original.dia }, estadoFechado, erroEd)) { fecharFolha(); if (aoSalvar) aoSalvar(); }
         }
         else if (f === 'prox-mes') {
           const d = deChave(chaveMes(original.ano, original.mes) + 1);
           const dia = original.dia === null || original.dia === undefined ? null : Math.min(original.dia, diasNoMes(d.ano, d.mes));
-          if (copiarLancamento(original, { ano: d.ano, mes: d.mes, dia }, estadoFechado, erroEd)) fecharFolha();
+          if (copiarLancamento(original, { ano: d.ano, mes: d.mes, dia }, estadoFechado, erroEd)) { fecharFolha(); if (aoSalvar) aoSalvar(); }
         }
         else if (f === 'todo-mes') {
           const iniRec = Math.max(original.ano * 100 + original.mes, h.ano * 100 + h.mes);

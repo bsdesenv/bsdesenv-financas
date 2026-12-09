@@ -189,6 +189,7 @@ function listaCom_(lista, novo) {
 
 function salvarCaixinha_(m, e) {
   var novo = validarCaixinha_(e);
+  if (ehGuardadoCaixinha_(novo.id)) throw new Error('o guardado da meta acompanha o lançamento e não pode ser editado na caixinha');
   var rs = resgatesCaixinha_(m.lanc, m.cfg.categoriaResgate);
   if (!caixinhaAceita_({ caixinha: m.caixinha, resgates: rs }, { caixinha: listaCom_(m.caixinha, novo), resgates: rs })) {
     throw new Error('o saldo da caixinha não pode ficar negativo em nenhuma data');
@@ -201,6 +202,7 @@ function salvarCaixinha_(m, e) {
 /** Apaga a entrada; recusa se o saldo corrido ficaria negativo sem ela. Id que não existe não é erro. */
 function apagarCaixinha_(m, id) {
   id = String(id);
+  if (ehGuardadoCaixinha_(id)) throw new Error('o guardado da meta acompanha o lançamento e não pode ser apagado na caixinha');
   var i = indice_(m.caixinha, 'id', id);
   if (i < 0) return;
   var resto = m.caixinha.filter(function (c) { return c.id !== id; });

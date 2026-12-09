@@ -1264,6 +1264,82 @@ const cx = (id, extra = {}) => ({
 });
 const cabecalhoCx = ['id', 'ano', 'mes', 'dia', 'descricao', 'valor'];
 
+function planilhaComGuardar() {
+  const p = planilhaV1();
+  p.categorias.push(['guardar', 'Guardar', 'fixo', 0]);
+  p.config.push(['categoriaGuardar', 'guardar']);
+  return p;
+}
+const guardado = (id, extra = {}) => ({ t: 'lanc', l: { id, ano: 2026, mes: 2, dia: 3, categoriaId: 'guardar', descricao: '', valor: 100, ...extra } });
+
+test('guardado da meta: novo lançamento cria o vínculo na caixinha; editar e apagar acompanham', () => {
+  const { ctx, planilha } = criarServidor(planilhaComGuardar());
+  let r = sinc(ctx, 0, [guardado('lg1')]);
+  assert.equal(r.aplicadas, 1);
+  assert.deepEqual(planilha.ler('caixinha'), [['glg1', 2026, 2, 3, 'Guardado da meta', 100]]);
+  r = sinc(ctx, r.revisao, [guardado('lg1', { dia: 4, descricao: 'Viagem', valor: 150 })]);
+  assert.deepEqual(planilha.ler('caixinha')[0], ['glg1', 2026, 2, 4, 'Viagem', 150]);
+  r = sinc(ctx, r.revisao, [{ t: 'lanc-', id: 'lg1' }]);
+  assert.deepEqual(planilha.ler('caixinha'), []);
+});
+
+test('guardado da meta: lançamento antigo não ganha vínculo; novo ganha', () => {
+  const abas = planilhaComGuardar();
+  abas.lancamentos.push(['antigo', 2026, 1, 5, 'guardar', 'Antigo', 50]);
+  const { ctx, planilha } = criarServidor(abas);
+  let r = sinc(ctx, 0, [guardado('antigo', { mes: 1, dia: 6, descricao: 'Antigo', valor: 60 })]);
+  assert.ok(!planilha.abas.has('caixinha'), 'editar antigo não cria vínculo');
+  r = sinc(ctx, r.revisao, [guardado('novo', { mes: 1, dia: 7, valor: 70 })]);
+  assert.deepEqual(planilha.ler('caixinha').map((l) => l[0]), ['gnovo']);
+});
+
+test('guardado da meta: negativo é recusado; id g não é editável nem apagável pela caixinha', () => {
+  const { ctx, planilha } = criarServidor(planilhaComGuardar());
+  let r = sinc(ctx, 0, [guardado('neg', { valor: -100 })]);
+  assert.equal(r.rejeitadas.length, 1);
+  assert.match(r.rejeitadas[0].motivo, /não aceita valor negativo/);
+  assert.ok(!planilha.abas.has('caixinha'));
+  r = sinc(ctx, 0, [guardado('lg1')]);
+  r = sinc(ctx, r.revisao, [guardado('lg1', { valor: -100 })]);
+  assert.match(r.rejeitadas[0].motivo, /não aceita valor negativo/);
+  assert.equal(planilha.ler('caixinha')[0][5], 100);
+  r = sinc(ctx, r.revisao, [{ t: 'caixinha', e: { id: 'glg1', ano: 2026, mes: 2, dia: 3, descricao: 'x', valor: 200 } }]);
+  assert.match(r.rejeitadas[0].motivo, /não pode ser editado na caixinha/);
+  r = sinc(ctx, r.revisao, [{ t: 'caixinha-', id: 'glg1' }]);
+  assert.match(r.rejeitadas[0].motivo, /não pode ser apagado na caixinha/);
+  assert.equal(planilha.ler('caixinha')[0][5], 100);
+});
+
+test('guardado da meta: apagar ou reduzir depois de resgate que usou o dinheiro é recusado', () => {
+  const { ctx, planilha } = criarServidor(planilhaComGuardar());
+  let r = sinc(ctx, 0, [catResgate, cfgResgate, guardado('lg1')]);
+  assert.equal(r.aplicadas, 3);
+  r = sinc(ctx, r.revisao, [{ t: 'lanc', l: { id: 'r1', ano: 2026, mes: 2, dia: 10, categoriaId: 'resg', descricao: '', valor: 80 } }]);
+  assert.equal(r.aplicadas, 1);
+  const antes = JSON.stringify(planilha.ler('caixinha'));
+  r = sinc(ctx, r.revisao, [{ t: 'lanc-', id: 'lg1' }]);
+  assert.match(r.rejeitadas[0].motivo, /não tem saldo para essa alteração/);
+  assert.equal(JSON.stringify(planilha.ler('caixinha')), antes);
+  assert.ok(planilha.ler('lancamentos').some((l) => l[0] === 'lg1'));
+  r = sinc(ctx, r.revisao, [guardado('lg1', { valor: 50 })]);
+  assert.match(r.rejeitadas[0].motivo, /não tem saldo para essa alteração/);
+  assert.equal(planilha.ler('caixinha')[0][5], 100);
+});
+
+test('guardado da meta: importar backup com vínculo g preserva a entrada', () => {
+  const { ctx, planilha } = criarServidor(planilhaComGuardar());
+  const dados = {
+    versao: 4,
+    categorias: [{ id: 'guardar', nome: 'Guardar', grupo: 'fixo', ordem: 0 }],
+    anos: { 2026: { lancamentos: [{ id: 'lg1', mes: 2, dia: 3, categoriaId: 'guardar', descricao: '', valor: 100 }], orcamento: {} } },
+    caixinha: [{ id: 'glg1', ano: 2026, mes: 2, dia: 3, descricao: 'Guardado da meta', valor: 100 }],
+    config: { categoriaGuardar: 'guardar' },
+  };
+  const r = sinc(ctx, 0, [{ t: 'importar', modo: 'substituir', confirmado: true, dados }]);
+  assert.equal(r.aplicadas, 1);
+  assert.deepEqual(planilha.ler('caixinha'), [['glg1', 2026, 2, 3, 'Guardado da meta', 100]]);
+});
+
 // Mesmos casos de testes/dominio.test.mjs.
 const casosSaldoCorrido = [
   ['sobra com ano/mes diferentes do id, resgate antes da origem', [{ id: 'c202610', ano: 2026, mes: 3, dia: 28, valor: 4700 }], [{ id: 'r', ano: 2026, mes: 5, dia: 1, valor: 100 }], false],
@@ -1559,5 +1635,5 @@ test('2.x: o cliente tolera igual ao servidor (resgate não positivo, saldo já 
   assert.equal(cliente.saldoCaixinhaAceita(ent, [{ ...ent[0], valor: 40 }], resg), false);
   assert.equal(cliente.menorSaldoCaixinha(ent, [{ id: 'n', ano: 2026, mes: 12, dia: 1, valor: -80 }]), 0, 'resgate negativo é ignorado');
   const aloc = cliente.alocarResgates(ent, [{ id: 'n', ano: 2026, mes: 12, dia: 1, valor: -80 }]);
-  assert.deepEqual({ ...aloc.get('n') }, { sobra: 0, extra: -80 });
+  assert.deepEqual({ ...aloc.get('n') }, { sobra: 0, guardado: 0, extra: -80 });
 });

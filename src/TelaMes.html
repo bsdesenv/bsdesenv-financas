@@ -201,8 +201,9 @@ function definirGuardar(valor) {
     registrar({ t: 'cat', c: { id: gid, nome: 'Guardar', grupo: 'fixo', ordem } });
   }
   if (valor > 0) registrar({ t: 'orc', ano, categoriaId: gid, mes, valor });
+  fixarGuardar();
   const desfazer = () => {
-    if (criada) registrar({ t: 'cat-', id: gid });
+    if (criada) registrarLote([{ t: 'cfg', k: 'categoriaGuardar', v: '' }, { t: 'cat-', id: gid }]);
     else registrar({ t: 'orc', ano, categoriaId: gid, mes, valor: antes || null });
   };
   if (criada) aviso(`Categoria “Guardar” criada${valor > 0 ? ` com meta de ${moeda(valor)}` : ''}.`, { acao: 'Desfazer', fn: desfazer });

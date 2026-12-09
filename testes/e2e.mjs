@@ -786,14 +786,103 @@ await caso('meta de economia: criar Guardar reserva no disponível; confirmar ma
   await p.click('.folha [data-f="salvar"]'); await sincronizado(p);
   await p.waitForFunction(() => !document.querySelector('#ed-valor'), { timeout: 5000 });
   assert.equal(a.servidor.planilha.ler('lancamentos').find((l) => l[0] === transferencia[0])[6], 2000, 'editar o guardado ajusta o lançamento');
+  assert.equal(a.servidor.planilha.ler('caixinha').find((l) => l[0] === 'g' + transferencia[0])[5], 2000, 'o Ajustar também acompanha na caixinha');
   await p.click(`.folha .linha-lanc[data-id="${transferencia[0]}"]`); await folhaAberta(p);
   await p.click('.folha [data-f="apagar"]'); await sincronizado(p);
   await p.waitForFunction(() => !document.querySelector('#ed-valor'), { timeout: 5000 });
   assert.ok(!a.servidor.planilha.ler('lancamentos').some((l) => l[0] === transferencia[0]), 'apagar o guardado remove o lançamento');
+  assert.ok(!a.servidor.planilha.ler('caixinha').some((l) => l[0] === 'g' + transferencia[0]), 'apagar pelo Ajustar também remove da caixinha');
   assert.ok((await p.$eval('.aviso .aviso-txt', (e) => e.textContent)).includes('Lançamento apagado'));
   await p.keyboard.press('Escape'); await semFolha(p); await sleep(200);
   assert.equal(await p.$('[data-foco="ajustar-guardado"]'), null, 'sem guardado, o Ajustar some');
   assert.ok((await p.$eval('#tela', (e) => e.innerText)).includes('guardado ' + moeda(0)), 'o guardado volta a zero');
+  await p.close();
+});
+
+await caso('3.11.0 guardado da meta: confirmar leva para a caixinha, editar e apagar acompanham, resgate divide', async () => {
+  const dados = { nome: 'Guardado', categorias: [
+    { id: 'guardar', nome: 'Guardar', grupo: 'fixo', ordem: 0 },
+    { id: 'aluguel', nome: 'Aluguel', grupo: 'fixo', ordem: 1 },
+    { id: 'mercado', nome: 'Mercado', grupo: 'variavel', ordem: 2 },
+    { id: 'salario', nome: 'Salário', grupo: 'renda', ordem: 3 },
+  ], anos: { 2026: { lancamentos: [
+    { id: 'g1', mes: 11, dia: 1, categoriaId: 'salario', descricao: '', valor: 10000 },
+    { id: 'g2', mes: 11, dia: 2, categoriaId: 'aluguel', descricao: '', valor: 2000 },
+    { id: 'g3', mes: 11, dia: 3, categoriaId: 'mercado', descricao: '', valor: 1000 },
+  ], orcamento: { guardar: { 11: 3000 }, aluguel: { 11: 2000 }, mercado: { 11: 1000 }, salario: { 11: 10000 } } } } };
+  const a = criarAmbiente(abasDoBackup(dados));
+  const p = await abrir(a, PC, montarPagina(a, 'guardado-caixinha'));
+  await pronto(p);
+  await p.waitForFunction(() => !document.querySelector('.aviso'), { timeout: 20000 });
+  await p.click('[data-acao="confirmar"][data-cat="guardar"]'); await sincronizado(p); await sleep(250);
+  const transferencia = a.servidor.planilha.ler('lancamentos').find((l) => Number(l[1]) === 2026 && l[2] === 11 && l[4] === 'guardar');
+  assert.ok(transferencia, 'a transferência foi lançada');
+  assert.equal(transferencia[6], 3000);
+  assert.ok((await p.$eval('.g-caixinha', (e) => e.innerText)).includes(moeda(3000)), 'o cartão da caixinha mostra o guardado');
+  await p.waitForSelector('.aviso .aviso-fechar', { timeout: 5000 }); await p.click('.aviso .aviso-fechar');
+  await p.click('.g-caixinha'); await folhaAberta(p);
+  assert.ok((await p.$eval('.cx-saldo', (e) => e.innerText)).includes('Guardado da meta') && (await p.$eval('.cx-saldo', (e) => e.innerText)).includes(moeda(3000)), 'a caixinha mostra o guardado');
+  assert.ok(await p.$('.cx-item[data-f="guardado"]'), 'o guardado é um item da caixinha');
+  assert.equal(await p.$eval('.cx-item[data-f="guardado"] .cx-selos', (e) => e.textContent), 'Guardado');
+  await p.click('.cx-item[data-f="guardado"]'); await folhaAberta(p);
+  const h2s = await p.$$eval('.folha h2', (els) => els.map((e) => e.textContent));
+  assert.ok(h2s[h2s.length - 1].includes('Editar lançamento'), JSON.stringify(h2s));
+  await substituir(p, '#ed-valor', '200000');
+  await p.click('.folha [data-f="salvar"]'); await sincronizado(p);
+  await p.waitForFunction(() => !document.querySelector('#ed-valor'), { timeout: 5000 }); await sleep(320);
+  assert.ok((await p.$eval('.folha', (e) => e.innerText)).includes(moeda(2000)), 'a caixinha acompanha a edição');
+  await p.click('.folha [data-f="fechar"]'); await semFolha(p); await sleep(200);
+  assert.ok((await p.$eval('.g-caixinha', (e) => e.innerText)).includes(moeda(2000)), 'o cartão acompanha a edição');
+  await p.click('.g-caixinha'); await folhaAberta(p);
+  await p.click('.cx-item[data-f="guardado"]'); await folhaAberta(p);
+  await p.click('.folha [data-f="apagar"]'); await sincronizado(p);
+  await p.waitForFunction(() => !document.querySelector('#ed-valor'), { timeout: 5000 }); await sleep(320);
+  assert.equal(await p.$('.cx-item[data-f="guardado"]'), null, 'apagar remove o guardado da caixinha');
+  assert.ok((await p.$eval('.folha', (e) => e.innerText)).includes('Nada guardado na caixinha ainda.'));
+  if (await p.$('.aviso .aviso-fechar')) await p.click('.aviso .aviso-fechar');
+  await p.click('.folha [data-f="fechar"]'); await semFolha(p); await sleep(200);
+  assert.ok((await p.$eval('.g-caixinha', (e) => e.innerText)).includes(moeda(0)), 'o cartão volta a zero');
+  await p.waitForFunction(() => !document.querySelector('.aviso'), { timeout: 20000 });
+  await p.click('[data-acao="confirmar"][data-cat="guardar"]'); await sincronizado(p); await sleep(250);
+  await p.waitForSelector('.aviso .aviso-fechar', { timeout: 5000 }); await p.click('.aviso .aviso-fechar');
+  await p.click('.g-caixinha'); await folhaAberta(p);
+  await p.click('.cx-acoes [data-f="resgatar"]'); await folhaAberta(p);
+  await p.$eval('#cx-valor', (e) => e.focus()); await sleep(100);
+  await p.$eval('#cx-valor', (e) => e.select()); await p.type('#cx-valor', '100000');
+  const prev = await p.$eval('#cx-previa', (e) => e.innerText);
+  assert.ok(prev.includes('do guardado da meta') && prev.includes(moeda(1000)), prev);
+  await p.click('.folha [data-f="salvar"]'); await sincronizado(p);
+  await p.waitForFunction(() => !document.querySelector('#cx-valor'), { timeout: 5000 }); await sleep(320);
+  assert.ok((await p.$eval('.folha', (e) => e.innerText)).includes(moeda(2000)), 'o resgate reduz o guardado');
+  const itemResgate = await p.$eval('.cx-item[data-f="resgate"]', (e) => e.innerText);
+  assert.ok(itemResgate.includes('do guardado da meta') && itemResgate.includes(moeda(1000)), itemResgate);
+  if (await p.$('.aviso .aviso-fechar')) await p.click('.aviso .aviso-fechar');
+  await p.click('.folha [data-f="fechar"]'); await semFolha(p); await sleep(200);
+  assert.equal(await p.$eval('.numero-heroi', (e) => e.textContent), moeda(5000), 'o resgate do guardado entra como renda no mês');
+  await p.close();
+});
+
+await caso('3.11.0 guardado da meta: mês fechado avisa que a sobra só muda ao fechar de novo', async () => {
+  const dados = { nome: 'Guardado fechado', categorias: [
+    { id: 'guardar', nome: 'Guardar', grupo: 'fixo', ordem: 0 },
+    { id: 'salario', nome: 'Salário', grupo: 'renda', ordem: 1 },
+  ], anos: { 2026: { lancamentos: [
+    { id: 'g1', mes: 10, dia: 5, categoriaId: 'salario', descricao: '', valor: 10000 },
+    { id: 'g2', mes: 10, dia: 15, categoriaId: 'guardar', descricao: '', valor: 3000 },
+  ], orcamento: {} } } };
+  const abas = abasDoBackup(dados);
+  abas.caixinha = [['id', 'ano', 'mes', 'dia', 'descricao', 'valor'], ['gg2', 2026, 10, 15, 'Guardado da meta', 3000]];
+  abas.config.push(['fechado:2026-10', '7000']);
+  const a = criarAmbiente(abas);
+  const p = await abrir(a, PC, montarPagina(a, 'guardado-fechado'));
+  await pronto(p);
+  await p.evaluate(() => irParaMes(2026, 10)); await sleep(150);
+  await p.evaluate(() => abrirEditar('g2')); await folhaAberta(p);
+  await substituir(p, '#ed-valor', '200000');
+  await p.click('.folha [data-f="salvar"]'); await sleep(200);
+  const erro = await p.$eval('#ed-erro', (e) => e.textContent);
+  assert.ok(erro.includes('A caixinha acompanha o lançamento') && erro.includes('só muda ao fechar de novo'), erro);
+  assert.equal(a.servidor.planilha.ler('caixinha')[0][5], 3000, 'nada foi gravado antes da confirmação');
   await p.close();
 });
 
@@ -1328,7 +1417,7 @@ await caso('atualização: celular (390 px) sem transbordo no cartão e na folha
   const p = await abrir(amb, CEL, url, { tema: 'dark', antes: async (pg) => { pg.github.resposta = githubFalso({ versao: VERSAO_NOVA, novidades: ['Aviso de versão nova com um título bem comprido para testar a quebra de linha no celular', 'Atualização assistida', 'Terceira', 'Quarta', 'Quinta'] }); await copiasFalsas(pg); } });
   await pronto(p); await fontes(p);
   await verificarJa(p); await estadoAtu(p, 'nova');
-  assert.ok(await p.$('.inf-item[data-tela="ajustes"] .ponto-novo'), 'ponto na barra de baixo');
+  await p.waitForSelector('.inf-item[data-tela="ajustes"] .ponto-novo', { timeout: 5000 });
   assert.equal(await p.$eval('.inf-item[data-tela="ajustes"]', (e) => e.getAttribute('aria-label')), 'Ajustes, nova versão disponível');
   await p.tap('.inf-item[data-tela="ajustes"]'); await sleep(200);
   await p.tap('.aj-item[data-secao="atualizacoes"]'); await sleep(200);
@@ -1409,23 +1498,37 @@ await caso('Atualiza: sem versão nova não há faixa na Visão geral', async ()
 await caso('Atualiza: a consulta automática avisa da versão nova e volta a conferir ao retornar à aba', async () => {
   const p = await abrir(amb, PC, url, { antes: githubNova() });
   await pronto(p); await estadoAtu(p, 'nova');
-  await ficarNoInicio(p);
+  // Sem passar por Ajustes: o ponto no menu e a faixa no Início aparecem sozinhos.
+  await p.waitForSelector('.lat-item[data-tela="ajustes"] .ponto-novo', { timeout: 5000 });
   await p.waitForSelector('.faixa-versao');
   assert.equal(p.github.pedidos.length, 1, 'a consulta automática não pediu “Verificar agora”');
-  // Com menos de 1 h desde a última consulta, voltar à aba não consulta de novo.
+  // Com menos de 5 min desde a última consulta, voltar à aba não consulta de novo.
   p.github.resposta = githubFalso({ versao: instalada });
   const pedidosAntes = p.github.pedidos.length;
-  await p.evaluate(() => { S.atualizacao.verificadoEm = Date.now() - 30 * 60 * 1000; });
+  await p.evaluate(() => { S.atualizacao.verificadoEm = Date.now() - 2 * 60 * 1000; });
   await p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); });
   await new Promise((r) => setTimeout(r, 400));
-  assert.equal(p.github.pedidos.length, pedidosAntes, 'com 30 min desde a última consulta não consulta de novo');
-  // Passada 1 h (resultado guardado vencido), voltar à aba confere de novo.
-  await p.evaluate(() => { S.atualizacao.verificadoEm = Date.now() - 61 * 60 * 1000; });
+  assert.equal(p.github.pedidos.length, pedidosAntes, 'com 2 min desde a última consulta não consulta de novo');
+  // Passados 5 min (resultado guardado vencido), voltar à aba confere de novo.
+  await p.evaluate(() => { S.atualizacao.verificadoEm = Date.now() - 6 * 60 * 1000; });
   await p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); });
   await estadoAtu(p, 'atual');
-  assert.ok(p.github.pedidos.length > pedidosAntes, 'passada 1 h, voltou a consultar o versao.json ao retornar à aba');
-  await ficarNoInicio(p);
-  assert.equal(await p.$('.faixa-versao'), null, 'a faixa sai quando a versão instalada alcança a publicada');
+  assert.ok(p.github.pedidos.length > pedidosAntes, 'passados 5 min, voltou a consultar o versao.json ao retornar à aba');
+  await p.waitForFunction(() => !document.querySelector('.faixa-versao') && !document.querySelector('.lat-item[data-tela="ajustes"] .ponto-novo'), { timeout: 5000 });
+});
+
+await caso('Atualiza: versão publicada com o app aberto mostra a bolha sem abrir Ajustes', async () => {
+  const p = await abrir(amb, PC, url, { antes: async (pg) => { pg.github.resposta = githubFalso({ versao: instalada }); } });
+  await pronto(p); await estadoAtu(p, 'atual');
+  assert.equal(await p.$('.lat-item[data-tela="ajustes"] .ponto-novo'), null, 'sem versão nova, sem ponto');
+  // A versão sai depois, com o app aberto: a próxima verificação automática avisa sozinha.
+  p.github.resposta = githubFalso({ versao: VERSAO_NOVA });
+  await p.evaluate(() => { S.atualizacao.verificadoEm = Date.now() - 6 * 60 * 1000; });
+  await p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); });
+  await estadoAtu(p, 'nova');
+  await p.waitForSelector('.lat-item[data-tela="ajustes"] .ponto-novo', { timeout: 5000 });
+  assert.equal(await p.evaluate(() => S.tela), 'inicio', 'a bolha aparece sem sair da tela');
+  assert.equal(await p.$eval('[data-foco="lat-versao"]', (e) => e.textContent), `v${instalada} · nova ${VERSAO_NOVA}`);
 });
 
 await caso('Atualiza: ao voltar à aba depois de “Atualizar para X” o app avisa “Atualizado para X” com Recarregar', async () => {

@@ -160,7 +160,7 @@ Para voltar ao seu estado: **Ajustes › Seus dados › Importar backup**, escol
 
 ## Atualizar o código depois
 
-O app avisa quando há versão nova (uma faixa na **Visão geral**, conferida no máximo uma vez por hora ao abrir o app e ao voltar para a aba). Em **Ajustes › Atualizações**:
+O app avisa quando há versão nova (uma faixa na **Visão geral**, conferida no máximo uma vez a cada 5 minutos ao abrir o app, ao voltar para a aba e com ele aberto). Em **Ajustes › Atualizações**:
 
 - **Atualizar para X** abre o instalador, que guarda uma cópia de segurança e troca o código em um clique, no mesmo endereço.
 - **Atualizar à mão…** mostra o passo a passo para colar cada arquivo no editor.

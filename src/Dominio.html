@@ -709,6 +709,45 @@ function origemSobra(e) {
   const m = /^c(\d{4})(\d{2})$/.exec(String((e && e.id) || ''));
   return m ? { ano: Number(m[1]), mes: Number(m[2]) } : null;
 }
+/** Entrada da caixinha criada pelo guardado confirmado da meta: id g<idDoLançamento>. */
+const idGuardadoCaixinha = (idLanc) => 'g' + String(idLanc);
+function ehGuardadoCaixinha(e) { return /^g/.test(String((e && e.id) || '')); }
+/** Entrada da caixinha que espelha um lançamento de Guardar (valor sempre positivo). */
+function entradaGuardadoCaixinha(l) {
+  return {
+    id: idGuardadoCaixinha(l.id), ano: Number(l.ano), mes: Number(l.mes),
+    dia: l.dia === null || l.dia === undefined || l.dia === '' ? null : Number(l.dia),
+    descricao: String(l.descricao || '').trim() || 'Guardado da meta', valor: Number(l.valor),
+  };
+}
+/**
+ * Aplica o vínculo de um lançamento (antes → depois) na lista da caixinha e devolve lista nova.
+ * Só um lançamento novo na categoria de economia cria; um vínculo existente acompanha a edição
+ * e sai quando a categoria muda, o valor fica ≤ 0 ou o lançamento é apagado.
+ */
+function aplicarGuardadoCaixinha(caixinha, gid, antes, depois) {
+  const lista = (caixinha || []).slice();
+  const id = String((antes && antes.id) || (depois && depois.id) || '');
+  if (!id) return lista;
+  const chave = idGuardadoCaixinha(id);
+  const i = lista.findIndex((x) => x && x.id === chave);
+  const tinha = i >= 0;
+  let novo = null;
+  if (depois) {
+    const positiva = Number(depois.valor) > 0;
+    if (tinha) {
+      if (antes && String(antes.categoriaId) === String(depois.categoriaId) && positiva) novo = entradaGuardadoCaixinha(depois);
+    } else if (!antes && gid && String(depois.categoriaId) === String(gid) && positiva) {
+      novo = entradaGuardadoCaixinha(depois);
+    }
+  }
+  if (novo) {
+    if (tinha) lista[i] = novo; else lista.push(novo);
+  } else if (tinha) {
+    lista.splice(i, 1);
+  }
+  return lista;
+}
 /** Chave de ordem do contrato: (ano, mes, dia, peso, id). Peso 0 = fora, 1 = resgate, 2 = sobra (dia 32 do mês de origem). */
 function ordemCaixinha(a, b) {
   return a.ano - b.ano || a.mes - b.mes || a.dia - b.dia || a.peso - b.peso || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -729,25 +768,36 @@ function eventosCaixinha(entradas, resgates, sem) {
   return ev.sort(ordemCaixinha);
 }
 /**
- * Divisão de cada resgate em parte da sobra e renda extra: Map id → { sobra, extra }, em reais.
- * Sobra só vem de entradas cAAAAMM do mesmo ano com mês anterior ao do resgate, sem repetir o que um resgate já usou.
+ * Divisão de cada resgate em sobra, guardado da meta e dinheiro de fora: Map id → { sobra, guardado, extra }, em reais.
+ * Sobra só vem de entradas cAAAAMM do mesmo ano com mês anterior ao do resgate; depois o guardado
+ * (entradas g...) disponível até a data do resgate, sem repetir o que outro resgate já usou; o resto é dinheiro de fora.
  */
 function alocarResgates(entradas, resgates) {
   const sobras = new Map(); const usada = new Map(); const saida = new Map();
+  const guardados = [];
   for (const e of entradas || []) {
     const o = origemSobra(e);
-    if (o) sobras.set(o.ano, (sobras.get(o.ano) || []).concat({ mes: o.mes, c: centavos(e.valor) }));
+    if (o) { sobras.set(o.ano, (sobras.get(o.ano) || []).concat({ mes: o.mes, c: centavos(e.valor) })); continue; }
+    if (ehGuardadoCaixinha(e)) guardados.push({ ano: Number(e.ano), mes: Number(e.mes), dia: Number(e.dia) || 0, peso: 0, id: String(e.id), c: centavos(e.valor), livre: centavos(e.valor) });
   }
+  guardados.sort(ordemCaixinha);
   const ordem = (resgates || []).map((r) => ({ r, ano: Number(r.ano), mes: Number(r.mes), dia: Number(r.dia) || 0, peso: 1, id: String(r.id) })).sort(ordemCaixinha);
   for (const x of ordem) {
     const ate = (sobras.get(x.ano) || []).filter((s) => s.mes < x.mes).reduce((a, s) => a + s.c, 0);
     const disponivel = Math.max(0, ate - (usada.get(x.ano) || 0));
     const valor = centavos(x.r.valor);
-    // Resgate não positivo (o app 2.x aceita): fica como renda comum, sem usar sobra.
-    if (!(valor > 0)) { saida.set(x.r.id, { sobra: 0, extra: valor / 100 }); continue; }
+    // Resgate não positivo (o app 2.x aceita): fica como renda comum, sem usar sobra nem guardado.
+    if (!(valor > 0)) { saida.set(x.r.id, { sobra: 0, guardado: 0, extra: valor / 100 }); continue; }
     const sobra = Math.min(valor, disponivel);
     usada.set(x.ano, (usada.get(x.ano) || 0) + sobra);
-    saida.set(x.r.id, { sobra: sobra / 100, extra: (valor - sobra) / 100 });
+    let resto = valor - sobra; let guardado = 0;
+    for (const g of guardados) {
+      if (!(resto > 0)) break;
+      if (!(g.livre > 0) || ordemCaixinha(g, x) > 0) continue;
+      const usa = Math.min(resto, g.livre);
+      g.livre -= usa; guardado += usa; resto -= usa;
+    }
+    saida.set(x.r.id, { sobra: sobra / 100, guardado: guardado / 100, extra: resto / 100 });
   }
   return saida;
 }

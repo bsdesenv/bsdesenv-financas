@@ -1376,10 +1376,11 @@ button.onde-linha:hover { background: var(--cartao-2); }
 .cx-item-txt > span { font-size: 0.75rem; color: var(--tinta-3); }
 .cx-selos { display: flex; margin-top: 3px; }
 .selo.cx-extra { background: var(--aviso-fundo); color: var(--aviso-tinta); }
+.selo.cx-guardado { background: var(--ok-fundo); color: var(--ok-tinta); }
 .cx-item { flex-wrap: wrap; }
 .cx-item-div { flex: 1 0 100%; display: flex; }
 .selo.cx-selo-div { white-space: normal; overflow-wrap: anywhere; border-radius: 10px; padding: 3px 9px; line-height: 1.35; }
-.cx-partes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.cx-partes { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-top: 8px; }
 .cx-parte { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px; border-radius: 12px; background: var(--chip); }
 .cx-parte span { font-size: 0.75rem; color: var(--tinta-3); overflow-wrap: anywhere; }
 .cx-parte strong { font-size: 0.9375rem; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

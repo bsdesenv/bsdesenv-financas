@@ -1,3 +1,14 @@
+## 3.11.0 — 2026-12-09
+
+### Adicionado
+- **Guardado da meta na caixinha.** O valor confirmado como guardado (não a meta) entra na caixinha com o selo **Guardado**; editar ou apagar o lançamento acompanha, e o Desfazer devolve os dois. Só os guardados confirmados a partir desta versão entram; os antigos não são migrados.
+- **Resgate em três origens.** O resgate consome sobra do ano → guardado da meta → dinheiro de fora; a prévia e o item mostram a parte do guardado, e o topo da caixinha ganha **Guardado da meta**.
+
+### Corrigido
+- **Aviso de versão nova sozinho.** O app confere o arquivo de versões no GitHub a cada 5 minutos, ao abrir e ao voltar para a aba, em vez de uma vez por hora: a bolha em **Ajustes** e a faixa na **Visão geral** aparecem sozinhas depois da publicação, sem precisar abrir **Ajustes**.
+- **Guardar negativo.** A categoria de economia não aceita valor negativo; retirada só pelo **Resgatar**. Editar ou apagar um guardado que deixaria a caixinha negativa é recusado com a orientação de ajustar os resgates.
+- **Categoria Guardar criada pela meta.** Ao criar a categoria de economia pela meta, o app passa a fixá-la na planilha, para o guardado confirmado entrar na caixinha; o Desfazer limpa a escolha antes de apagar.
+
 ## 3.10.1 — 2026-12-08
 
 ### Corrigido

@@ -1,13 +1,14 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.10.1",
-  "ref": "v3.10.1",
-  "data": "2026-12-08",
+  "versao": "3.11.0",
+  "ref": "v3.11.0",
+  "data": "2026-12-09",
   "novidades": [
-    "Descrição no celular",
-    "Caixinha à mão no Início",
-    "Ajustar o guardado da meta",
-    "Lista da categoria"
+    "Guardado da meta na caixinha",
+    "Resgate em três origens",
+    "Aviso de versão nova sozinho",
+    "Guardar negativo",
+    "Categoria Guardar criada pela meta"
   ],
   "arquivos": [
     {
@@ -16,7 +17,7 @@
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
       "bytes": 8259,
-      "sha256": "4657a7cc46bcfc5d8a90113a0c79e5b2e4c76faa7620481d17351dbe8d3dc21c"
+      "sha256": "b6171c6f7ee75f6e340931b7b05717c0081e05fd42279dda7c797d89a073e837"
     },
     {
       "nome": "Dados",
@@ -31,16 +32,16 @@
       "tipo": "SERVER_JS",
       "caminho": "src/Operacoes.gs",
       "editor": "Operacoes.gs",
-      "bytes": 13357,
-      "sha256": "089bed25911d222230ac4586f5c2f9f1b872f95e2ceb3c84ee190a7b1e0bde6b"
+      "bytes": 15896,
+      "sha256": "b286521f5d4af46c9536aaa988003f530308ea95aafefa1972b40b00f011a97f"
     },
     {
       "nome": "Cadastros",
       "tipo": "SERVER_JS",
       "caminho": "src/Cadastros.gs",
       "editor": "Cadastros.gs",
-      "bytes": 18594,
-      "sha256": "bbd954acecff99aa4e964299fc8cd697bd6c18bcb9048e3495174d88d58ec687"
+      "bytes": 18859,
+      "sha256": "75eea284441b38975f38f82cd9a3641b33333e1c8e935e09cdcbc9e0283a2530"
     },
     {
       "nome": "Utilidades",
@@ -63,24 +64,24 @@
       "tipo": "HTML",
       "caminho": "src/Estilos.html",
       "editor": "Estilos.html",
-      "bytes": 193041,
-      "sha256": "1938bf776a903df974150c100099735a70fa2f91ce13101a6dd2c14695c92243"
+      "bytes": 193145,
+      "sha256": "5a9ffd627b751a6d82ed6484be429791f2fcebba7fde35ad2d66ffd6a64d1be7"
     },
     {
       "nome": "Dominio",
       "tipo": "HTML",
       "caminho": "src/Dominio.html",
       "editor": "Dominio.html",
-      "bytes": 40536,
-      "sha256": "916881b512cff46858e182c9480c76b2753f7426812fc20e0eb48046393e2b98"
+      "bytes": 43011,
+      "sha256": "fc4e7eaea767ef775771110ff74f75acc118cf9635ee34031ac1e2ce1fba8365"
     },
     {
       "nome": "Nucleo",
       "tipo": "HTML",
       "caminho": "src/Nucleo.html",
       "editor": "Nucleo.html",
-      "bytes": 22804,
-      "sha256": "a823de0952ec65445c9191b956f3075cef53dfcc27af5bbf3d061bd589b58ce6"
+      "bytes": 23268,
+      "sha256": "d5f06cf68ebbdaddc060cc0fdbd980e9c5b61606a59197d0a4b6d43d43b0e84b"
     },
     {
       "nome": "Componentes",
@@ -111,24 +112,24 @@
       "tipo": "HTML",
       "caminho": "src/TelaMes.html",
       "editor": "TelaMes.html",
-      "bytes": 17339,
-      "sha256": "b8584d4964f9c6103ee475d6eb5b6d084c101dc2ae4d41bee238a0d53441fe42"
+      "bytes": 17407,
+      "sha256": "372f2e3a903b5b88023afce8884db3b82fa3c3b27aadb6d5eaf58dac75864a2f"
     },
     {
       "nome": "TelaPlanilhaAjustes",
       "tipo": "HTML",
       "caminho": "src/TelaPlanilhaAjustes.html",
       "editor": "TelaPlanilhaAjustes.html",
-      "bytes": 43186,
-      "sha256": "8ddd2276fd6c330c7f4714d0fc9f1e271a63400ca767a93137f7985dfc0742be"
+      "bytes": 43392,
+      "sha256": "0403833deaa5c25e30acf653f755786cacc0248b6b02661f759c6eca361f5b57"
     },
     {
       "nome": "FolhaLancamento",
       "tipo": "HTML",
       "caminho": "src/FolhaLancamento.html",
       "editor": "FolhaLancamento.html",
-      "bytes": 42117,
-      "sha256": "2d0fd9986b7871a6577c33fe33235962f4d331a937d288457d6535bf6dab37f7"
+      "bytes": 44263,
+      "sha256": "f06aedfbfa29e9eaea728f14195506b451a82330515062564e6303ad3c91dcf7"
     },
     {
       "nome": "FolhaCategoria",
@@ -159,8 +160,8 @@
       "tipo": "HTML",
       "caminho": "src/FolhaCaixinha.html",
       "editor": "FolhaCaixinha.html",
-      "bytes": 16206,
-      "sha256": "1b90a73f07f043b1296624f4919a76ad47ea2ea5c9fd8f86c58fa988a69c3071"
+      "bytes": 17244,
+      "sha256": "2fe5c8ebc0c09c8142219894efbae6dee6629790abb8af003e1afa7bd514f417"
     },
     {
       "nome": "App",

@@ -28,3 +28,6 @@ Todo novo plano entra aqui na data em que é escrito.
 | 08/12/2026 | `081226-cores-por-instalacao.md` | Cor do app por instalação: 5 paletas na instalação e em Ajustes; ícone do atalho no Android; escolha local, sem telemetria |
 | 08/12/2026 | `081226-descricao-no-celular.md` | Descrição no celular: modo de escrita que tira o teclado de dígitos, mantém campo e Salvar visíveis com o teclado do sistema e faz Enter concluir em vez de salvar |
 | 08/12/2026 | `081226-caixinha-visivel-ajuste-guardado.md` | Caixinha visível vazia no mês atual e link Ajustar no guardado da meta; lista de lançamentos da folha deixa de ser recortada |
+| 09/12/2026 | `091226-guardado-da-meta-na-caixinha.md` | Guardado confirmado da meta na caixinha, com vínculo ao lançamento, resgate em três origens e sem backfill; release 3.11.0 |
+| 09/12/2026 | `091226-aviso-de-versao-automatico.md` | Aviso de versão nova sem abrir Ajustes: consulta a cada 5 min em vez de 1 h; entra na 3.11.0 |
+| 09/12/2026 | `091226-aviso-de-versao-automatico.md` | Aviso de versão nova com o app aberto: consulta ao versao.json a cada 5 min, bolha e faixa sem abrir Ajustes; e2e do app aberto |

@@ -6,8 +6,13 @@
 const cxData = (x) => `${x.dia ? dois(x.dia) + '/' : ''}${dois(x.mes)}/${x.ano}`;
 const CX_FORA = 'Dinheiro de fora';
 const CX_RESGATE = 'Resgate da caixinha';
-/** "R$ X da sobra de {ano} · R$ Y renda extra" (sem o ano na lista). */
-const cxDivisao = (d, ano) => `${moeda(d.sobra)} da sobra${ano ? ' de ' + ano : ''} · ${moeda(d.extra)} renda extra`;
+/** "R$ X da sobra de {ano} · R$ Y do guardado da meta · R$ Z renda extra" (sem o ano na lista). */
+const cxDivisao = (d, ano) => {
+  const partes = [`${moeda(d.sobra)} da sobra${ano ? ' de ' + ano : ''}`];
+  if (d.guardado) partes.push(`${moeda(d.guardado)} do guardado da meta`);
+  partes.push(`${moeda(d.extra)} renda extra`);
+  return partes.join(' · ');
+};
 /** Saldo, sobra do ano disponível em hoje (sobras de meses anteriores menos o que os resgates do ano já usaram) e renda extra. */
 function cxTopo(entradas, resgates, h) {
   const aloc = alocarResgates(entradas, resgates);
@@ -15,7 +20,10 @@ function cxTopo(entradas, resgates, h) {
   const sobras = entradas.reduce((s, e) => { const o = origemSobra(e); return o && o.ano === h.ano && o.mes < h.mes ? s + centavos(e.valor) : s; }, 0);
   const usada = resgates.reduce((s, r) => (r.ano === h.ano ? s + centavos((aloc.get(r.id) || { sobra: 0 }).sobra) : s), 0);
   const sobra = Math.max(0, sobras - usada) / 100;
-  return { saldo, sobra, extra: arred(saldo - sobra), aloc };
+  const guardadoEntradas = entradas.reduce((s, e) => ehGuardadoCaixinha(e) ? s + centavos(e.valor) : s, 0);
+  const guardadoUsado = resgates.reduce((s, r) => s + centavos((aloc.get(r.id) || { guardado: 0 }).guardado), 0);
+  const guardado = Math.max(0, guardadoEntradas - guardadoUsado) / 100;
+  return { saldo, sobra, guardado, extra: arred(saldo - sobra - guardado), aloc };
 }
 /** Mês fechado com a sobra na caixinha: recusa. Outro destino: pede o segundo toque. Devolve o texto ou null. */
 function cxChecarFechado(meses, estado) {
@@ -47,10 +55,10 @@ function cxItem(it, aloc) {
       + `<span class="cx-item-valor cx-saida">${moeda(0 - r.valor)}</span>${seta}`
       + `<span class="cx-item-div"><span class="selo cx-selo-div">${cxDivisao(d)}</span></span></button>`;
   }
-  const x = it.x; const o = origemSobra(x);
-  return `<button type="button" class="cx-item" data-f="editar" data-id="${esc(x.id)}">`
+  const x = it.x; const o = origemSobra(x); const g = ehGuardadoCaixinha(x);
+  return `<button type="button" class="cx-item" data-f="${g ? 'guardado' : 'editar'}" data-id="${esc(x.id)}">`
     + `<span class="cx-item-txt"><strong>${o ? `Sobra de ${MESES[o.mes - 1]}` : esc(x.descricao || CX_FORA)}</strong><span>${cxData(x)}</span>`
-    + `<span class="cx-selos">${o ? '<span class="selo">Sobra</span>' : '<span class="selo cx-extra">Renda extra</span>'}</span></span>`
+    + `<span class="cx-selos">${o ? '<span class="selo">Sobra</span>' : g ? '<span class="selo cx-guardado">Guardado</span>' : '<span class="selo cx-extra">Renda extra</span>'}</span></span>`
     + `<span class="cx-item-valor cx-entrada">+${moeda(x.valor)}</span>${seta}</button>`;
 }
 
@@ -69,6 +77,7 @@ function abrirCaixinha() {
           + '<div class="folha-corpo">'
           + `<div class="cx-saldo"><div><span class="rotulo">Saldo</span><strong class="${t.saldo < 0 ? 'neg' : ''}">${moeda(t.saldo)}</strong></div>`
           + `<div class="cx-partes"><div class="cx-parte"><span>Sobra de ${h.ano} disponível</span><strong>${moeda(t.sobra)}</strong></div>`
+          + (t.guardado ? `<div class="cx-parte"><span>Guardado da meta</span><strong>${moeda(t.guardado)}</strong></div>` : '')
           + `<div class="cx-parte"><span>Renda extra</span><strong>${moeda(t.extra)}</strong></div></div>`
           + '<p class="sub">Dinheiro à parte. O saldo não entra nas contas; o que você resgata entra no mês do resgate.</p></div>'
           + `<div class="acoes cx-acoes"><button type="button" class="botao" data-f="novo">${ic('caixa', 18)}Guardar</button>`
@@ -86,9 +95,12 @@ function abrirCaixinha() {
         if (b.dataset.f === 'fechar') fecharFolha();
         else if (b.dataset.f === 'novo') abrirMovimentoCaixinha(pintar);
         else if (b.dataset.f === 'resgatar') abrirResgateCaixinha(pintar);
-        else if (b.dataset.f === 'editar') {
+        else if (b.dataset.f === 'guardado') {
+          abrirEditar(String(b.dataset.id).slice(1), pintar);
+        } else if (b.dataset.f === 'editar') {
           const x = (S.dados.caixinha || []).find((y) => y.id === b.dataset.id);
-          if (x) abrirMovimentoCaixinha(pintar, x);
+          if (x && ehGuardadoCaixinha(x)) abrirEditar(String(x.id).slice(1), pintar);
+          else if (x) abrirMovimentoCaixinha(pintar, x);
         } else if (b.dataset.f === 'resgate') {
           const r = resgatesCaixinha().find((y) => y.id === b.dataset.id);
           if (r) abrirResgateCaixinha(pintar, r);
@@ -100,6 +112,7 @@ function abrirCaixinha() {
 
 /** Guardar (dinheiro de fora, sempre positivo) ou editar uma entrada da caixinha. */
 function abrirMovimentoCaixinha(aoSalvar, entrada = null) {
+  if (entrada && ehGuardadoCaixinha(entrada)) { abrirEditar(String(entrada.id).slice(1), aoSalvar); return; }
   const h = hoje();
   const edicao = Boolean(entrada);
   const sobra = edicao && origemSobra(entrada);

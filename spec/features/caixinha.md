@@ -210,6 +210,7 @@ O contrato compartilhado é `@ContratoCaixinha`, definido aqui e implementado em
 - **Operações:** `{ t: 'caixinha', e: { id, ano, mes, dia, descricao, valor } }` e `{ t: 'caixinha-', id }`.
 - **Fechamento:** o id `cAAAAMM` é o movimento do mês; `planoSobra` e `levarSobra` são o molde para `planoCaixinha` e `guardarNaCaixinha`.
 - **Backup:** formato 4 com `caixinha`; a importação de 1 a 4 trata o campo ausente como lista vazia.
+- **Guardado da meta (3.11.0):** o lançamento novo e positivo da categoria de economia cria a entrada `g<idDoLançamento>`, que acompanha edição e deleção; o resgate divide `{ sobra, guardado, extra }`. Ver `spec/features/guardado-da-meta-na-caixinha.md` e R-011.
 - **Layout:** a pesquisa e a decisão estão em `docs/plans/071226-caixinha.md`, seção "Pesquisa de layout". Resumo: cartão no Início, fora do herói e do bloco da meta; no mês atual, entre **O que falta pagar** e **Plano do mês**; no passado e no futuro, depois do herói. Sem aba nova. O mês fechado mostra o destino no herói; o fechamento mostra o saldo resultante da caixinha.
 - **Arquivos:** `src/Codigo.gs`, `src/Dados.gs`, `src/Operacoes.gs`, `src/Cadastros.gs`, `src/Dominio.html`, `src/Nucleo.html`, `src/FolhaMes.html`, `src/FolhaCaixinha.html`, `src/Index.html`, `src/App.html`, `src/TelaInicio.html`, `src/Componentes.html`, `src/Estilos.html`, `src/FolhaDados.html`, `testes/`.
 

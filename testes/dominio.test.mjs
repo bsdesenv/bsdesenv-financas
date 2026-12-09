@@ -21,6 +21,7 @@ const D = vm.runInNewContext(`${fonte.slice(ini, fim)}
   classificarExtrato, sugerirCategoria, lerVezes, montarDescParcela, baseParcela, ehIdParcela, planoParcelas, diaQuitado,
   mesMais, mesDaFatura, diaDoVencimento, idNoCartao, cartaoDoId, lancamentosDoCartao, faturaDoCartao, limiteUsado, novoIdCartao, sinaisDaPlanilha,
   idCaixinha, saldoCaixinha, caixinhaDoMes, alocarResgates, saldoCorridoOk, folgaCaixinha,
+  idGuardadoCaixinha, ehGuardadoCaixinha, entradaGuardadoCaixinha, aplicarGuardadoCaixinha,
   decodificarTexto, adivinharColunasCSV, extratoDeCSV, inverterSinal, valorDoExtrato })`, { TextDecoder });
 
 /** Objetos de outro contexto: compara pelo conteúdo. */
@@ -736,7 +737,7 @@ test('alocarResgates: tabela do plano (sobra do mesmo ano, antes do mês do resg
   const entradas = [foraCx('f1', 2026, 9, 5, 5000), sobraCx(2026, 10, 4700), foraCx('f2', 2026, 12, 3, 1000)];
   const resgates = [resg('r1', 2026, 11, 10, 2000), resg('r2', 2026, 12, 20, 3000), resg('r3', 2027, 1, 15, 700)];
   assert.deepEqual(divisao(D.alocarResgates(entradas, resgates)), {
-    r1: { sobra: 2000, extra: 0 }, r2: { sobra: 2700, extra: 300 }, r3: { sobra: 0, extra: 700 },
+    r1: { sobra: 2000, guardado: 0, extra: 0 }, r2: { sobra: 2700, guardado: 0, extra: 300 }, r3: { sobra: 0, guardado: 0, extra: 700 },
   });
   assert.equal(D.saldoCaixinha(entradas, resgates.slice(0, 2)), 5700);
   assert.equal(D.saldoCaixinha(entradas, resgates), 5000);
@@ -745,26 +746,63 @@ test('alocarResgates: tabela do plano (sobra do mesmo ano, antes do mês do resg
 test('alocarResgates: não depende da ordem do array', () => {
   const entradas = [foraCx('f1', 2026, 9, 5, 5000), sobraCx(2026, 10, 4700), foraCx('f2', 2026, 12, 3, 1000)];
   const resgates = [resg('r2', 2026, 12, 20, 3000), resg('r1', 2026, 11, 10, 2000)];
-  assert.deepEqual(divisao(D.alocarResgates(entradas, resgates)), { r1: { sobra: 2000, extra: 0 }, r2: { sobra: 2700, extra: 300 } });
+  assert.deepEqual(divisao(D.alocarResgates(entradas, resgates)), { r1: { sobra: 2000, guardado: 0, extra: 0 }, r2: { sobra: 2700, guardado: 0, extra: 300 } });
   assert.equal(D.saldoCaixinha(entradas, resgates), 5700);
 });
 
 test('alocarResgates: sobra de 2027 abate o resgate de fev/2027; a de jan não abate o de jan; a de 2026 fica de fora', () => {
   const entradas = [sobraCx(2026, 10, 700), sobraCx(2027, 1, 500)];
-  assert.deepEqual(divisao(D.alocarResgates(entradas, [resg('r', 2027, 2, 10, 700)])), { r: { sobra: 500, extra: 200 } });
-  assert.deepEqual(divisao(D.alocarResgates(entradas, [resg('r', 2027, 1, 31, 700)])), { r: { sobra: 0, extra: 700 } });
+  assert.deepEqual(divisao(D.alocarResgates(entradas, [resg('r', 2027, 2, 10, 700)])), { r: { sobra: 500, guardado: 0, extra: 200 } });
+  assert.deepEqual(divisao(D.alocarResgates(entradas, [resg('r', 2027, 1, 31, 700)])), { r: { sobra: 0, guardado: 0, extra: 700 } });
 });
 
 test('alocarResgates: apagar a sobra de out reclassifica nov e dez para extra', () => {
   const resgates = [resg('r1', 2026, 11, 10, 2000), resg('r2', 2026, 12, 20, 3000)];
   const fora = [foraCx('f1', 2026, 9, 5, 5000)];
-  assert.deepEqual(divisao(D.alocarResgates([...fora, sobraCx(2026, 10, 4700)], resgates)), { r1: { sobra: 2000, extra: 0 }, r2: { sobra: 2700, extra: 300 } });
-  assert.deepEqual(divisao(D.alocarResgates(fora, resgates)), { r1: { sobra: 0, extra: 2000 }, r2: { sobra: 0, extra: 3000 } });
+  assert.deepEqual(divisao(D.alocarResgates([...fora, sobraCx(2026, 10, 4700)], resgates)), { r1: { sobra: 2000, guardado: 0, extra: 0 }, r2: { sobra: 2700, guardado: 0, extra: 300 } });
+  assert.deepEqual(divisao(D.alocarResgates(fora, resgates)), { r1: { sobra: 0, guardado: 0, extra: 2000 }, r2: { sobra: 0, guardado: 0, extra: 3000 } });
 });
 
 test('alocarResgates: centavos sem erro de ponto flutuante', () => {
   const m = D.alocarResgates([sobraCx(2026, 1, 0.3)], [resg('r', 2026, 2, 1, 0.1 + 0.2)]);
-  assert.deepEqual(js(m.get('r')), { sobra: 0.3, extra: 0 });
+  assert.deepEqual(js(m.get('r')), { sobra: 0.3, guardado: 0, extra: 0 });
+});
+
+test('guardado da meta: vínculo só nasce em lançamento novo na categoria atual e acompanha edição/remoção', () => {
+  assert.equal(D.idGuardadoCaixinha('l1'), 'gl1');
+  assert.equal(D.ehGuardadoCaixinha({ id: 'gl1' }), true);
+  assert.equal(D.ehGuardadoCaixinha({ id: 'c202611' }), false);
+  const novo = { id: 'l1', ano: 2026, mes: 11, dia: 5, categoriaId: 'guardar', descricao: '', valor: 100 };
+  let cx = D.aplicarGuardadoCaixinha([], 'guardar', null, novo);
+  assert.deepEqual(js(cx), [{ id: 'gl1', ano: 2026, mes: 11, dia: 5, descricao: 'Guardado da meta', valor: 100 }]);
+  const editado = { ...novo, dia: 6, valor: 150, descricao: 'Viagem' };
+  cx = D.aplicarGuardadoCaixinha(cx, 'guardar', novo, editado);
+  assert.deepEqual(js(cx), [{ id: 'gl1', ano: 2026, mes: 11, dia: 6, descricao: 'Viagem', valor: 150 }]);
+  assert.deepEqual(js(D.aplicarGuardadoCaixinha(cx, 'guardar', editado, { ...editado, categoriaId: 'mercado' })), [], 'categoria mudou: sai');
+  assert.deepEqual(js(D.aplicarGuardadoCaixinha([], 'guardar', novo, { ...novo, valor: 200 })), [], 'sem vínculo na edição não cria');
+  assert.deepEqual(js(D.aplicarGuardadoCaixinha([], 'guardar', null, { ...novo, valor: -100 })), [], 'negativo não cria');
+  const antigo = { id: 'l2', ano: 2026, mes: 10, dia: 1, categoriaId: 'guardarAntigo', descricao: '', valor: 50 };
+  assert.deepEqual(js(D.aplicarGuardadoCaixinha([], 'guardar', null, antigo)), [], 'lançamento antigo não cria');
+  const comVinculo = [{ id: 'gl2', ano: 2026, mes: 10, dia: 1, descricao: 'Guardado da meta', valor: 50 }];
+  assert.deepEqual(js(D.aplicarGuardadoCaixinha(comVinculo, 'guardarNovo', antigo, { ...antigo, valor: 60 })),
+    [{ id: 'gl2', ano: 2026, mes: 10, dia: 1, descricao: 'Guardado da meta', valor: 60 }], 'vínculo antigo acompanha mesmo com a categoria atual trocada');
+  assert.deepEqual(js(D.aplicarGuardadoCaixinha(comVinculo, 'guardar', antigo, null)), [], 'apagar remove');
+});
+
+test('alocarResgates: guardado entra depois da sobra e antes do dinheiro de fora', () => {
+  const g = (id, ano, mes, dia, valor) => ({ id: 'g' + id, ano, mes, dia, descricao: '', valor });
+  const entradas = [sobraCx(2026, 10, 1000), g('l1', 2026, 11, 5, 500), foraCx('f1', 2026, 11, 1, 300)];
+  assert.deepEqual(divisao(D.alocarResgates(entradas, [resg('r', 2026, 11, 10, 1200)])), { r: { sobra: 1000, guardado: 200, extra: 0 } });
+  assert.deepEqual(divisao(D.alocarResgates(entradas, [resg('r', 2026, 11, 10, 800)])), { r: { sobra: 800, guardado: 0, extra: 0 } });
+  assert.deepEqual(divisao(D.alocarResgates(entradas, [resg('r', 2026, 11, 10, 1500)])), { r: { sobra: 1000, guardado: 500, extra: 0 } });
+  assert.deepEqual(divisao(D.alocarResgates(entradas, [resg('r', 2026, 11, 10, 1600)])), { r: { sobra: 1000, guardado: 500, extra: 100 } });
+});
+
+test('alocarResgates: guardado posterior à data não abate; anterior de outro ano abate', () => {
+  const g = (id, ano, mes, dia, valor) => ({ id: 'g' + id, ano, mes, dia, descricao: '', valor });
+  assert.deepEqual(divisao(D.alocarResgates([g('depois', 2026, 11, 20, 500)], [resg('r', 2026, 11, 10, 300)])), { r: { sobra: 0, guardado: 0, extra: 300 } });
+  assert.deepEqual(divisao(D.alocarResgates([g('antes', 2025, 12, 1, 500)], [resg('r', 2026, 11, 10, 300)])), { r: { sobra: 0, guardado: 300, extra: 0 } });
+  assert.deepEqual(divisao(D.alocarResgates([g('mesmo', 2026, 11, 10, 500)], [resg('r', 2026, 11, 10, 300)])), { r: { sobra: 0, guardado: 300, extra: 0 } }, 'mesmo dia: entrada antes do resgate');
 });
 
 test('saldoCorridoOk: recusa resgate antes da sobra; sobra entra no fim do mês de origem', () => {

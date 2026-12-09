@@ -46,6 +46,57 @@ function mapaIds_(cats) {
   return ids;
 }
 
+/**
+ * Vínculo do guardado confirmado da meta: entrada g<idDoLançamento> na caixinha.
+ * Só um lançamento novo na categoria de economia cria; um vínculo existente acompanha a edição
+ * e sai quando a categoria muda, o valor fica ≤ 0 ou o lançamento é apagado.
+ */
+function idGuardadoCaixinha_(idLanc) { return 'g' + String(idLanc); }
+function ehGuardadoCaixinha_(id) { return /^g/.test(String(id)); }
+function entradaGuardadoCaixinha_(l) {
+  return {
+    id: idGuardadoCaixinha_(l.id), ano: Number(l.ano), mes: Number(l.mes),
+    dia: (l.dia === null || l.dia === undefined || l.dia === '') ? null : Number(l.dia),
+    descricao: texto_(l.descricao).trim() || 'Guardado da meta', valor: Number(l.valor),
+  };
+}
+function aplicarGuardadoCaixinha_(caixinha, gid, antes, depois) {
+  var lista = (caixinha || []).slice();
+  var id = String((antes && antes.id) || (depois && depois.id) || '');
+  if (!id) return lista;
+  var chave = idGuardadoCaixinha_(id);
+  var i = indice_(lista, 'id', chave);
+  var tinha = i >= 0;
+  var novo = null;
+  if (depois) {
+    var positiva = Number(depois.valor) > 0;
+    if (tinha) {
+      if (antes && String(antes.categoriaId) === String(depois.categoriaId) && positiva) novo = entradaGuardadoCaixinha_(depois);
+    } else if (!antes && gid && String(depois.categoriaId) === String(gid) && positiva) {
+      novo = entradaGuardadoCaixinha_(depois);
+    }
+  }
+  if (novo) {
+    if (tinha) lista[i] = novo; else lista.push(novo);
+  } else if (tinha) {
+    lista.splice(i, 1);
+  }
+  return lista;
+}
+/** Aplica a lista nova da caixinha e recusa se o saldo corrido ficaria negativo. */
+function sincronizarGuardadoCaixinha_(m, antes, depois) {
+  var gid = m.cfg.categoriaGuardar || '';
+  var nova = aplicarGuardadoCaixinha_(m.caixinha, gid, antes, depois);
+  var rs = resgatesCaixinha_(m.lanc, m.cfg.categoriaResgate);
+  if (!caixinhaAceita_({ caixinha: m.caixinha, resgates: rs }, { caixinha: nova, resgates: rs })) {
+    throw new Error('a caixinha não tem saldo para essa alteração; ajuste os resgates antes');
+  }
+  if (JSON.stringify(nova) !== JSON.stringify(m.caixinha)) {
+    m.caixinha = nova;
+    m.sujo.caixinha = true;
+  }
+}
+
 function salvarLanc_(m, l) {
   var novo = validarLanc_(l, l && l.ano, mapaIds_(m.cats));
   var cr = m.cfg.categoriaResgate;
@@ -55,17 +106,23 @@ function salvarLanc_(m, l) {
       throw new Error('o resgate deixaria o saldo da caixinha negativo em alguma data');
     }
   }
+  if (m.cfg.categoriaGuardar && novo.categoriaId === m.cfg.categoriaGuardar && !(novo.valor > 0)) {
+    throw new Error('a categoria de economia não aceita valor negativo; use o resgate da caixinha');
+  }
   var i = indice_(m.lanc, 'id', novo.id);
+  var antes = i >= 0 ? m.lanc[i] : null;
+  sincronizarGuardadoCaixinha_(m, antes, novo);
   if (i >= 0) m.lanc[i] = novo; else m.lanc.push(novo);
   m.sujo.lancamentos = true;
 }
 
 function apagarLanc_(m, id) {
   var i = indice_(m.lanc, 'id', String(id));
-  if (i >= 0) {
-    m.lanc.splice(i, 1);
-    m.sujo.lancamentos = true;
-  }
+  if (i < 0) return;
+  var antes = m.lanc[i];
+  sincronizarGuardadoCaixinha_(m, antes, null);
+  m.lanc.splice(i, 1);
+  m.sujo.lancamentos = true;
 }
 
 function validarCat_(c, ordemPadrao) {

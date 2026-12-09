@@ -38,7 +38,7 @@ Uma categoria com lançamentos não muda entre renda e gasto. Veja a seção **A
 
 ## Guardar
 
-A categoria **Guardar** é um fixo especial, com o id `guardar`. O plano mensal dela é a sua **meta de economia**, e cada lançamento nela é uma **transferência** feita.
+A categoria **Guardar** é um fixo especial, com o id `guardar`. O plano mensal dela é a sua **meta de economia**, e cada lançamento nela é uma **transferência** feita. O valor confirmado (não a meta) entra na caixinha como **Guardado da meta**; editar ou apagar o lançamento acompanha a caixinha. Só os guardados confirmados a partir da 3.11.0 entram; os anteriores não são migrados.
 
 O app lembra qual é a sua categoria de economia, mesmo que você mude o nome dela. Ao abrir, ele anota essa escolha na planilha, uma vez só. Sem essa anotação, ele usa o id `guardar`. Se também não existir, vale a primeira categoria de gasto cujo nome comece com "Guardar".
 
@@ -225,17 +225,20 @@ Se a sobra mudar depois do fechamento, por exemplo porque outra pessoa ou outro 
 
 ### Guardar a sobra na caixinha
 
-A **Caixinha** é um saldo separado, para o dinheiro que você quer deixar fora do orçamento. Ela não é a meta de Guardar: a meta é um plano do mês; a caixinha é o dinheiro já guardado, com vida própria.
+A **Caixinha** é um saldo separado, para o dinheiro que você quer deixar fora do orçamento. Ela não é a meta de Guardar: a meta é um plano do mês; a caixinha é o dinheiro já guardado, com vida própria. O valor que você confirma como guardado na meta também entra nela, ligado ao lançamento.
 
 - No fechamento, escolha **Guardar R$ X na caixinha**. O app cria o movimento **Sobra de {mês}**, com a data do último dia do mês. O mês continua mostrando a mesma sobra realizada.
 - O saldo da caixinha **não vira renda do mês seguinte** e não entra no disponível, na sobra, na meta, nas médias nem nos totais do ano. Só o que você resgata volta ao orçamento.
 - No mês atual, o Início mostra o cartão **Caixinha** entre **O que falta pagar** e **Plano do mês**, com o saldo e o botão **Abrir**; sem movimento, o cartão aparece com R$ 0,00 e o convite **Guardar**, e um toque abre a folha para lançar o primeiro valor. Nos meses passado e futuro, o cartão só aparece quando há movimento. No mês fechado, o herói mostra **Na caixinha: R$ X**, **Levada para {mês}** ou **Deixada em {mês}**.
-- O topo da folha mostra o **Saldo**, a **Sobra de {ano} disponível** e a **Renda extra**. A lista marca cada sobra com o selo **Sobra**, o dinheiro de fora com **Renda extra** e cada resgate com a divisão.
+- O topo da folha mostra o **Saldo**, a **Sobra de {ano} disponível**, o **Guardado da meta** (quando há) e a **Renda extra**. A lista marca cada sobra com o selo **Sobra**, o guardado com **Guardado**, o dinheiro de fora com **Renda extra** e cada resgate com a divisão.
+- O item **Guardado** abre o lançamento da meta; editar valor, data ou descrição acompanha a caixinha, e apagar remove os dois. Se um resgate já usou o dinheiro, o app recusa a mudança e pede para ajustar o resgate antes. Guardar negativo não entra: para tirar dinheiro, use **Resgatar**.
+- O guardado antigo, confirmado antes da 3.11.0, não é trazido automaticamente; ele continua como despesa, fora da caixinha.
 - **Guardar** é para dinheiro de fora, que nunca passou pelo orçamento: só aceita valor positivo e conta como renda extra quando você resgatar.
-- **Resgatar** leva o dinheiro para o mês da data escolhida, como um lançamento **Resgate Caixinha** no Extrato. Você não escolhe a origem: a folha mostra antes "R$ X da sobra de {ano} · R$ Y renda extra" e o máximo da data.
-- A parte que veio da sobra do mesmo ano, de meses anteriores, não conta de novo na sobra do mês nem na linha **Renda** do ano; a renda extra conta. No ano novo, o resgate é todo renda extra até existir sobra fechada daquele ano.
+- **Resgatar** leva o dinheiro para o mês da data escolhida, como um lançamento **Resgate Caixinha** no Extrato. Você não escolhe a origem: a folha mostra antes "R$ X da sobra de {ano} · R$ Y do guardado da meta · R$ Z renda extra" e o máximo da data.
+- A parte que veio da sobra do mesmo ano, de meses anteriores, não conta de novo na sobra do mês nem na linha **Renda** do ano; o guardado da meta e a renda extra contam. No ano novo, o resgate é todo guardado/renda extra até existir sobra fechada daquele ano.
 - O saldo nunca fica negativo em nenhuma data: um resgate antes de a sobra existir, acima do máximo ou um apagar que deixaria o saldo negativo são recusados. Num mês fechado com a sobra na caixinha, o resgate é recusado; em outro mês fechado, o primeiro toque avisa.
 - Para editar ou apagar um resgate, toque nele na caixinha. No Extrato, ele abre só para leitura, com **Abrir caixinha**. Todo gravar oferece **Desfazer**.
+- Em mês fechado, o guardado acompanha o lançamento, mas a sobra/destino do fechamento continua um retrato até você fechar o mês de novo.
 - Fechar o mês de novo regrava o movimento de fechamento. Trocar o destino remove o anterior: **Levar** e **Caixinha** são exclusivos.
 
 Se o app antigo deixou um resgate negativo, ou o saldo já está negativo, a caixinha e o fechamento do mês continuam funcionando. O app só não deixa o saldo piorar.
@@ -258,7 +261,7 @@ Cada categoria com o que foi gasto, o plano e o ritmo. No topo, para o mês atua
 - **Limpar o mês:** apaga os planos deste mês. O primeiro toque mostra quantos planos saem e o total; o segundo toque apaga. Isso não cancela as despesas lançadas: elas só deixam de ser reservadas no disponível.
 - **Salvo:** quando você grava um plano, a palavra **salvo** aparece ao lado do campo por alguns segundos.
 - **Como os planos entram nos cálculos:** no modo Planejar, abra essa explicação quando precisar rever a diferença entre plano, previsto, sugestão e Guardar. Ela fica recolhida por padrão para deixar as categorias e os campos mais próximos.
-- **Guardar:** a linha mostra "Guardado", "Previsto R$ ... · nada guardado", "Faltam R$ ..." ou "Nada guardado". O plano dela é a meta; para mudar a meta, edite o plano aqui ou a meta de economia em **Plano do mês**, no Início. Enquanto a transferência não é lançada, o que falta dela fica reservado como **Falta guardar**. Depois de confirmar, o valor entra como guardado; para editar ou apagar o que já foi guardado, use **Ajustar** na meta de economia, que abre esta categoria com os lançamentos.
+- **Guardar:** a linha mostra "Guardado", "Previsto R$ ... · nada guardado", "Faltam R$ ..." ou "Nada guardado". O plano dela é a meta; para mudar a meta, edite o plano aqui ou a meta de economia em **Plano do mês**, no Início. Enquanto a transferência não é lançada, o que falta dela fica reservado como **Falta guardar**. Depois de confirmar, o valor entra como guardado e também na caixinha; para editar ou apagar o que já foi guardado, use **Ajustar** na meta de economia ou o item **Guardado** na caixinha, que abrem esta categoria/o lançamento.
 - **Apagar plano:** no painel que abre ao tocar numa categoria, o link **Apagar plano** remove o plano daquele mês, com aviso e **Desfazer**.
 
 O app nunca inventa previsão: categoria sem plano conta só o que foi lançado. O plano de uma categoria reserva o que ainda falta dele até o fim do mês (ou até você encerrar a categoria no mês). Gastar dentro do plano não muda o disponível. A média é uma sugestão, não um plano; ela só entra nas contas depois que você usa. Apagar um plano não cancela a despesa; ela só deixa de ser reservada no disponível — o app avisa e oferece **Desfazer**.

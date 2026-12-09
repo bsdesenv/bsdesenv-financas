@@ -123,21 +123,24 @@ Quatro regras do domínio não se negociam por tela ou conveniência:
 
 ## R-011 — A caixinha fica fora dos cálculos; o resgate conta só o que é novo
 
-A caixinha é um saldo à parte, permanente, formado por entradas positivas: a sobra do fechamento (`cAAAAMM`) e o dinheiro de fora (Guardar).
+A caixinha é um saldo à parte, permanente, formado por entradas positivas: a sobra do fechamento (`cAAAAMM`), o **guardado confirmado da meta** (`g<idDoLançamento>`, a partir da 3.11.0) e o dinheiro de fora (Guardar manual).
 
 1. O **saldo** da caixinha não entra em nenhum total, disponível, sobra, meta ou média.
 2. O **resgate** é um lançamento no mês de destino; entra na renda recebida, no disponível e na sobra realizada.
 3. A parte do resgate coberta por sobras do **mesmo ano, de meses anteriores ao do resgate**, é transferência: fica fora do resultado do mês e do ano, da linha Renda da Planilha e do CSV e da sugestão de meta.
-4. A parte não coberta é **renda extra** e conta nesses números.
-5. Resgate para um ano novo começa sem abatimento: o saldo vindo de anos anteriores é extra. Vale o ano do mês de destino.
+4. Depois da sobra, o resgate consome o **guardado da meta** disponível até a data; essa parte é renda no mês do resgate (desfaz a despesa do Guardar) e não é abatida como a sobra. O que sobrar é **renda extra** (dinheiro de fora ou de anos anteriores) e também conta nesses números.
+5. Resgate para um ano novo começa sem abatimento da sobra: o guardado e o saldo de fora são renda nova. Vale o ano do mês de destino.
 6. O resgate é um lançamento só, na categoria técnica Resgate Caixinha (`config.categoriaResgate`); cria-se, edita-se e apaga-se pela caixinha; o Extrato é somente leitura. A categoria é de renda, não apaga, não sai de renda e não tem plano nem recorrência.
-7. O saldo corrido da caixinha nunca fica negativo, em nenhuma data; a divisão é recalculada quando uma sobra ou um resgate muda. Mês fechado com destino Caixinha recusa criar, editar ou apagar resgate nele; outro destino pede o segundo toque e regrava a marca `fechado:`.
+7. O saldo corrido da caixinha nunca fica negativo, em nenhuma data; a divisão é recalculada quando uma sobra, um guardado ou um resgate muda. Mês fechado com destino Caixinha recusa criar, editar ou apagar resgate nele; outro destino pede o segundo toque e regrava a marca `fechado:`.
+8. Um lançamento **novo** na categoria de economia atual, positivo, cria a entrada `g<idDoLançamento>` na caixinha; editar valor, data ou descrição atualiza a entrada, apagar remove, e o Desfazer devolve os dois. Só vínculos criados a partir da 3.11.0 entram; lançamento antigo não é migrado nem ganha vínculo ao ser editado. Se a categoria mudar, o vínculo sai; se o valor ficar ≤ 0, o app recusa antes (negativo só pelo Resgate Caixinha).
+9. A entrada `g...` não é editada nem apagada pela operação `caixinha`/`caixinha-`; o único caminho é o lançamento. Editar ou apagar que deixaria a caixinha negativa é recusado, com a orientação de ajustar os resgates antes.
+10. Em mês fechado, a caixinha acompanha o lançamento, mas a marca `fechado:` e o destino `cAAAAMM` ficam como estavam; a sobra só muda ao fechar de novo.
 
-No fechamento, **Levar**, **Caixinha** e **Deixar** são exclusivos; fechar de novo atualiza o destino escolhido e remove o outro. O movimento de fechamento é registro de destino, não despesa nem renda.
+No fechamento, **Levar**, **Caixinha** e **Deixar** são exclusivos; fechar de novo atualiza o destino escolhido e remove o outro. O movimento de fechamento é registro de destino, não despesa nem renda. O guardado confirmado já entrou na caixinha e reduziu a sobra do mês como despesa; o destino do fechamento cuida só do que sobrou.
 
-**Por quê:** a mesma sobra não pode contar duas vezes no mesmo ano; dinheiro de fora, ou de anos anteriores, é renda nova quando volta ao orçamento; e ninguém deve precisar decidir isso na tela.
+**Por quê:** a mesma sobra não pode contar duas vezes no mesmo ano; o valor confirmado como guardado é dinheiro que saiu do orçamento e deve aparecer na caixinha; o vínculo impede que a caixinha e o lançamento divirjam; e ninguém deve precisar decidir a origem do resgate na tela.
 
-**Como fazer em vez disso:** use `alocarResgates`, `saldoCorridoOk` e `folgaCaixinha` (`src/Dominio.html`), `resgatesCaixinha()`/`alocacaoCaixinha()` e o `resgateSobra` de `contasDoMes` (`src/Nucleo.html`), e `saldoCorridoOk_` no servidor; ordem do saldo corrido em `@ContratoResgate` (`spec/features/caixinha.md`). Conta nova que leia a renda do ano desconta `resgateSobra` junto do `transporte` e entra com teste em `testes/dominio.test.mjs` e no e2e.
+**Como fazer em vez disso:** use `alocarResgates`, `saldoCorridoOk`, `folgaCaixinha`, `ehGuardadoCaixinha` e `aplicarGuardadoCaixinha` (`src/Dominio.html`), `resgatesCaixinha()`/`alocacaoCaixinha()` e o `resgateSobra` de `contasDoMes` (`src/Nucleo.html`), a cascata de `salvarLanc_`/`apagarLanc_` e a guarda de `salvarCaixinha_`/`apagarCaixinha_` (`src/Operacoes.gs`, `src/Cadastros.gs`), e `saldoCorridoOk_` no servidor; ordem do saldo corrido em `@ContratoResgate` (`spec/features/caixinha.md`) e contrato do vínculo em `spec/features/guardado-da-meta-na-caixinha.md`. Conta nova que leia a renda do ano desconta `resgateSobra` junto do `transporte` e entra com teste em `testes/dominio.test.mjs` e no e2e.
 
 ---
 

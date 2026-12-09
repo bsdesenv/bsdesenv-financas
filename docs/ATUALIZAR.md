@@ -32,7 +32,7 @@ Em todos estes casos, nada na sua planilha foi alterado ou apagado.
 
 ## Da versão 2 em diante
 
-Na 2.7.0 o próprio app avisa quando há versão nova. No máximo uma vez por hora — ao abrir o app e ao voltar para a aba — ele consulta o arquivo público de versões no GitHub (só esse arquivo, sem enviar dados) e mostra uma faixa na **Visão geral** quando há versão nova. Dá para desligar a consulta em **Ajustes › Atualizações › Sobre e privacidade**.
+Na 2.7.0 o próprio app avisa quando há versão nova. No máximo uma vez a cada 5 minutos — ao abrir o app, ao voltar para a aba e com ele aberto — ele consulta o arquivo público de versões no GitHub (só esse arquivo, sem enviar dados) e mostra uma faixa na **Visão geral** quando há versão nova. Dá para desligar a consulta em **Ajustes › Atualizações › Sobre e privacidade**.
 
 Em **Ajustes › Atualizações**, a ação principal é **Atualizar para X**. Em **Outras formas** ficam **Atualizar à mão…** e **Verificar agora**. **Sobre e privacidade** fica recolhido.
 

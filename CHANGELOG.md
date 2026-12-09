@@ -1,3 +1,8 @@
+## 3.10.1 — 2026-12-08
+
+### Corrigido
+- **Descrição no celular.** Ao tocar em Descrição, o teclado de dígitos sai de cena e o campo ocupa a folha com o teclado do sistema. O campo fica no topo, a folha acompanha a área visível e o teclado deixa de piscar; Enter ou o check conclui a descrição sem salvar, e Salvar continua gravando quando você manda.
+
 ## 3.10.0 — 2026-12-08
 
 ### Adicionado

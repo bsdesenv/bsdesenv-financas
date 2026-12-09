@@ -1,13 +1,10 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.10.0",
-  "ref": "v3.10.0",
+  "versao": "3.10.1",
+  "ref": "v3.10.1",
   "data": "2026-12-08",
   "novidades": [
-    "Cor do app por instalação",
-    "Ícone do atalho na cor escolhida (Android)",
-    "Aviso da troca de cor",
-    "Escolha local, sem telemetria"
+    "Descrição no celular"
   ],
   "arquivos": [
     {
@@ -16,7 +13,7 @@
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
       "bytes": 8259,
-      "sha256": "90516f5b1bec8fb9f0eb9b7d39b380569139ab71397d4c28ffc9e10162f781ae"
+      "sha256": "4657a7cc46bcfc5d8a90113a0c79e5b2e4c76faa7620481d17351dbe8d3dc21c"
     },
     {
       "nome": "Dados",
@@ -63,8 +60,8 @@
       "tipo": "HTML",
       "caminho": "src/Estilos.html",
       "editor": "Estilos.html",
-      "bytes": 190955,
-      "sha256": "f2077c30fe9ca9749f146da4d7868370bb174f9ab8c55d5f813d4e2230ba68bd"
+      "bytes": 192875,
+      "sha256": "fd72bccb9997e6eb5100609b5e208019bc0a712c654b52c5f1b885344f4bc915"
     },
     {
       "nome": "Dominio",
@@ -95,8 +92,8 @@
       "tipo": "HTML",
       "caminho": "src/Folhas.html",
       "editor": "Folhas.html",
-      "bytes": 2758,
-      "sha256": "46c925f0737945efd49c60070b7d825d165ed13042662cebbd48c458c442c392"
+      "bytes": 3127,
+      "sha256": "f646bc7d390161180fce684253559f322eec66277308ac6478ab7abb8f887b72"
     },
     {
       "nome": "TelaInicio",
@@ -127,8 +124,8 @@
       "tipo": "HTML",
       "caminho": "src/FolhaLancamento.html",
       "editor": "FolhaLancamento.html",
-      "bytes": 38540,
-      "sha256": "6698ebecc125669493e414b0b1a9be7362a4434f8ad3b77d54684e13d3dde4e4"
+      "bytes": 42117,
+      "sha256": "2d0fd9986b7871a6577c33fe33235962f4d331a937d288457d6535bf6dab37f7"
     },
     {
       "nome": "FolhaCategoria",

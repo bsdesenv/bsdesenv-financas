@@ -907,6 +907,34 @@ button.linha-cat-aj:hover { background: var(--chip); }
 .nv-toque.parcelando .parc-campo .entrada { width: auto; min-width: 78px; max-width: 52%; }
 @media (max-height: 700px) { .nv-toque.parcelando .folha-corpo { display: none; } }
 @media (max-height: 560px) { .nv-toque.parcelando .nv-cats-area { display: none; } }
+/* Descrição no celular: o campo ocupa o espaço do teclado de dígitos e fica no topo,
+   para o teclado do sistema (que cobre a parte de baixo no Chrome e encolhe a janela no
+   Firefox) nunca escondê-lo. O visualViewport ajusta --vvh e --kb sem mexer no foco. */
+.nv-resumo { display: none; }
+.nv-toque #nv-desc { min-height: 48px; padding: 12px; line-height: 1.35; resize: none; overflow: hidden; }
+.linha-desc .desc-pronto { display: none; flex: none; width: 44px; min-height: 44px; border-radius: 12px; background: var(--acento-fraco); color: var(--acento-forte); align-items: center; justify-content: center; align-self: flex-start; }
+.nv-toque.descrevendo {
+  bottom: var(--kb, 0px);
+  height: calc(var(--vvh, 100dvh) - 8px);
+  max-height: calc(var(--vvh, 100dvh) - 8px);
+  overflow: hidden;
+}
+.nv-toque.descrevendo .nv-opcoes,
+.nv-toque.descrevendo .nv-cats-area,
+.nv-toque.descrevendo .nv-teclado-area,
+.nv-toque.descrevendo .nv-fatura { display: none; }
+.nv-toque.descrevendo .nv-fixo { gap: 4px; padding-bottom: 6px; }
+.nv-toque.descrevendo .valor-grande { font-size: 1.5rem; }
+.nv-toque.descrevendo .nv-resumo { display: block; margin-top: -2px; text-align: center; font-size: 0.8125rem; color: var(--tinta-3); }
+.nv-toque.descrevendo .folha-corpo { display: flex; flex: 1 1 auto; min-height: 0; padding: 4px 16px 10px; }
+.nv-toque.descrevendo .linha-desc { flex: 1 1 auto; align-items: flex-start; align-content: flex-start; }
+.nv-toque.descrevendo .linha-desc #nv-desc { flex: 1 1 auto; width: auto; height: 96px; min-height: 96px; padding: 10px 12px; resize: none; overflow-y: auto; }
+.nv-toque.descrevendo .linha-desc .desc-pronto { display: inline-flex; }
+.nv-toque.descrevendo .linha-desc .sugestoes { flex: 0 0 100%; }
+@media (max-height: 560px) {
+  .nv-toque.descrevendo .linha-desc #nv-desc { height: 64px; min-height: 64px; }
+  .nv-toque.descrevendo .linha-desc .sugestoes { display: none; }
+}
 /* Uma linha só de opções: Hoje, Ontem, Outra data, Parcelar e Cartão (o chip do cartão guarda o select invisível por cima). Se não couber, quebra e os chips se repartem a largura. */
 .nv-opcoes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .nv-opcoes .datas { display: contents; }

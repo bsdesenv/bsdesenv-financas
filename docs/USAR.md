@@ -56,6 +56,8 @@ Para escolher categoria, data ou conferir antes de salvar, use o **Novo lançame
 2. Escolha a categoria. As que você mais usa aparecem primeiro.
 3. A data já vem como hoje. A descrição é opcional.
 
+No celular, tocar na descrição abre um modo de escrita: o teclado de dígitos e as categorias saem de cena e o campo ocupa a folha, com o teclado do sistema. Tocar no check ou pressionar `Enter` conclui a descrição e devolve o teclado de dígitos; **Salvar** grava quando você mandar. No computador, a descrição continua um campo de uma linha e `Enter` salva.
+
 No computador, o formulário completo também aceita tudo numa linha, como `32,90 mercado padaria`, no campo de valor.
 
 No **Novo lançamento**, o seletor de tipo tem **Gasto**, **Estorno** e **Renda**. Use **Renda** para o que entra. Use **Estorno** para devolução ou estorno de um gasto: ele grava o valor como negativo numa categoria de gasto. No computador, também dá para digitar `-50`.

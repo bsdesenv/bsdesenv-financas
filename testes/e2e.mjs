@@ -984,6 +984,63 @@ await caso('celular: com a barra do navegador, o lançamento mostra categorias, 
   }
 });
 
+await caso('celular: descrição vira modo de escrita sem o teclado de dígitos', async () => {
+  const a = criarAmbiente(abasDoBackup(exemplo));
+  const p = await abrir(a, CEL, montarPagina(a, 'descricao'));
+  await pronto(p);
+  const antes = a.linhas().length;
+  await p.tap('.inf-mais'); await folhaAberta(p);
+  await digitarTeclado(p, ['2', '0', '0']);
+  await p.tap('#nv-desc'); await sleep(150);
+  const modo = await p.evaluate(() => {
+    const f = document.querySelector('.folha'); const d = document.querySelector('#nv-desc');
+    const visivel = (s) => { const e = document.querySelector(s); return Boolean(e && e.offsetParent !== null); };
+    const dentro = (e) => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight + 0.5; };
+    return {
+      descrevendo: f.classList.contains('descrevendo'), foco: document.activeElement === d, textarea: d.tagName === 'TEXTAREA',
+      tecladoApp: visivel('.nv-teclado-area .teclado'), cats: visivel('#nv-cats'), resumo: visivel('#nv-resumo'),
+      campo: dentro(d), check: visivel('[data-f="desc-pronto"]'), salvar: dentro(document.querySelector('#nv-salvar')),
+      rolagem: f.scrollHeight - f.clientHeight,
+    };
+  });
+  assert.ok(modo.descrevendo, 'folha em descrevendo');
+  assert.ok(modo.foco && modo.textarea, 'foco no textarea');
+  assert.ok(!modo.tecladoApp && !modo.cats, 'teclado de dígitos e categorias ocultos');
+  assert.ok(modo.resumo && modo.campo && modo.check && modo.salvar, JSON.stringify(modo));
+  assert.ok(modo.rolagem <= 1, `folha rola ${modo.rolagem}px`);
+  await p.type('#nv-desc', 'Mercado do bairro');
+  await p.setViewport({ ...CEL, height: 540 }); await sleep(150);
+  const estreito = await p.evaluate(() => {
+    const f = document.querySelector('.folha'); const d = document.querySelector('#nv-desc');
+    const dentro = (e) => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight + 0.5; };
+    return { campo: dentro(d), check: dentro(document.querySelector('[data-f="desc-pronto"]')), salvar: dentro(document.querySelector('#nv-salvar')), rolagem: f.scrollHeight - f.clientHeight };
+  });
+  assert.ok(estreito.campo && estreito.check && estreito.salvar, JSON.stringify(estreito));
+  assert.ok(estreito.rolagem <= 1, `com 540 px a folha rola ${estreito.rolagem}px`);
+  await p.keyboard.press('Enter'); await sleep(120);
+  assert.equal(await p.evaluate(() => document.querySelector('.folha').classList.contains('descrevendo')), false, 'Enter concluiu');
+  assert.equal(await p.$eval('#nv-desc', (e) => e.value), 'Mercado do bairro', 'texto preservado');
+  assert.equal(a.linhas().length, antes, 'Enter não gravou');
+  await p.tap('#nv-salvar'); await semFolha(p); await sincronizado(p);
+  assert.equal((a.linhas().find((l) => l[6] === 2) || [])[5], 'Mercado do bairro', 'Salvar gravou a descrição');
+  await p.setViewport(CEL); await sleep(150);
+  // O check também conclui, sem salvar.
+  await p.tap('.inf-mais'); await folhaAberta(p);
+  await digitarTeclado(p, ['3', '0', '0']);
+  await p.tap('#nv-desc'); await sleep(120);
+  await p.type('#nv-desc', 'Padaria');
+  await p.tap('[data-f="desc-pronto"]'); await sleep(120);
+  assert.equal(await p.evaluate(() => document.querySelector('.folha').classList.contains('descrevendo')), false, 'check concluiu');
+  assert.equal(a.linhas().length, antes + 1, 'check não gravou');
+  await p.tap('#nv-salvar'); await semFolha(p); await sincronizado(p);
+  assert.equal((a.linhas().find((l) => l[6] === 3) || [])[5], 'Padaria', 'descrição do check gravou');
+  const pc = await abrir(a, PC, montarPagina(a, 'descricao-pc'));
+  await pronto(pc); await pc.click('[data-foco="novo-topo"]'); await folhaAberta(pc);
+  assert.equal(await pc.$eval('#nv-desc', (e) => e.tagName), 'INPUT', 'PC usa input');
+  await pc.$eval('#nv-desc', (e) => e.focus()); await sleep(80);
+  assert.equal(await pc.$eval('.folha', (e) => e.classList.contains('descrevendo')), false, 'PC não entra em descrevendo');
+});
+
 await caso('primeiro acesso: planilha vazia vira um controle pronto (passo “Seu mês” pulado)', async () => {
   const vazio = criarAmbiente({});
   const p = await abrir(vazio, CEL, montarPagina(vazio, 'vazio'));
@@ -3437,6 +3494,7 @@ for (const [rotuloVp, vp] of [['celular', CEL], ['PC', PC]]) {
       else { await p.type('#nv-texto', digitos.replace(/(\d{2})$/, ',$1')); await p.click('[data-f="cat"][data-v="mercado"]'); }
       await p.$eval('#nv-desc', (e) => { e.value = ''; });
       await p.type('#nv-desc', desc);
+      if (toque) { await p.tap('[data-f="desc-pronto"]'); await sleep(80); }
     };
     const definirN = async (n) => { if (toque) await p.select('#nv-n', n); else await p.type('#nv-n', n); };
     const dica = () => p.$eval('#nv-fatura', (e) => e.textContent);

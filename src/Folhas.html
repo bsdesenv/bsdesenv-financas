@@ -7,11 +7,14 @@
    9. Folhas: painel de baixo no celular, painel lateral no computador
    ===================================================================== */
 const pilha = [];
+/* A folha pode mudar de altura no meio de um toque (a descrição, por exemplo): o clique
+   termina no véu, que não é mais o alvo do dedo. Um toque recém-feito na folha não fecha. */
+let ultimoToqueFolha = 0;
 function atualizarVeu() {
   let veu = $('#camada .veu');
   if (pilha.length && !veu) {
     veu = document.createElement('div'); veu.className = 'veu';
-    veu.addEventListener('click', () => fecharFolha());
+    veu.addEventListener('click', () => { if (Date.now() - ultimoToqueFolha < 400) return; fecharFolha(); });
     $('#camada').prepend(veu);
     requestAnimationFrame(() => veu.classList.add('visivel'));
   } else if (!pilha.length && veu) {
@@ -24,6 +27,7 @@ function abrirFolha(f) {
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
   el.tabIndex = -1;
+  el.addEventListener('pointerdown', () => { ultimoToqueFolha = Date.now(); }, { passive: true });
   f.el = el;
   f.origem = document.activeElement;
   pilha.push(f);

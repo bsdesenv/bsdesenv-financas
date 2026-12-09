@@ -773,6 +773,27 @@ await caso('meta de economia: criar Guardar reserva no disponível; confirmar ma
   const transferencia = a.servidor.planilha.ler('lancamentos').find((l) => Number(l[1]) === 2026 && l[2] === 11 && l[4] === 'guardar');
   assert.ok(transferencia && transferencia[6] === valor, 'a transferência foi lançada ' + valor + ' ' + JSON.stringify(a.servidor.planilha.ler('lancamentos').filter((l) => l[4] === 'guardar')));
   assert.equal(await p.$eval('.numero-heroi', (e) => e.textContent), moeda(7000 - valor), 'confirmar só tira do previsto, não muda o disponível');
+  await p.waitForSelector('.aviso .aviso-fechar', { timeout: 5000 });
+  await p.click('.aviso .aviso-fechar');
+  const ajuste = await p.waitForSelector('[data-foco="ajustar-guardado"]');
+  assert.ok(ajuste, 'o valor guardado oferece Ajustar');
+  await ajuste.click(); await folhaAberta(p);
+  assert.ok((await p.$eval('.folha', (e) => e.innerText)).includes('Fixos · Novembro de 2026'), 'Ajustar abre a categoria Guardar');
+  await p.click(`.folha .linha-lanc[data-id="${transferencia[0]}"]`); await folhaAberta(p);
+  const h2s = await p.$$eval('.folha h2', (els) => els.map((e) => e.textContent));
+  assert.ok(h2s[h2s.length - 1].includes('Editar lançamento'), JSON.stringify(h2s));
+  await substituir(p, '#ed-valor', '200000');
+  await p.click('.folha [data-f="salvar"]'); await sincronizado(p);
+  await p.waitForFunction(() => !document.querySelector('#ed-valor'), { timeout: 5000 });
+  assert.equal(a.servidor.planilha.ler('lancamentos').find((l) => l[0] === transferencia[0])[6], 2000, 'editar o guardado ajusta o lançamento');
+  await p.click(`.folha .linha-lanc[data-id="${transferencia[0]}"]`); await folhaAberta(p);
+  await p.click('.folha [data-f="apagar"]'); await sincronizado(p);
+  await p.waitForFunction(() => !document.querySelector('#ed-valor'), { timeout: 5000 });
+  assert.ok(!a.servidor.planilha.ler('lancamentos').some((l) => l[0] === transferencia[0]), 'apagar o guardado remove o lançamento');
+  assert.ok((await p.$eval('.aviso .aviso-txt', (e) => e.textContent)).includes('Lançamento apagado'));
+  await p.keyboard.press('Escape'); await semFolha(p); await sleep(200);
+  assert.equal(await p.$('[data-foco="ajustar-guardado"]'), null, 'sem guardado, o Ajustar some');
+  assert.ok((await p.$eval('#tela', (e) => e.innerText)).includes('guardado ' + moeda(0)), 'o guardado volta a zero');
   await p.close();
 });
 
@@ -3091,6 +3112,37 @@ await caso('3.8.0 caixinha inicio: cartão no Início e destino no mês fechado 
   assert.ok(sobraLarg <= 0, 'sem transbordo no mês fechado');
   await p.tap('[data-acao="caixinha"][data-foco="caixinha-mes"]'); await folhaAberta(p);
   assert.ok((await p.$eval('.folha h2', (e) => e.textContent)).includes('Caixinha'));
+  await p.close();
+});
+
+await caso('caixinha vazia: o cartão no Início leva ao primeiro Guardar', async () => {
+  const dados = { nome: 'Caixinha vazia', categorias: catsBase(), anos: { 2026: { lancamentos: [
+    { id: 'cv1', mes: 11, dia: 5, categoriaId: 'salario', descricao: '', valor: 5000 },
+  ], orcamento: {} } } };
+  const a = criarAmbiente(abasDoBackup(dados));
+  const p = await abrir(a, CEL, montarPagina(a, 'caixinha-vazia'));
+  await pronto(p);
+  assert.ok(await p.$('.g-caixinha'), 'o cartão da caixinha aparece mesmo vazio');
+  const cartao = await p.$eval('.g-caixinha', (e) => e.innerText);
+  assert.ok(cartao.includes(moeda(0)) && cartao.includes('Guardar'), cartao);
+  await p.evaluate(() => irParaMes(2026, 10)); await sleep(150);
+  assert.equal(await p.$('.g-caixinha'), null, 'sem movimento, o cartão não aparece em mês passado');
+  await p.evaluate(() => irParaMes(2026, 11)); await sleep(150);
+  await p.tap('.g-caixinha'); await folhaAberta(p);
+  assert.ok((await p.$eval('.folha', (e) => e.innerText)).includes('Nada guardado na caixinha ainda.'));
+  await p.tap('.cx-acoes [data-f="novo"]'); await folhaAberta(p);
+  await p.$eval('#cx-valor', (e) => e.focus()); await sleep(100);
+  await p.$eval('#cx-valor', (e) => e.select()); await p.type('#cx-valor', '20000');
+  await p.tap('.folha [data-f="salvar"]'); await sincronizado(p);
+  await p.waitForFunction(() => !document.querySelector('#cx-valor'), { timeout: 5000 });
+  const linha = a.servidor.planilha.ler('caixinha').find((l) => l[5] === 200);
+  assert.ok(linha, 'o primeiro Guardar grava 200 na caixinha');
+  assert.equal(await p.$eval('.cx-saldo > div strong', (e) => e.textContent), moeda(200), 'a folha mostra o saldo novo');
+  await p.click('.folha [data-f="fechar"]'); await semFolha(p); await sleep(200);
+  assert.ok((await p.$eval('.g-caixinha', (e) => e.innerText)).includes(moeda(200)), 'o cartão passa a mostrar o saldo');
+  const sobra = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.ok(sobra <= 0, 'sem transbordo');
+  assert.deepEqual(p.erros, [], 'sem erro de página');
   await p.close();
 });
 

@@ -5,6 +5,8 @@
   "data": "2026-12-08",
   "novidades": [
     "Descrição no celular",
+    "Caixinha à mão no Início",
+    "Ajustar o guardado da meta",
     "Lista da categoria"
   ],
   "arquivos": [
@@ -101,8 +103,8 @@
       "tipo": "HTML",
       "caminho": "src/TelaInicio.html",
       "editor": "TelaInicio.html",
-      "bytes": 48276,
-      "sha256": "44865fa5154fac794eaae40e769620f1c49364e50d017bac948beeae2792e942"
+      "bytes": 48859,
+      "sha256": "b1f411665764cce2a8721b4125464cfb0d8bab0c55adbd7ccbc30e82c5af0968"
     },
     {
       "nome": "TelaMes",

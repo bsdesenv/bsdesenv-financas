@@ -2,6 +2,8 @@
 
 ### Corrigido
 - **Descrição no celular.** Ao tocar em Descrição, o teclado de dígitos sai de cena e o campo ocupa a folha com o teclado do sistema. O campo fica no topo, a folha acompanha a área visível e o teclado deixa de piscar; Enter ou o check conclui a descrição sem salvar, e Salvar continua gravando quando você manda.
+- **Caixinha à mão no Início.** O cartão **Caixinha** aparece no mês atual mesmo sem movimento, com R$ 0,00 e o convite **Guardar**; nos meses passado e futuro, continua aparecendo só quando há movimento. O toque abre a folha, onde o primeiro valor é lançado.
+- **Ajustar o guardado da meta.** O valor guardado na meta de economia ganha o link **Ajustar**, que abre a categoria Guardar com os lançamentos do mês para editar ou apagar a transferência; sem guardado, o link não aparece.
 - **Lista da categoria.** A folha de uma categoria mostra todos os lançamentos do mês; antes, em tela menor, a lista encolhia e cortava os últimos registros. Agora a folha rola e a lista mantém a altura natural.
 
 ## 3.10.0 — 2026-12-08

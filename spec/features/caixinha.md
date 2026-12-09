@@ -74,10 +74,11 @@ Como usuário, quero ver o saldo e lançar, editar ou apagar movimentos da caixi
 
 #### AC-057 — Cartão no Início
 
-- **Dado** que a caixinha tem pelo menos um movimento
-- **Quando** abro o Início no mês atual
+- **Dado** o Início no mês atual, com ou sem movimento na caixinha
+- **Quando** abro o Início
 - **Então** vejo o cartão **Caixinha** depois de **O que falta pagar** e antes de **Plano do mês**, com o saldo, o subtítulo "Dinheiro à parte, fora dos cálculos do mês" e o botão **Abrir**
-- **E**, sem movimentos, o cartão não aparece
+- **E**, sem movimento, o saldo é R$ 0,00 e o botão é **Guardar**; um toque abre a folha, onde **Guardar** lança o primeiro valor
+- **E**, nos meses passado e futuro, o cartão só aparece quando há movimento
 
 ### US-018 — Caixinha fora dos cálculos
 
@@ -235,7 +236,7 @@ Definido aqui; servidor e cliente implementam a mesma regra. O porquê está em 
 | ASM-025 | Resgate só reduz o saldo da caixinha; não vira renda nem disponível do mês. | substituída | Trocada em 07/12/2026: o resgate vira lançamento na Resgate Caixinha (US-020 a US-022). |
 | ASM-026 | O movimento de fechamento é `cAAAAMM`, com a data do último dia do mês e a descrição "Sobra de {mês}". | confirmada | Formato e data aprovados. |
 | ASM-027 | O saldo da caixinha não pode ficar negativo. | confirmada | Aprovado; resgate acima do saldo é recusado. |
-| ASM-028 | O cartão do Início aparece só quando há movimento. | confirmada | Aprovado; sem cartão vazio. |
+| ASM-028 | O cartão do Início aparece no mês atual mesmo sem movimento; nos meses passado e futuro, só quando há movimento. | substituída | Trocada em 08/12/2026: o cartão vazio no mês atual é a entrada para o primeiro Guardar (AC-057). |
 | ASM-029 | O backup passa ao formato 4 e a importação aceita 1 a 4. | confirmada | Compatibilidade aprovada. |
 | ASM-030 | A caixinha é um array separado, fora de `anos`; nenhum cálculo mensal a lê. | confirmada | Exclusão total dos cálculos aprovada. |
 | ASM-031 | Nenhuma planilha real rodou o branch `caixinha`; não há movimento negativo nem dado antigo a migrar. | confirmada | A 3.8.0 não tem tag nem Release; aprovado no plano do resgate. |

@@ -15,15 +15,16 @@ function telaInicio() {
   return faixaVersaoHtml() + `<div class="grade-inicio fase-${r.fase}${cx ? ' com-caixinha' : ''}">${blocos.join('')}</div>`
     + `<p class="ver-ano"><button type="button" class="link" data-acao="tela" data-tela="planilha" data-foco="ver-ano">${ic('planilha', 16)}Ver ${S.ano} na Planilha</button></p>`;
 }
-/** Cartão compacto da caixinha no Início; só aparece quando existe movimento. */
+/** Cartão compacto da caixinha no Início; no mês atual aparece mesmo vazio, para dar a primeira entrada. */
 function cartaoCaixinha() {
   const lista = S.dados && S.dados.caixinha;
-  if (!lista || !lista.length) return '';
-  const saldo = saldoCaixinha(lista, resgatesCaixinha());
-  return `<button type="button" class="cartao g-caixinha cx-cartao" data-acao="caixinha" data-foco="abrir-caixinha" aria-label="Abrir a caixinha. Saldo ${moeda(saldo)}">`
+  const vazio = !lista || !lista.length;
+  if (vazio && fase(S.ano, S.mes) !== 'atual') return '';
+  const saldo = saldoCaixinha(lista || [], resgatesCaixinha());
+  return `<button type="button" class="cartao g-caixinha cx-cartao" data-acao="caixinha" data-foco="abrir-caixinha" aria-label="${vazio ? 'Abrir a caixinha para guardar dinheiro. Nada guardado ainda' : `Abrir a caixinha. Saldo ${moeda(saldo)}`}">`
     + `<span class="cx-cartao-ic" aria-hidden="true">${ic('caixa', 22)}</span>`
     + '<span class="cx-cartao-txt"><strong>Caixinha</strong><span>Dinheiro à parte, fora dos cálculos do mês</span></span>'
-    + `<span class="cx-cartao-dir"><strong>${moeda(saldo)}</strong><span class="cx-cartao-abrir">Abrir ${ic('dir', 16)}</span></span></button>`;
+    + `<span class="cx-cartao-dir"><strong>${moeda(saldo)}</strong><span class="cx-cartao-abrir">${vazio ? 'Guardar' : 'Abrir'} ${ic('dir', 16)}</span></span></button>`;
 }
 /** Aviso único da 2.8.0, para quem já usava o app: a regra mudou e o número também. */
 function avisoMudanca(r) {
@@ -303,7 +304,10 @@ function cartaoPlanoMes(r) {
       + `<div class="acoes"><button type="button" class="botao pequeno" data-acao="criar-guardar" data-valor="${sug.valor || 0}" data-foco="criar-guardar">Criar “Guardar”${sug.valor > 0 ? ` com ${moeda(sug.valor)}` : ''}</button></div></div>`;
   } else {
     const valorMeta = planoExp(g.id, S.ano, S.mes); const metaGravada = planoGravado(g.id, S.ano, S.mes); const guardado = celReal(g.id, S.ano, S.mes).soma;
-    meta = `<div class="plano-meta"><div class="legenda-barra" style="margin-top:0"><span><strong>Meta de economia</strong> · guardado ${moeda(guardado)}</span><span>${valorMeta ? `meta ${moeda(valorMeta)}` : 'sem meta'}</span></div>`
+    const ajuste = guardado > 0
+      ? ` · <button type="button" class="link" data-acao="categoria" data-cat="${esc(g.id)}" data-ano="${S.ano}" data-mes="${S.mes}" data-foco="ajustar-guardado" title="Editar ou apagar o que foi guardado em ${MESES[S.mes - 1]}" aria-label="Editar ou apagar o que foi guardado em ${MESES[S.mes - 1]}">${ic('lapis', 14)}Ajustar</button>`
+      : '';
+    meta = `<div class="plano-meta"><div class="legenda-barra" style="margin-top:0"><span><strong>Meta de economia</strong> · guardado ${moeda(guardado)}${ajuste}</span><span>${valorMeta ? `meta ${moeda(valorMeta)}` : 'sem meta'}</span></div>`
       + barra({ pct: valorMeta > 0 ? (Math.max(0, guardado) / valorMeta) * 100 : 0, estado: 'acento' })
       + `<div class="plano-meta-campo"><label class="campo">Meta de ${MESES[S.mes - 1]}<input class="entrada valor" data-mudar="plano" data-cat="${esc(g.id)}" data-foco="meta-guardar" inputmode="decimal" autocomplete="off" value="${metaGravada ? num(metaGravada) : ''}" placeholder="${valorMeta && !metaGravada ? num(valorMeta) : sug.valor ? num(sug.valor) : '0,00'}"></label>${marcaSalvo(g.id)}`
       + '<div class="acoes">'

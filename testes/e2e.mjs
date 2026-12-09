@@ -124,7 +124,19 @@ async function esperar(cond, ms = 8000) {
   while (Date.now() < fim) { if (await cond()) return; await sleep(80); }
   throw new Error('tempo esgotado esperando condição');
 }
-async function folhaAberta(p) { await p.waitForSelector('.folha.aberta'); await sleep(320); }
+async function folhaAberta(p) {
+  await p.waitForSelector('.folha.aberta');
+  // Espera a animação terminar pelo retângulo, não por um tempo fixo: com a máquina carregada,
+  // 320 ms não bastavam e o toque seguinte caía na folha ainda fora da tela.
+  await p.waitForFunction(() => {
+    const folhas = document.querySelectorAll('.folha.aberta');
+    const f = folhas[folhas.length - 1];
+    if (!f) return false;
+    const b = f.getBoundingClientRect();
+    return b.top >= -0.5 && b.left >= -0.5 && b.bottom <= innerHeight + 0.5 && b.right <= innerWidth + 0.5;
+  }, { timeout: 15000 });
+  await sleep(50);
+}
 async function semFolha(p) {
   try { await p.waitForFunction(() => !document.querySelector('.folha'), { timeout: 10000 }); } catch (e) {
     const abertas = await p.evaluate(() => [...document.querySelectorAll('.folha')].map((f) => ((f.querySelector('h2') || {}).textContent || '?') + (f.classList.contains('aberta') ? '' : ' (fechando)')).join(' | '));

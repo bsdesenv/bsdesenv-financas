@@ -1,7 +1,7 @@
 # Feature: Cor do app por instalação
 
 > status: em-implementacao
-> Nota: plano em `docs/plans/081226-cores-por-instalacao.md`, aprovado em 08/12/2026; em execução com um dev (`devs: 1`).
+> Nota: plano em `docs/plans/081226-cores-por-instalacao.md`, aprovado em 08/12/2026; 3.10.0 publicada e instalador na implantação 12; faltam as conferências ASM-033/ASM-035. Um dev (`devs: 1`).
 
 ## Contexto
 

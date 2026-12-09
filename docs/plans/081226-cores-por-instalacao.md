@@ -1,7 +1,7 @@
 # Cor do app por instalação
 
 > Pesquisa e plano de 08/12/2026.
-> Status: aprovado em 08/12/2026; implementado no repositório, aguardando publicação do instalador e conferência em Android. Um dev (`devs: 1`). O grafo executável está em `spec/features/cores-por-instalacao.md`.
+> Status: aprovado em 08/12/2026; publicado na 3.10.0, instalador na implantação 12; falta a conferência em Android. Um dev (`devs: 1`). O grafo executável está em `spec/features/cores-por-instalacao.md`.
 
 ## Problema
 

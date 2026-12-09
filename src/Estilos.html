@@ -855,6 +855,8 @@ button.linha-cat-aj:hover { background: var(--chip); }
 .folha-topo h2 { font-size: 1.125rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .folha-topo .rotulo { font-size: 0.75rem; }
 .folha-corpo { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+/* A folha rola; os blocos mantêm a altura natural em vez de encolher e recortar o conteúdo (ex.: a lista de lançamentos). */
+.folha-corpo > * { flex-shrink: 0; }
 .folha-rodape { padding: 10px 16px max(14px, env(safe-area-inset-bottom)); border-top: 1px solid var(--linha); display: flex; flex-direction: column; gap: 6px; background: var(--cartao); border-radius: 0 0 0 0; }
 .folha-rodape.linha { flex-direction: row; justify-content: space-between; align-items: center; }
 .nv-fixo { padding: 0 16px 8px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid var(--linha-2); }

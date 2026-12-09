@@ -161,6 +161,7 @@ O atalho `N` foca esse campo no computador; no celular, como o campo não existe
 - O aviso com Desfazer dura 10 s. O temporizador para com `mouseenter` ou `focusin` e recomeça ao sair do aviso.
 - Com uma folha aberta, o aviso sai no topo (celular) ou à esquerda do painel (computador), para não cobrir o Salvar nem o teclado.
 - Com uma folha aberta, o resto da tela fica inerte (`inert` no `#app`). Problemas de sincronização (sem conexão, alterações guardadas no aparelho) e a volta ao normal são anunciados na região `#sinc-anuncio`, e não cada "Salvando…".
+- O corpo da folha rola; os blocos mantêm a altura natural (`.folha-corpo > * { flex-shrink: 0; }`), para listas de lançamentos não serem recortadas pelo `overflow: hidden` de `.lista` nem ficarem sem toque.
 
 ## Camada visual do Início
 
@@ -286,6 +287,8 @@ Tudo no domínio puro (`<dominio>` de `src/Dominio.html`), testado em `testes/do
 No celular (`abrirNovo()` com ponteiro grosso), o painel Parcelar nasce dentro de `.nv-teclado-area` e a folha ganha `parcelando`: o teclado de dígitos sai e o painel ocupa o lugar, sem rolagem interna. **Em quantas vezes** é um `select` de 2 a 48, então o teclado do sistema não abre. Em `max-height: 700px` o `.folha-corpo` (descrição) some enquanto parcela; em `max-height: 560px`, as categorias também. No computador, o campo de digitar e o painel dentro do corpo continuam iguais.
 
 **Descrição no celular.** Tocar em `#nv-desc` põe a folha em `descrevendo`: o `textarea` sobe para o topo do corpo, `.nv-teclado-area`, `.nv-cats-area` e `.nv-opcoes` saem, e o valor fica compacto com a categoria e a data em `#nv-resumo`. A classe é ligada no clique, não no `pointerdown`, e o `focus` agenda a mesma entrada: mudar o layout antes do clique moveria o campo para fora do dedo e o clique cairia no véu. `Enter`, o check (`[data-f="desc-pronto"]`) ou `Escape` saem sem gravar; o valor e o texto ficam. Em `descrevendo`, `--vvh` e `--kb` vêm de `window.visualViewport` e mantêm a folha acima do teclado do sistema; sem a API valem `innerHeight` e zero. O véu ignora um clique até 400 ms depois de um toque na folha, para a mudança de altura não fechar a folha. No computador, `#nv-desc` continua `INPUT` e `Enter` continua salvando.
+
+**Folhas que rolam.** Nos painéis com corpo rolável (`.folha-corpo`), os blocos mantêm a altura natural (`flex-shrink: 0`), então a folha rola em vez de comprimir um bloco. Na categoria, `#fc-lista` mostra todos os lançamentos do mês; sem a regra, a lista encolhia e cortava os últimos.
 
 **Transporte de sobra.** `levarSobra()` e `planoSobra()`, no fechamento. A categoria da sobra é uma categoria de renda técnica ("Sobra do mês anterior") guardada em `config.categoriaSobra`. O lançamento tem id determinístico `sAAAAMM` (do mês de origem), cai no dia 1 do mês seguinte, e fechar de novo atualiza o mesmo id. `salvarCat_` recusa tirá-la de renda, e `apagarCat_` recusa apagá-la. Em `contasDoMes`, `p.sid` separa o valor transportado: a saída ganha `transporte` e `resultado = sobraRealizada − transporte`. O disponível e a sobra do mês incluem o transporte, porque o dinheiro veio junto. Os totais do ano (gráfico, rodapé da Planilha, CSV da tabela), a média, o melhor e o pior mês, `sugestaoMeta()` e `media3()` usam `resultado` e `rendaReal − transporte`.
 

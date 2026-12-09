@@ -4,7 +4,8 @@
   "ref": "v3.10.1",
   "data": "2026-12-08",
   "novidades": [
-    "Descrição no celular"
+    "Descrição no celular",
+    "Lista da categoria"
   ],
   "arquivos": [
     {
@@ -60,8 +61,8 @@
       "tipo": "HTML",
       "caminho": "src/Estilos.html",
       "editor": "Estilos.html",
-      "bytes": 192875,
-      "sha256": "fd72bccb9997e6eb5100609b5e208019bc0a712c654b52c5f1b885344f4bc915"
+      "bytes": 193041,
+      "sha256": "1938bf776a903df974150c100099735a70fa2f91ce13101a6dd2c14695c92243"
     },
     {
       "nome": "Dominio",

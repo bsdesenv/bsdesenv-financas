@@ -1738,6 +1738,31 @@ await caso('2.8.0 editar um estorno sem mexer: o campo mostra −50,00 e salvar 
   await p.close();
 });
 
+await caso('3.10.1 painel da categoria: no celular, mostra todos os lançamentos e a folha rola', async () => {
+  const compras = Array.from({ length: 8 }, (_, i) => ({ id: 'lc' + i, mes: 11, dia: i + 1, categoriaId: 'mercado', descricao: 'Compra ' + (i + 1), valor: 50 }));
+  const dados = { nome: 'Lista completa', categorias: catsBase(), anos: { 2026: { lancamentos: [
+    { id: 'ls1', mes: 11, dia: 1, categoriaId: 'salario', descricao: '', valor: 5000 },
+    ...compras,
+  ], orcamento: { mercado: { 11: 1000 } } } } };
+  const a = criarAmbiente(abasDoBackup(dados));
+  const p = await abrir(a, CEL, montarPagina(a, 'lista-categoria'));
+  await pronto(p);
+  await p.evaluate(() => abrirCategoria('mercado', 2026, 11)); await folhaAberta(p);
+  const estado = await p.evaluate(() => {
+    const lista = document.querySelector('#fc-lista');
+    const corpo = lista.closest('.folha-corpo');
+    return {
+      linhas: lista.querySelectorAll('.linha-lanc').length,
+      cortada: lista.scrollHeight - lista.clientHeight > 1,
+      rola: corpo.scrollHeight - corpo.clientHeight > 1,
+    };
+  });
+  assert.equal(estado.linhas, 8, 'todos os lançamentos na lista');
+  assert.equal(estado.cortada, false, 'a lista não encolhe nem corta os últimos lançamentos');
+  assert.ok(estado.rola, 'a folha rola em vez de comprimir a lista');
+  await p.close();
+});
+
 await caso('2.8.0 vários valores no painel da categoria: “217,93 176,15” vira dois lançamentos', async () => {
   const dados = { nome: 'Vários valores', categorias: catsBase(), anos: { 2026: { lancamentos: [
     { id: 'vv1', mes: 11, dia: 1, categoriaId: 'salario', descricao: '', valor: 5000 },

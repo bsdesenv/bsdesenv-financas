@@ -102,7 +102,7 @@ function telaAcompanhar(r) {
       + `<div class="lista">${itens.map(({ c, v }) => linhaCat(c, v, r.ritmo, S.ano, S.mes)).join('')}</div></section>`;
   }).join('');
   const legenda = r.fase === 'atual' ? `<p class="dica-ritmo"><i aria-hidden="true"></i>A marca nas barras das categorias variáveis indica o dia de hoje (${Math.round(r.ritmo * 100)}% do mês decorrido).</p>` : '';
-  return legenda + blocos + blocoFaturas(S.ano, S.mes) + `<div class="acoes"><button type="button" class="botao fantasma" data-acao="tela" data-tela="planilha" data-foco="ver-planilha">${ic('planilha', 18)}Ver o ano inteiro na planilha</button>`
+  return legenda + `<div class="mes-grupos">${blocos}</div><div class="mes-faturas">${blocoFaturas(S.ano, S.mes)}</div>` + `<div class="acoes"><button type="button" class="botao fantasma" data-acao="tela" data-tela="planilha" data-foco="ver-planilha">${ic('planilha', 18)}Ver o ano inteiro na planilha</button>`
     + `<button type="button" class="botao fantasma" data-acao="imprimir" data-foco="imprimir-mes" aria-label="Imprimir este mês: abre a impressão do navegador, onde também dá para salvar como PDF">${ic('imprimir', 18)}Imprimir este mês</button></div>`;
 }
 /** Planejar com retorno: o que cada atalho gravaria (só as categorias cujo valor mudaria). */

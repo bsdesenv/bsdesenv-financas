@@ -33,3 +33,6 @@ Todo novo plano entra aqui na data em que é escrito.
 | 09/12/2026 | `091226-aviso-de-versao-automatico.md` | Aviso de versão nova com o app aberto: consulta ao versao.json a cada 5 min, bolha e faixa sem abrir Ajustes; e2e do app aberto |
 | 09/12/2026 | `091226-caixinha-topo-e-guardar-na-meta.md` | Topo da caixinha em linhas sem quebra e botão Guardar no Plano do mês criando o vínculo na caixinha; release 3.11.1 |
 | 09/12/2026 | `091226-mascara-valor-painel-guardar.md` | Campo Valor do Lançar aqui (painel da categoria, inclusive Guardar) recebe a máscara de centavos e um valor por vez; sintaxe vários valores continua no Novo lançamento no computador |
+| 09/12/2026 | `091226-layout-inicio-moderno.md` | Modernizar o Início sem retirar gráficos, Caixinha ou drill-down; ao menos duas categorias no plano e todas as affordances funcionais |
+| 09/12/2026 | 091226-avaliacao-layout-pc.md | Parecer do PC: cinco telas principais, transição laptop e proposta visual antes/depois do Início |
+| 09/12/2026 | `091226-layout-pc.md` | Plano de reorganização do Início e adaptação da tela Mês para PC |

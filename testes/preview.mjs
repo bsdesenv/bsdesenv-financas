@@ -140,17 +140,23 @@ async function prints() {
     await planejar.close();
 
     const avisoPc = await abrirExtra({ width: 1728, height: 1200 }, 'light');
-    await avisoPc.click('.cats-avisos .aviso-detalhe summary');
-    const cardPc = await avisoPc.$('.g-cats');
-    await cardPc.screenshot({ path: path.join(SAIDA, 'pc-1728-avisos.png') });
-    console.log('  ' + path.relative(RAIZ, path.join(SAIDA, 'pc-1728-avisos.png')));
+    const detalhePc = await avisoPc.$('.g-avisos .aviso-detalhe summary');
+    if (detalhePc) await detalhePc.click();
+    const cardPc = await avisoPc.$('.g-avisos');
+    if (cardPc) {
+      await cardPc.screenshot({ path: path.join(SAIDA, 'pc-1728-avisos.png') });
+      console.log('  ' + path.relative(RAIZ, path.join(SAIDA, 'pc-1728-avisos.png')));
+    } else console.log('  (sem cartão Avisos no mês corrente; print pulado)');
     await avisoPc.close();
 
     const avisoCel = await abrirExtra({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, 'light');
-    await avisoCel.click('.cats-avisos .aviso-detalhe summary');
-    const cardCel = await avisoCel.$('.g-cats');
-    await cardCel.screenshot({ path: path.join(SAIDA, 'celular-390-avisos.png') });
-    console.log('  ' + path.relative(RAIZ, path.join(SAIDA, 'celular-390-avisos.png')));
+    const detalheCel = await avisoCel.$('.g-avisos .aviso-detalhe summary');
+    if (detalheCel) await detalheCel.click();
+    const cardCel = await avisoCel.$('.g-avisos');
+    if (cardCel) {
+      await cardCel.screenshot({ path: path.join(SAIDA, 'celular-390-avisos.png') });
+      console.log('  ' + path.relative(RAIZ, path.join(SAIDA, 'celular-390-avisos.png')));
+    } else console.log('  (sem cartão Avisos no mês corrente; print pulado)');
     await avisoCel.close();
   } finally {
     await browser.close();

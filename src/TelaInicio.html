@@ -7,11 +7,13 @@
 function telaInicio() {
   const r = resumo(S.ano, S.mes);
   const cx = cartaoCaixinha();
+  const pagar = r.fase === 'atual' && (r.qtd || r.renda || r.saidasPrevistas) ? cartaoPagar(r) : '';
+  const lateral = pagar ? `<div class="g-lado">${pagar}${cx}</div>` : cx;
   const blocos = r.fase === 'atual'
-    ? [cartaoHeroi(r), !r.qtd && !r.renda && !r.saidasPrevistas ? '' : cartaoPagar(r), cx, cartaoPlanoMes(r), cartaoAvisos(r), cartaoOndeFoi(r), cartaoUltimos()]
+    ? [cartaoHeroi(r), lateral, cartaoPlanoMes(r), cartaoAvisos(r), cartaoOndeFoi(r), cartaoUltimos()]
     : r.fase === 'passado'
-      ? [cartaoHeroi(r), cx, cartaoOndeFoi(r), cartaoUltimos()]
-      : [cartaoHeroi(r), cx, cartaoCategorias(r), cartaoUltimos()];
+      ? [cartaoHeroi(r), lateral, cartaoOndeFoi(r), cartaoUltimos()]
+      : [cartaoHeroi(r), lateral, cartaoCategorias(r), cartaoUltimos()];
   return faixaVersaoHtml() + `<div class="grade-inicio fase-${r.fase}${cx ? ' com-caixinha' : ''}">${blocos.join('')}</div>`
     + `<p class="ver-ano"><button type="button" class="link" data-acao="tela" data-tela="planilha" data-foco="ver-ano">${ic('planilha', 16)}Ver ${S.ano} na Planilha</button></p>`;
 }
@@ -78,7 +80,7 @@ function cartaoHeroi(r) {
       + `<div class="total${r.disponivel < 0 ? ' neg' : ''}"><i class="pt pt-disp"></i><span>Disponível</span><strong>${moeda(r.disponivel)}</strong><em>${Math.round(pctDisp)}%</em></div>`
       + '</div>';
     const ponte = r.aReceber > 0 ? `<div class="heroi-bridge so-celular"><span>A receber <strong>${moeda(r.aReceber)}</strong></span></div>` : '';
-    const barraComposicao = `<div class="heroi-barra so-celular" role="img" aria-label="${rotuloComposicao}">`
+    const barraComposicao = `<div class="heroi-barra" role="img" aria-label="${rotuloComposicao}">`
       + `<i style="width:${pctSaiu}%;background:var(--pt-saiu)"></i>`
       + (r.reservado > 0 ? `<i style="width:${pctRes}%;background:var(--pt-res)"></i>` : '')
       + `<i style="width:${pctDisp}%;background:var(--pt-disp)"></i></div>`;
@@ -90,11 +92,12 @@ function cartaoHeroi(r) {
     return '<section class="cartao g-heroi heroi" aria-labelledby="h-livre"><div class="heroi-topo"><div class="heroi-principal">'
       + `<h2 id="h-livre" class="rotulo rotulo-icone">${ic('calendario', 16)}Disponível para gastar até ${r.dias}/${dois(S.mes)}</h2>`
       + `<p class="numero-heroi${r.disponivel < 0 ? ' negativo' : ''}">${moedaGrande(r.disponivel)}</p><p class="sub">${sub}</p>`
-      + ponte + legenda + barraComposicao
+      + ponte + legenda
       + revisar
       + notaFechamentoAnterior()
       + avisoMudanca(r)
       + `</div>${anel}</div>`
+      + barraComposicao
       + `<button type="button" class="heroi-dica" data-acao="detalhe-reserva" data-foco="detalhe-reserva"><span class="hd-txt">${ic('sol', 18)}<span>Que tal reservar uma parte para imprevistos? 💡</span></span>${ic('dir', 18)}</button>`
       + '</section>';
   }
@@ -207,7 +210,7 @@ function cartaoPagar(r) {
   return `<section class="cartao g-pagar" aria-labelledby="h-vencer"><div class="cartao-topo"><h2 id="h-vencer"><span class="titulo-com-icone">${ic('carteira', 18)}O que falta pagar</span></h2><span class="sub">${moeda(r.contasAPagar + r.faltaGuardar)}</span></div>`
     + (corpo ? `<div class="pagar-lista">${corpo}</div>` + mais : '<p class="sub">Nada a pagar neste mês: as contas com plano já foram lançadas.</p>' + ilustracaoOk) + '</section>';
 }
-/** Mostra no cartão quantos itens couberem: no computador o espaço livre é preenchido, no celular ficam três. */
+/** Mostra no cartão até quatro itens no computador e três em telas menores; o resto vai para Ver todos. */
 function ajustarPagar() {
   const card = document.querySelector('.g-pagar');
   const lista = card && card.querySelector('.pagar-lista');
@@ -217,24 +220,8 @@ function ajustarPagar() {
   const total = itens.length;
   for (const it of itens) it.hidden = false;
   if (mais) mais.hidden = false;
-  const cabe = (espaco) => {
-    let usado = 0; let q = 0;
-    for (const it of itens) {
-      const h = it.getBoundingClientRect().height;
-      if (usado + h > espaco + 0.5) break;
-      usado += h; q++;
-    }
-    return q;
-  };
   let n = Math.min(3, total);
-  if (window.matchMedia && window.matchMedia('(min-width: 1280px)').matches) {
-    n = Math.max(1, cabe(lista.clientHeight));
-    if (n < total) {
-      if (mais) mais.hidden = true;
-      if (cabe(lista.clientHeight) >= total) n = total;
-      else if (mais) mais.hidden = false;
-    }
-  }
+  if (window.matchMedia && window.matchMedia('(min-width: 1280px)').matches) n = Math.min(4, total);
   if (n >= total) { n = total; if (mais) mais.hidden = true; }
   else if (mais) mais.hidden = false;
   itens.forEach((it, i) => { it.hidden = i >= n; });
@@ -300,7 +287,7 @@ function cartaoPlanoMes(r) {
   const sug = sugestaoMeta();
   let meta;
   if (!g) {
-    meta = `<div class="plano-meta"><p class="sub">Separe um valor antes de gastar: crie a categoria Guardar${sug.valor > 0 ? `; a sugestão é ${moeda(sug.valor)} por mês` : ''}.</p>`
+    meta = `<div class="plano-meta"><p class="sub meta-faixa">Separe um valor antes de gastar: crie a categoria Guardar.<strong>sem meta</strong></p>`
       + `<div class="acoes"><button type="button" class="botao pequeno" data-acao="criar-guardar" data-valor="${sug.valor || 0}" data-foco="criar-guardar">Criar “Guardar”${sug.valor > 0 ? ` com ${moeda(sug.valor)}` : ''}</button></div></div>`;
   } else {
     const valorMeta = planoExp(g.id, S.ano, S.mes); const metaGravada = planoGravado(g.id, S.ano, S.mes); const guardado = celReal(g.id, S.ano, S.mes).soma;
@@ -308,7 +295,7 @@ function cartaoPlanoMes(r) {
     const ajuste = guardado > 0
       ? ` · <button type="button" class="link" data-acao="categoria" data-cat="${esc(g.id)}" data-ano="${S.ano}" data-mes="${S.mes}" data-foco="ajustar-guardado" title="Editar ou apagar o que foi guardado em ${MESES[S.mes - 1]}" aria-label="Editar ou apagar o que foi guardado em ${MESES[S.mes - 1]}">${ic('lapis', 14)}Ajustar</button>`
       : '';
-    meta = `<div class="plano-meta"><div class="legenda-barra" style="margin-top:0"><span><strong>Meta de economia</strong> · guardado ${moeda(guardado)}${ajuste}</span><span>${valorMeta ? `meta ${moeda(valorMeta)}` : 'sem meta'}</span></div>`
+    meta = `<div class="plano-meta"><div class="legenda-barra meta-faixa" style="margin-top:0"><span><strong>Meta de economia</strong> · guardado ${moeda(guardado)}${ajuste}</span><strong>${valorMeta ? `meta ${moeda(valorMeta)}` : 'sem meta'}</strong></div>`
       + barra({ pct: valorMeta > 0 ? (Math.max(0, guardado) / valorMeta) * 100 : 0, estado: 'acento' })
       + `<div class="plano-meta-campo"><label class="campo">Meta de ${MESES[S.mes - 1]}<input class="entrada valor" data-mudar="plano" data-cat="${esc(g.id)}" data-foco="meta-guardar" inputmode="decimal" autocomplete="off" value="${metaGravada ? num(metaGravada) : ''}" placeholder="${valorMeta && !metaGravada ? num(valorMeta) : sug.valor ? num(sug.valor) : '0,00'}"></label>${marcaSalvo(g.id)}`
       + '<div class="acoes">'
@@ -318,7 +305,7 @@ function cartaoPlanoMes(r) {
       + '</div></div></div>';
   }
   const lista = vars.length
-    ? `<div class="lista-cats">${vars.map((x, i) => linhaCat(x.c, x.v, r.ritmo, S.ano, S.mes, i >= 4, true, i >= 6)).join('')}</div>`
+    ? `<div class="lista-cats">${vars.map((x, i) => linhaCat(x.c, x.v, r.ritmo, S.ano, S.mes, i >= 4, false, false, true)).join('')}</div>`
     : '<p class="sub">Nenhuma categoria variável com plano ou gasto neste mês.</p>';
   const cobertura = r.semPlano > 0
     ? `<p class="sub plano-cobertura">${ic('cofre', 16)}<strong>Sem plano: ${moeda(r.semPlano)} em ${r.semPlanoQtd} categoria${r.semPlanoQtd > 1 ? 's' : ''}.</strong></p>`

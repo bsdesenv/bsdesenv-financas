@@ -1,12 +1,12 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.11.1",
-  "ref": "v3.11.1",
+  "versao": "3.11.2",
+  "ref": "v3.11.2",
   "data": "2026-12-09",
   "novidades": [
-    "Topo da caixinha sem quebra",
-    "Guardar direto na meta",
-    "Máscara no Lançar aqui"
+    "Início no computador",
+    "Plano do mês",
+    "Mês em telas largas"
   ],
   "arquivos": [
     {
@@ -15,7 +15,7 @@
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
       "bytes": 8259,
-      "sha256": "f23f5b15e8b5e0d401ff3f8c401360d1baae1f945d551f12b43296d68bd45f56"
+      "sha256": "8e034cf85510c09f7f3d6e8436e07031b1d01e6a4e14655b129a075332264cce"
     },
     {
       "nome": "Dados",
@@ -62,8 +62,8 @@
       "tipo": "HTML",
       "caminho": "src/Estilos.html",
       "editor": "Estilos.html",
-      "bytes": 193182,
-      "sha256": "1ab49ffeefd29bd445849c83f0176381c6636e9e6e1d52e8f92c66782cf56e6b"
+      "bytes": 194530,
+      "sha256": "3bfe5bdbe425952ace1f6d2cbff9bdd33eb01db13f5f301516a83c41f9f64a01"
     },
     {
       "nome": "Dominio",
@@ -86,8 +86,8 @@
       "tipo": "HTML",
       "caminho": "src/Componentes.html",
       "editor": "Componentes.html",
-      "bytes": 15998,
-      "sha256": "eb115eb9057d79dad497f4be5405211a8861f66a6a07d30776dcc98cad65e130"
+      "bytes": 16410,
+      "sha256": "d7d0ecc4902a9799738024cca56ad5bbe18804e079c5efce3035bd237768ef28"
     },
     {
       "nome": "Folhas",
@@ -102,16 +102,16 @@
       "tipo": "HTML",
       "caminho": "src/TelaInicio.html",
       "editor": "TelaInicio.html",
-      "bytes": 49146,
-      "sha256": "39b88c55dea42dbc8ead1eae4ee270c009527d71f7f130e2e1da90085664915f"
+      "bytes": 48825,
+      "sha256": "87a84522c9e5db182fec55f6919be67c107cc5b6fe53271cb3c8ce76bf060a41"
     },
     {
       "nome": "TelaMes",
       "tipo": "HTML",
       "caminho": "src/TelaMes.html",
       "editor": "TelaMes.html",
-      "bytes": 17407,
-      "sha256": "372f2e3a903b5b88023afce8884db3b82fa3c3b27aadb6d5eaf58dac75864a2f"
+      "bytes": 17473,
+      "sha256": "b33a48249dc055c956ce7128d71e2d4c9ff4eca9cf807f04a15ebdaa7949ab5a"
     },
     {
       "nome": "TelaPlanilhaAjustes",

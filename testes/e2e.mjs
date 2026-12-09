@@ -369,14 +369,14 @@ await caso('topo: anel de composição e barras dos cartões (sem KPIs)', async 
   await p.close();
 });
 
-await caso('composição: no celular fica a legenda com a barra; o anel aparece a partir do tablet', async () => {
+await caso('composição: no celular a barra fica no lugar do anel; no computador os dois aparecem', async () => {
   await irPara(cel, 'inicio');
   assert.equal(await cel.$eval('.heroi .anel', (e) => getComputedStyle(e).display), 'none', 'no celular o anel dá lugar à barra');
   assert.equal(await cel.$eval('.heroi-barra', (e) => getComputedStyle(e).display), 'flex', 'no celular a barra de composição aparece');
   assert.notEqual(await cel.$eval('.heroi-legenda', (e) => getComputedStyle(e).display), 'none', 'no celular a legenda fica');
   await irPara(pc, 'inicio');
   assert.notEqual(await pc.$eval('.heroi .anel', (e) => getComputedStyle(e).display), 'none', 'em 1440 o anel fica');
-  assert.equal(await pc.$eval('.heroi-barra', (e) => getComputedStyle(e).display), 'none', 'em 1440 a barra some');
+  assert.notEqual(await pc.$eval('.heroi-barra', (e) => getComputedStyle(e).display), 'none', 'em 1440 a barra fica junto do anel');
   const largo = await abrir(amb, { width: 1728, height: 1000 }, montarPagina(amb, 'largo'));
   await pronto(largo);
   assert.notEqual(await largo.$eval('.heroi .anel', (e) => getComputedStyle(e).display), 'none', 'em tela larga o anel fica');
@@ -2192,14 +2192,14 @@ await caso('3.0.0 Início do mês atual: herói, O que falta pagar, Plano do mê
   const a = criarAmbiente(abasDoBackup(exemplo));
   const p = await abrir(a, CEL, montarPagina(a, 'v3-inicio'));
   await pronto(p);
-  const ids = await p.$$eval('.grade-inicio > section h2', (els) => els.map((e) => e.id));
+  const ids = await p.$$eval('.grade-inicio section h2', (els) => els.map((e) => e.id));
   assert.deepEqual(ids, ['h-livre', 'h-vencer', 'h-planos', 'h-avisos', 'h-onde', 'h-ult'], 'ordem dos cartões');
-  const titulos = await p.$$eval('.grade-inicio > section h2', (els) => els.map((e) => e.textContent));
+  const titulos = await p.$$eval('.grade-inicio section h2', (els) => els.map((e) => e.textContent));
   assert.deepEqual(titulos.slice(1), ['O que falta pagar', 'Plano do mês', 'Avisos', 'Onde foi', 'Últimos lançamentos']);
   assert.ok(titulos[0].startsWith('Disponível para gastar'), 'o herói vem primeiro');
   assert.equal(await p.$('.kpi'), null, 'sem os quatro números do topo');
   for (const antigo of ['h-ritmo', 'h-cobertura', 'h-meta', 'h-variaveis', 'h-ano']) assert.equal(await p.$('#' + antigo), null, 'saiu do Início: ' + antigo);
-  const ordemY = await p.$$eval('.grade-inicio > section', (els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  const ordemY = await p.$$eval('.grade-inicio section', (els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
   assert.deepEqual(ordemY, [...ordemY].sort((x, y) => x - y), 'de cima para baixo, nesta ordem');
   const altura = await p.evaluate(() => Math.max(document.documentElement.scrollHeight, document.body.scrollHeight));
   ALTURA_390.nova = altura;
@@ -2208,39 +2208,78 @@ await caso('3.0.0 Início do mês atual: herói, O que falta pagar, Plano do mê
   await p.close();
 });
 
-await caso('3.7.11 O que falta pagar: o cartão usa o espaço livre sem passar do herói e "Ver todos" abre a lista completa na folha', async () => {
+await caso('3.11.2 Layout PC: Caixinha junto às contas, nomes completos e Mês em duas colunas a partir de 1440 px', async () => {
+  const a = criarAmbiente(abasDoBackup(exemplo));
+  const p = await abrir(a, PC, montarPagina(a, 'layout-pc'), { agora: Date.parse('2026-11-18T12:00:00') });
+  await pronto(p);
+  for (const width of [1024, 1280, 1440, 1728]) {
+    await p.setViewport({ width, height: 1000, deviceScaleFactor: 1 });
+    await sleep(80);
+    const inicio = await p.evaluate(() => {
+      const pagar = document.querySelector('.g-pagar');
+      const cx = document.querySelector('.g-caixinha');
+      const lado = document.querySelector('.g-lado');
+      const nome = [...document.querySelectorAll('.g-planos .lc-nome')].find((e) => e.textContent.includes('Restaurantes e delivery'));
+      const nomeOnde = [...document.querySelectorAll('.g-onde .onde-nome')].find((e) => e.textContent.includes('Restaurantes e delivery'));
+      return {
+        rolagem: document.documentElement.scrollWidth <= innerWidth,
+        cxAbaixo: !pagar || cx.getBoundingClientRect().top >= pagar.getBoundingClientRect().bottom,
+        juntos: !pagar || pagar.parentElement === lado && cx.parentElement === lado,
+        nome: nome && nome.textContent.trim(),
+        nomeInteiro: nome && nome.scrollWidth <= nome.clientWidth,
+        nomeOnde: nomeOnde && nomeOnde.textContent.trim(),
+        nomeOndeInteiro: nomeOnde && nomeOnde.scrollWidth <= nomeOnde.clientWidth,
+      };
+    });
+    assert.ok(inicio.rolagem, `sem rolagem horizontal do Início em ${width}px`);
+    assert.equal(inicio.nome, 'Restaurantes e delivery', `nome completo em ${width}px`);
+    assert.ok(inicio.nomeInteiro, `nome visível sem corte em ${width}px`);
+    assert.equal(inicio.nomeOnde, 'Restaurantes e delivery', `nome completo em Onde foi em ${width}px`);
+    assert.ok(inicio.nomeOndeInteiro, `nome de Onde foi visível sem corte em ${width}px`);
+    if (width >= 1280) {
+      assert.ok(inicio.cxAbaixo && inicio.juntos, `Caixinha logo abaixo das contas na coluna direita em ${width}px`);
+    }
+  }
+  await p.$eval('.g-onde [data-acao="categoria"]', (e) => e.focus());
+  await p.keyboard.press('Tab');
+  assert.ok(await p.evaluate(() => document.activeElement.matches('button') && parseFloat(getComputedStyle(document.activeElement).outlineWidth) >= 2), 'o foco de teclado permanece visível em Onde foi');
+  await p.click('[data-acao="tela"][data-tela="mes"]');
+  await p.click('[data-acao="modo-mes"][data-modo="acompanhar"]');
+  await sleep(100);
+  for (const [width, duasColunas] of [[1280, false], [1440, true], [1728, true]]) {
+    await p.setViewport({ width, height: 1000, deviceScaleFactor: 1 });
+    const mes = await p.evaluate(() => ({
+      rolagem: document.documentElement.scrollWidth <= innerWidth,
+      colunas: getComputedStyle(document.querySelector('.mes-grupos')).gridTemplateColumns.split(' ').length,
+    }));
+    assert.ok(mes.rolagem, `sem rolagem horizontal do Mês em ${width}px`);
+    assert.equal(mes.colunas, duasColunas ? 2 : 1, `quantidade de colunas do Mês em ${width}px`);
+  }
+  await p.close();
+});
+
+await caso('3.7.11 O que falta pagar: o cartão mostra até quatro itens no computador e "Ver todos" abre a lista completa na folha', async () => {
   const a = criarAmbiente(abasDoBackup(exemplo));
   const agora = Date.parse('2026-12-01T12:00:00');
   const p = await abrir(a, PC, montarPagina(a, 'pagar-compacto'), { agora });
   await pronto(p);
   const cartao = await p.evaluate(() => {
     const sec = document.querySelector('#h-vencer').closest('section');
-    const heroi = document.querySelector('.g-heroi');
-    const lista = sec.querySelector('.pagar-lista');
-    const itens = [...lista.querySelectorAll('.item-vencer')];
+    const itens = [...sec.querySelectorAll('.item-vencer')];
+    const lado = sec.parentElement;
     return {
       total: itens.length,
       visiveis: itens.filter((e) => !e.hidden).length,
       botao: (sec.querySelector('[data-acao="ver-pagar"]') || {}).textContent || '',
-      altura: sec.getBoundingClientRect().height,
-      alturaHeroi: heroi.getBoundingClientRect().height,
-      sobra: lista.scrollHeight - lista.clientHeight,
+      caixinhaNaColuna: lado.classList.contains('g-lado') && lado.lastElementChild.classList.contains('g-caixinha'),
+      rolagem: document.documentElement.scrollWidth <= window.innerWidth,
     };
   });
   assert.equal(cartao.total, 6, 'seis pendências no mês');
-  assert.ok(cartao.visiveis > 3 && cartao.visiveis < cartao.total, `o cartão usou o espaço livre: ${cartao.visiveis} de ${cartao.total}`);
+  assert.equal(cartao.visiveis, 4, 'o cartão mostra até quatro itens no computador');
   assert.equal(cartao.botao, 'Ver todos (6)', 'o botão leva o resto');
-  assert.ok(cartao.altura <= cartao.alturaHeroi + 1, `o cartão não passa da altura do herói (${cartao.altura} × ${cartao.alturaHeroi})`);
-  assert.ok(cartao.sobra <= 0, 'os itens visíveis couberam sem estourar');
-  const contido = await p.evaluate(() => {
-    const sec = document.querySelector('.g-pagar');
-    const antes = sec.getBoundingClientRect().height;
-    sec.insertAdjacentHTML('beforeend', '<div style="height:600px"></div>');
-    const depois = sec.getBoundingClientRect().height;
-    sec.lastElementChild.remove();
-    return { antes, depois };
-  });
-  assert.ok(contido.depois <= contido.antes + 1, 'conteúdo a mais não aumenta o cartão');
+  assert.ok(cartao.caixinhaNaColuna, 'a caixinha fica abaixo do cartão na coluna direita');
+  assert.ok(cartao.rolagem, 'sem rolagem horizontal da página');
   await p.click('[data-acao="ver-pagar"]'); await folhaAberta(p);
   const lista = await p.evaluate(() => ({
     itens: document.querySelectorAll('.folha .item-vencer').length,
@@ -2252,9 +2291,29 @@ await caso('3.7.11 O que falta pagar: o cartão usa o espaço livre sem passar d
   await sincronizado(p); await sleep(200);
   assert.equal(await p.$$eval('.folha .item-vencer', (els) => els.length), 5, 'confirmar na folha atualiza a lista');
   await p.keyboard.press('Escape'); await semFolha(p);
-  await p.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
-  await p.waitForFunction(() => [...document.querySelectorAll('.g-pagar .pagar-lista .item-vencer')].every((e) => !e.hidden), { timeout: 5000 });
-  assert.equal(await p.$$eval('.g-pagar .pagar-mais', (els) => els.filter((e) => !e.hidden).length), 0, 'sem Ver todos quando tudo cabe');
+  const restam = await p.evaluate(() => {
+    const sec = document.querySelector('#h-vencer').closest('section');
+    const itens = [...sec.querySelectorAll('.item-vencer')];
+    return { visiveis: itens.filter((e) => !e.hidden).length, botao: (sec.querySelector('[data-acao="ver-pagar"]') || {}).textContent || '' };
+  });
+  assert.equal(restam.visiveis, 4, 'quatro visíveis com cinco pendências');
+  assert.equal(restam.botao, 'Ver todos (5)', 'o resto fica em Ver todos');
+  await p.click('[data-acao="ver-pagar"]'); await folhaAberta(p);
+  await p.click('.folha [data-f="confirmar"]');
+  await sincronizado(p); await sleep(200);
+  assert.equal(await p.$$eval('.folha .item-vencer', (els) => els.length), 4, 'o segundo confirmar deixa quatro');
+  await p.keyboard.press('Escape'); await semFolha(p);
+  for (const [width, visiveis] of [[1280, 4], [1024, 3]]) {
+    await p.setViewport({ width, height: 900, deviceScaleFactor: 1 });
+    await sleep(150);
+    const fim = await p.evaluate(() => {
+      const sec = document.querySelector('#h-vencer').closest('section');
+      const itens = [...sec.querySelectorAll('.item-vencer')];
+      return { visiveis: itens.filter((e) => !e.hidden).length, mais: sec.querySelector('.pagar-mais') && !sec.querySelector('.pagar-mais').hidden };
+    });
+    assert.equal(fim.visiveis, visiveis, `itens visíveis em ${width} px`);
+    assert.equal(fim.mais, fim.visiveis < 4, `Ver todos quando falta item em ${width} px`);
+  }
   await p.close();
 
   const cel = await abrir(a, CEL, montarPagina(a, 'pagar-compacto-cel'), { agora });
@@ -2265,7 +2324,7 @@ await caso('3.7.11 O que falta pagar: o cartão usa o espaço livre sem passar d
     return { visiveis: itens.filter((e) => !e.hidden).length, botao: (sec.querySelector('[data-acao="ver-pagar"]') || {}).textContent || '' };
   });
   assert.equal(movel.visiveis, 3, 'no celular o cartão mostra três itens');
-  assert.equal(movel.botao, 'Ver todos (5)', 'o resto fica em Ver todos');
+  assert.equal(movel.botao, 'Ver todos (4)', 'o resto fica em Ver todos');
   await cel.close();
 });
 

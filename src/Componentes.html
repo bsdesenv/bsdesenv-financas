@@ -169,24 +169,30 @@ function notaCategoria(c, v, est, ano = S.ano, mes = S.mes) {
   const resta = moeda(v.plano - v.real);
   return est === 'atencao' ? `Acima do ritmo · restam ${resta}` : `Restam ${resta}`;
 }
-function linhaCat(c, v, ritmo, ano, mes, extra = false, mostrarMedia = false, extraPc = false) {
+function linhaCat(c, v, ritmo, ano, mes, extra = false, mostrarMedia = false, extraPc = false, compacto = false) {
   const est = estadoCategoria(c, v, ritmo);
   const mostrado = v.fase === 'atual' ? v.real : v.valor;
   const pct = v.plano > 0 ? (v.real / v.plano) * 100 : mostrado > 0 ? 100 : 0;
   const corBarra = est === 'acima' ? 'acima' : est === 'atencao' ? 'atencao' : 'cat';
   const marca = v.fase === 'atual' && c.grupo === 'variavel' && v.plano > 0 ? ritmo : null;
   const nota = notaCategoria(c, v, est, ano, mes);
-  const med = mostrarMedia ? media3(c.id, ano, mes) : 0;
+  const classeNota = est === 'acima' ? 'txt-acima' : est === 'atencao' ? 'txt-atencao' : '';
+  const med = mostrarMedia && !compacto ? media3(c.id, ano, mes) : 0;
   const dif = med > 0 && v.real > 0 ? (v.real / med - 1) * 100 : null;
   const mediaTxt = med > 0
     ? `<span class="lc-media so-desktop">média 3m <strong>${moeda(med)}</strong>${dif !== null ? ` · <em class="${dif > 0 ? 'txt-acima' : 'txt-ok'}">${dif > 0 ? '+' : ''}${Math.round(dif)}%</em>` : ''}</span>`
     : '';
-  return `<button type="button" class="linha-cat cor-${corCat(c.id)}${extra ? ' cats-extra' : ''}${extraPc ? ' cats-extra-pc' : ''}" data-acao="categoria" data-cat="${esc(c.id)}" data-ano="${ano}" data-mes="${mes}" data-foco="lc-${esc(c.id)}">`
-    + mono(c)
+  const base = compacto
+    ? `<span class="lc-base"><span class="lc-nota ${classeNota}">${esc(nota)}</span><em class="lc-pct">${Math.max(0, Math.round(pct))}%</em></span>`
+    : `<span class="lc-nota ${classeNota}">${esc(nota)}</span>${mediaTxt}`;
+  const valores = compacto ? `R$ ${num(mostrado)}` : num(mostrado);
+  const classeValor = !compacto && est === 'acima' ? 'txt-acima' : '';
+  return `<button type="button" class="linha-cat cor-${corCat(c.id)}${compacto ? ' compacto' : ''}${extra ? ' cats-extra' : ''}${extraPc ? ' cats-extra-pc' : ''}" data-acao="categoria" data-cat="${esc(c.id)}" data-ano="${ano}" data-mes="${mes}" data-foco="lc-${esc(c.id)}">`
+    + (compacto ? '' : mono(c))
     + `<span class="lc-corpo"><span class="lc-topo"><span class="lc-nome">${esc(c.nome)}</span>`
-    + `<span class="lc-valores"><strong class="${est === 'acima' ? 'txt-acima' : ''}">${num(mostrado)}</strong>${v.plano && v.fase !== 'futuro' ? ' / ' + num(v.plano) : ''}</span></span>`
+    + `<span class="lc-valores"><strong class="${classeValor}">${valores}</strong>${v.plano && v.fase !== 'futuro' ? ' / ' + num(v.plano) : ''}</span></span>`
     + barra({ pct, ritmo: marca, estado: corBarra, tracejada: v.tipo === 'previsto' })
-    + `<span class="lc-nota ${est === 'acima' ? 'txt-acima' : est === 'atencao' ? 'txt-atencao' : ''}">${esc(nota)}</span>${mediaTxt}</span></button>`;
+    + base + '</span></button>';
 }
 function vazio(txt, botao = true) {
   return `<div class="vazio"><p>${esc(txt)}</p>${botao ? `<button type="button" class="botao primario" data-acao="novo">${ic('mais', 18)}Lançar agora</button>` : ''}</div>`;

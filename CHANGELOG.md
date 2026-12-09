@@ -1,3 +1,10 @@
+## 3.11.2 — 2026-12-09
+
+### Mudou
+- **Início no computador.** A Caixinha fica abaixo de **O que falta pagar**, na coluna direita; nomes de categoria aparecem completos em até duas linhas; o cartão de contas mostra até quatro itens, com o resto em **Ver todos**. O herói ganha a barra de composição em qualquer tamanho de tela, a dica de imprevistos vira uma faixa no pé do cartão e o anel ancora no topo.
+- **Plano do mês.** As categorias ficam em linhas compactas — nome e valores na mesma linha, estado e percentual do plano nas pontas da linha de baixo —, sem ícone nem média; no computador, todas as categorias aparecem (o corte em seis saiu). A meta de economia vira uma faixa com a explicação à esquerda e a meta em negrito à direita.
+- **Mês em telas largas.** Acompanhar distribui os grupos em duas colunas a partir de 1440 px, mantendo uma coluna em janelas menores.
+
 ## 3.11.1 — 2026-12-09
 
 ### Corrigido

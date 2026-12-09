@@ -125,13 +125,13 @@ async function esperar(cond, ms = 8000) {
   throw new Error('tempo esgotado esperando condição');
 }
 async function folhaAberta(p) {
-  await p.waitForSelector('.folha.aberta');
-  // Espera a animação terminar pelo retângulo, não por um tempo fixo: com a máquina carregada,
-  // 320 ms não bastavam e o toque seguinte caía na folha ainda fora da tela.
+  // Espera a última folha (a que acabou de abrir) receber .aberta e terminar a animação pelo
+  // retângulo. O tempo fixo de 320 ms não bastava com a máquina carregada, e olhar só as folhas
+  // .aberta devolvia a folha de baixo enquanto a nova ainda esperava o requestAnimationFrame.
   await p.waitForFunction(() => {
-    const folhas = document.querySelectorAll('.folha.aberta');
+    const folhas = document.querySelectorAll('.folha');
     const f = folhas[folhas.length - 1];
-    if (!f) return false;
+    if (!f || !f.classList.contains('aberta')) return false;
     const b = f.getBoundingClientRect();
     return b.top >= -0.5 && b.left >= -0.5 && b.bottom <= innerHeight + 0.5 && b.right <= innerWidth + 0.5;
   }, { timeout: 15000 });

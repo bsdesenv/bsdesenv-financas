@@ -62,8 +62,8 @@
       "tipo": "HTML",
       "caminho": "src/Estilos.html",
       "editor": "Estilos.html",
-      "bytes": 194530,
-      "sha256": "3bfe5bdbe425952ace1f6d2cbff9bdd33eb01db13f5f301516a83c41f9f64a01"
+      "bytes": 200353,
+      "sha256": "2fecc2ebbf358248e13a47d0b985c2a615ff96a1a8ec25307702e977357712e7"
     },
     {
       "nome": "Dominio",
@@ -86,8 +86,8 @@
       "tipo": "HTML",
       "caminho": "src/Componentes.html",
       "editor": "Componentes.html",
-      "bytes": 16410,
-      "sha256": "d7d0ecc4902a9799738024cca56ad5bbe18804e079c5efce3035bd237768ef28"
+      "bytes": 16686,
+      "sha256": "8c61677436b2ef46a14783c99ee8e764bec875b0ba77a78441eb3bd33a10529e"
     },
     {
       "nome": "Folhas",
@@ -102,8 +102,8 @@
       "tipo": "HTML",
       "caminho": "src/TelaInicio.html",
       "editor": "TelaInicio.html",
-      "bytes": 48825,
-      "sha256": "87a84522c9e5db182fec55f6919be67c107cc5b6fe53271cb3c8ce76bf060a41"
+      "bytes": 54236,
+      "sha256": "7fc904cd86e5c7be970be0e93ae428a6c7f5afa0d966eac43c346fbe47d175e7"
     },
     {
       "nome": "TelaMes",

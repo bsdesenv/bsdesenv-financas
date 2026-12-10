@@ -1163,6 +1163,7 @@ html.com-folha .avisos { top: calc(12px + env(safe-area-inset-top)); bottom: aut
   .topo-esq, .topo-dir { gap: 4px; }
   .tela { padding: 8px 12px 22px; }
   .grade-inicio { gap: 12px; }
+  .grade-inicio > .g-lado { display: contents; }
   .cartao { padding: 16px; border-radius: 17px; }
   .heroi { padding: 16px; }
   .numero-heroi { font-size: clamp(1.9rem, 8.8vw, 2.4rem); }
@@ -1175,8 +1176,13 @@ html.com-folha .avisos { top: calc(12px + env(safe-area-inset-top)); bottom: aut
   .heroi-revisar { gap: 8px; padding: 8px 10px; }
   .heroi-revisar p { font-size: 0.8rem; min-width: 120px; }
   .sinc.so-celular { min-height: 40px; padding: 0 10px; font-size: 0.75rem; }
-  .item-vencer { gap: 8px 12px; padding: 10px 0; }
-  .iv-acoes { flex: 1 1 100%; margin-left: 52px; justify-content: flex-start; gap: 8px; }
+  .item-vencer { gap: 8px 10px; padding: 10px 0; }
+  .iv-acoes { flex: 0 0 auto; margin-left: auto; gap: 6px; }
+  .iv-acoes .botao { padding: 0 12px; }
+  .g-planos .lista-cats .linha-cat .lc-base { display: none; }
+  .g-planos .lista-cats .barra { height: 6px; }
+  .g-planos .lista-cats .linha-cat { padding: 9px 0; }
+  .g-ano .legenda, .g-ano .ga-resumo { display: none; }
   .g-planos .cartao-topo { flex-wrap: wrap; row-gap: 0; }
   .g-planos .cartao-topo > h2 { flex: 1 1 100%; }
   .g-planos .cartao-links { flex: 1 1 100%; justify-content: flex-start; gap: 16px; }
@@ -1286,16 +1292,27 @@ button.onde-linha:hover { background: var(--cartao-2); }
 .iv-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-left: auto; }
 @media (min-width: 640px) and (max-width: 1279.98px) {
   .g-pagar { grid-area: pagar; } .g-planos { grid-area: planos; } .g-onde { grid-area: onde; } .g-avisos { grid-area: avisos; }
+  .heroi-acoes { grid-area: acoes; }
+  .g-ano { grid-area: ano; }
+  .grade-inicio.fase-atual { grid-template-areas: "heroi heroi" "acoes acoes" "pagar pagar" "planos planos" "avisos avisos" "onde ultimos" "ano ano"; }
+  .grade-inicio.fase-passado { grid-template-areas: "heroi heroi" "acoes acoes" "onde ultimos" "ano ano"; }
+  .grade-inicio.fase-futuro { grid-template-areas: "heroi heroi" "acoes acoes" "cats ultimos" "ano ano"; }
+  .grade-inicio.com-caixinha.fase-atual { grid-template-areas: "heroi heroi" "acoes acoes" "pagar pagar" "caixinha caixinha" "planos planos" "avisos avisos" "onde ultimos" "ano ano"; }
+  .grade-inicio.com-caixinha.fase-passado { grid-template-areas: "heroi heroi" "acoes acoes" "caixinha caixinha" "onde ultimos" "ano ano"; }
+  .grade-inicio.com-caixinha.fase-futuro { grid-template-areas: "heroi heroi" "acoes acoes" "caixinha caixinha" "cats ultimos" "ano ano"; }
+  .g-caixinha { grid-area: caixinha; }
+  .grade-inicio > .g-lado { display: contents; }
+  .g-planos .lista-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; }
+  .g-planos .lista-cats .linha-cat { margin-top: 0; }
+}
+/* Entre 1024 e 1279 o celular sai de cena (ações e gráfico do ano ficam ocultos), então as linhas deles saem da grade. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
   .grade-inicio.fase-atual { grid-template-areas: "heroi heroi" "pagar pagar" "planos planos" "avisos avisos" "onde ultimos"; }
   .grade-inicio.fase-passado { grid-template-areas: "heroi heroi" "onde ultimos"; }
   .grade-inicio.fase-futuro { grid-template-areas: "heroi heroi" "cats ultimos"; }
   .grade-inicio.com-caixinha.fase-atual { grid-template-areas: "heroi heroi" "pagar pagar" "caixinha caixinha" "planos planos" "avisos avisos" "onde ultimos"; }
   .grade-inicio.com-caixinha.fase-passado { grid-template-areas: "heroi heroi" "caixinha caixinha" "onde ultimos"; }
   .grade-inicio.com-caixinha.fase-futuro { grid-template-areas: "heroi heroi" "caixinha caixinha" "cats ultimos"; }
-  .g-caixinha { grid-area: caixinha; }
-  .grade-inicio > .g-lado { display: contents; }
-  .g-planos .lista-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; }
-  .g-planos .lista-cats .linha-cat { margin-top: 0; }
 }
 @media (min-width: 1280px) {
   .g-pagar { grid-area: pagar; } .g-planos { grid-area: planos; } .g-onde { grid-area: onde; } .g-avisos { grid-area: avisos; }
@@ -1499,6 +1516,54 @@ button.linha-fatura:hover { background: var(--cartao-2); }
 /* modo exemplo */
 .faixa-exemplo { position: sticky; top: 0; z-index: 11; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 16px; background: var(--acento-fraco); color: var(--acento-forte); border-bottom: 1px solid var(--chip-borda); font-size: 0.8125rem; font-weight: 600; }
 .faixa-exemplo + .topo { top: var(--faixa-h, 0px); }
+/* =====================================================================
+   3.12.0 — Início na visão celular
+   ===================================================================== */
+/* Ações rápidas sob o herói: dois botões iguais, só no celular. */
+.heroi-acoes { display: flex; gap: 10px; }
+.heroi-acoes .botao { flex: 1 1 0; justify-content: center; min-height: 46px; }
+.cartao-topo > .link { white-space: nowrap; }
+/* Resumo do herói em duas linhas (o que saiu somado ao reservado e o disponível). */
+.heroi-resumo { display: flex; flex-direction: column; margin-top: 10px; }
+.heroi-resumo > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--heroi-linha); font-size: 0.875rem; color: var(--heroi-tinta-2); }
+.heroi-resumo > div:first-child { border-top: 0; }
+.heroi-resumo strong { color: var(--heroi-tinta); font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.heroi-resumo .hr-saiu { color: var(--pt-res); }
+.heroi-resumo .hr-disp { color: var(--pt-disp); }
+.heroi-resumo .total.neg .hr-disp { color: #FFC58A; }
+/* Blocos "Plano" e "Guardado" do Plano do mês no celular. */
+.plano-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 2px 0 12px; }
+.plano-tiles .pt-bloco:only-child { grid-column: 1 / -1; }
+.pt-bloco { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 13px; border: 1px solid var(--linha); border-radius: 13px; background: var(--cartao-2); }
+.pt-rot { font-size: 0.75rem; font-weight: 600; color: var(--tinta-3); }
+.pt-bloco > strong { font-size: 1.0625rem; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pt-bloco > strong.situacao { font-size: 0.96875rem; }
+.pt-det { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; font-size: 0.78125rem; color: var(--tinta-3); overflow-wrap: anywhere; }
+.pt-det .link { font-size: 0.78125rem; }
+/* Donut e legenda de "Onde foi" no celular. */
+.onde-donut { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 0 2px; }
+.od-anel { position: relative; width: 148px; height: 148px; border-radius: 50%; flex: none; }
+.od-anel > i { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent var(--a), var(--c) var(--a), var(--c) calc(var(--b) - 2.5deg), transparent calc(var(--b) - 2.5deg)); }
+.od-centro { position: absolute; inset: 23px; border-radius: 50%; background: var(--cartao); display: grid; align-content: center; justify-items: center; gap: 1px; text-align: center; }
+.od-centro strong { font-size: 1.125rem; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.od-centro span { font-size: 0.75rem; color: var(--tinta-3); }
+.od-legenda { width: 100%; display: flex; flex-direction: column; }
+.od-item { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 7px 4px; border: 0; border-bottom: 1px solid var(--linha-2); background: none; color: inherit; font: inherit; font-size: 0.9375rem; text-align: left; }
+button.od-item { cursor: pointer; }
+button.od-item:hover { background: var(--cartao-2); }
+.od-pt { width: 12px; height: 12px; border-radius: 4px; background: var(--c); }
+.od-item em { font-style: normal; font-size: 0.8125rem; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.od-item > .ic { color: var(--tinta-3); }
+.onde-dica { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 2px; font-size: 0.78125rem; color: var(--tinta-3); }
+/* Caixinha no celular: cabeçalho com "abrir", linha de saldo e ação "Guardar". */
+.cx-cartao { flex-direction: column; align-items: stretch; gap: 10px; }
+.cx-cartao-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cx-cartao-topo strong { font-size: 0.9375rem; }
+.cx-cartao-corpo { display: flex; align-items: center; gap: 12px; }
+.cx-cartao-acoes { display: inline-flex; align-items: center; gap: 3px; font-size: 0.75rem; font-weight: 600; color: var(--acento-forte); white-space: nowrap; }
+/* Rodapé de "O que falta pagar" no celular vira link de texto. */
+.pagar-mais { display: flex; justify-content: center; }
+.pagar-mais .pagar-mais-link { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; }
 /* impressão do mês: cabeçalho que só existe no papel */
 .so-impressao { display: none; }
 .so-impressao strong { display: block; font-size: 1.25rem; font-weight: 650; }

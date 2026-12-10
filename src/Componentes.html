@@ -119,14 +119,19 @@ function valorLanc(l, c) {
   const entra = renda ? l.valor > 0 : l.valor < 0;
   return `<span class="ll-valor${entra ? ' renda' : ''}">${entra ? '+' : '−'}${esc(moeda(Math.abs(l.valor)))}</span>`;
 }
-/** opc.dia mostra o dia na linha; opc.semCartao esconde o nome do cartão (dentro da fatura ele é redundante). */
+/** opc.dia mostra o dia na linha; opc.semCartao esconde o nome do cartão (dentro da fatura ele é redundante).
+ * Sem opc.dia, a linha abre com a data relativa ("Hoje", "Ontem", "dia N") quando o lançamento tem dia. */
 function linhaLanc(l, ano, mapa, opc = {}) {
   const c = mapa[l.categoriaId];
   const titulo = l.descricao || (c ? c.nome : 'Sem categoria');
   const base = l.descricao ? (c ? c.nome : '') : l.dia ? '' : 'sem dia definido';
   const cid = opc.semCartao ? null : cartaoDoId(l.id);
   const partes = [];
-  if (opc.dia && l.dia) partes.push(esc(`dia ${l.dia}`));
+  if (l.dia) {
+    const h = hoje();
+    const mesmoMes = ano === h.ano && (l.mes ?? S.mes) === h.mes;
+    partes.push(esc(mesmoMes && l.dia === h.dia ? 'Hoje' : mesmoMes && l.dia === h.dia - 1 ? 'Ontem' : `dia ${l.dia}`));
+  }
   if (base) partes.push(esc(base));
   if (cid) partes.push(`<span class="ll-cartao">${ic('cartaoCredito', 13)}${esc(nomeDoCartao(cid))}</span>`);
   const sub = partes.join(' · ');

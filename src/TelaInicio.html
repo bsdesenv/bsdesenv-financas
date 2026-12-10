@@ -9,13 +9,19 @@ function telaInicio() {
   const cx = cartaoCaixinha();
   const pagar = r.fase === 'atual' && (r.qtd || r.renda || r.saidasPrevistas) ? cartaoPagar(r) : '';
   const lateral = pagar ? `<div class="g-lado">${pagar}${cx}</div>` : cx;
+  /* Ações rápidas do celular ficam entre o herói e os cartões; no computador o topo e a navegação já oferecem o mesmo. */
+  const acoes = r.fase === 'atual' && (r.qtd || r.renda || r.saidasPrevistas)
+    ? `<div class="heroi-acoes so-celular"><button type="button" class="botao primario" data-acao="novo" data-foco="lancar-gasto">${ic('mais', 18)}Lançar gasto</button>`
+      + `<button type="button" class="botao" data-acao="planejar" data-foco="planejar-acoes">${ic('mes', 18)}Planejar</button></div>`
+    : '';
+  const ano = cartaoAno(true);
   const blocos = r.fase === 'atual'
-    ? [cartaoHeroi(r), lateral, cartaoPlanoMes(r), cartaoAvisos(r), cartaoOndeFoi(r), cartaoUltimos()]
+    ? [cartaoHeroi(r), acoes, lateral, cartaoPlanoMes(r), cartaoAvisos(r), cartaoOndeFoi(r), ano, cartaoUltimos()]
     : r.fase === 'passado'
-      ? [cartaoHeroi(r), lateral, cartaoOndeFoi(r), cartaoUltimos()]
-      : [cartaoHeroi(r), lateral, cartaoCategorias(r), cartaoUltimos()];
+      ? [cartaoHeroi(r), acoes, lateral, cartaoOndeFoi(r), ano, cartaoUltimos()]
+      : [cartaoHeroi(r), acoes, lateral, cartaoCategorias(r), ano, cartaoUltimos()];
   return faixaVersaoHtml() + `<div class="grade-inicio fase-${r.fase}${cx ? ' com-caixinha' : ''}">${blocos.join('')}</div>`
-    + `<p class="ver-ano"><button type="button" class="link" data-acao="tela" data-tela="planilha" data-foco="ver-ano">${ic('planilha', 16)}Ver ${S.ano} na Planilha</button></p>`;
+    + `<p class="ver-ano so-desktop"><button type="button" class="link" data-acao="tela" data-tela="planilha" data-foco="ver-ano">${ic('planilha', 16)}Ver ${S.ano} na Planilha</button></p>`;
 }
 /** Cartão compacto da caixinha no Início; no mês atual aparece mesmo vazio, para dar a primeira entrada. */
 function cartaoCaixinha() {
@@ -24,9 +30,10 @@ function cartaoCaixinha() {
   if (vazio && fase(S.ano, S.mes) !== 'atual') return '';
   const saldo = saldoCaixinha(lista || [], resgatesCaixinha());
   return `<button type="button" class="cartao g-caixinha cx-cartao" data-acao="caixinha" data-foco="abrir-caixinha" aria-label="${vazio ? 'Abrir a caixinha para guardar dinheiro. Nada guardado ainda' : `Abrir a caixinha. Saldo ${moeda(saldo)}`}">`
-    + `<span class="cx-cartao-ic" aria-hidden="true">${ic('caixa', 22)}</span>`
-    + '<span class="cx-cartao-txt"><strong>Caixinha</strong><span>Dinheiro à parte, fora dos cálculos do mês</span></span>'
-    + `<span class="cx-cartao-dir"><strong>${moeda(saldo)}</strong><span class="cx-cartao-abrir">${vazio ? 'Guardar' : 'Abrir'} ${ic('dir', 16)}</span></span></button>`;
+    + `<span class="cx-cartao-topo"><strong>Caixinha</strong><span class="cx-cartao-abrir">${vazio ? 'guardar' : 'abrir'} ${ic('dir', 16)}</span></span>`
+    + `<span class="cx-cartao-corpo"><span class="cx-cartao-ic" aria-hidden="true">${ic('caixa', 22)}</span>`
+    + '<span class="cx-cartao-txt"><strong>Dinheiro à parte</strong><span>Fora dos cálculos do mês</span></span>'
+    + `<span class="cx-cartao-dir"><strong>${moeda(saldo)}</strong><span class="cx-cartao-acoes">Guardar ${ic('mais', 14)}</span></span></span></button>`;
 }
 /** Aviso único da 2.8.0, para quem já usava o app: a regra mudou e o número também. */
 function avisoMudanca(r) {
@@ -73,7 +80,21 @@ function cartaoHeroi(r) {
     const anel = `<div class="anel" style="background:${anelBg}" role="img" aria-label="${rotuloComposicao}"><div class="anel-centro"><strong>${Math.round(pctDisp)}%</strong><span>disponível</span></div></div>`;
     const rendaLbl = r.aReceber > 0 ? (r.recebida > 0 ? 'Renda do mês' : 'Renda prevista') : 'Renda recebida';
     const rendaDet = r.aReceber > 0 && r.recebida > 0 ? ` (recebida ${moeda(r.recebida)})` : '';
-    const legenda = '<div class="heroi-legenda">'
+    /* No celular o resumo encolhe para duas linhas (o que saiu somado ao reservado e o disponível); a renda e os percentuais ficam no computador. */
+    const situacaoRitmo = r.planoGastos > 0
+      ? (r.gastoComPlano > r.planoGastos ? 'acima' : r.gastoComPlano / r.planoGastos > r.ritmo + 0.12 ? 'atencao' : 'ok')
+      : null;
+    const subCel = r.disponivel < 0
+      ? 'O que já saiu e o que ainda está reservado passam da renda do mês.'
+      : situacaoRitmo
+        ? situacaoRitmo === 'acima' ? `Você está acima do plano para fechar ${m}.` : situacaoRitmo === 'atencao' ? `Você está acima do ritmo para fechar ${m}.` : `Você está no ritmo para fechar ${m}.`
+        : sub;
+    const somado = arred(r.jaSaiu + r.reservado);
+    const resumoCel = '<div class="heroi-resumo so-celular">'
+      + `<div><span>Já saiu${r.reservado > 0 ? ' + reservado' : ''}</span><strong class="hr-saiu">${moeda(somado)}</strong></div>`
+      + `<div class="total${r.disponivel < 0 ? ' neg' : ''}"><span>Disponível</span><strong class="hr-disp">${moeda(r.disponivel)}</strong></div>`
+      + '</div>';
+    const legenda = '<div class="heroi-legenda so-desktop">'
       + `<div><i class="pt pt-renda"></i><span>${rendaLbl}${rendaDet}</span><strong>${moeda(r.renda)}</strong><em>100%</em></div>`
       + `<div><i class="pt pt-saiu"></i><span>Já saiu</span><strong>${moeda(r.jaSaiu)}</strong><em>${Math.round(pctSaiu)}%</em></div>`
       + (r.reservado > 0 ? `<div><i class="pt pt-res"></i><span>Reservado</span><strong>${moeda(r.reservado)}</strong><em>${Math.round(pctRes)}%</em></div>` : '')
@@ -90,9 +111,9 @@ function cartaoHeroi(r) {
       ? `<div class="heroi-revisar"><p>${moeda(reservaSobra)} ainda reservados em ${comSobra.length} ${comSobra.length > 1 ? 'planos' : 'plano'}. Algum já acabou?</p><button type="button" class="botao pequeno" data-acao="revisar-sobras" data-foco="revisar-sobras">Revisar sobras</button></div>`
       : '';
     return '<section class="cartao g-heroi heroi" aria-labelledby="h-livre"><div class="heroi-topo"><div class="heroi-principal">'
-      + `<h2 id="h-livre" class="rotulo rotulo-icone">${ic('calendario', 16)}Disponível para gastar até ${r.dias}/${dois(S.mes)}</h2>`
-      + `<p class="numero-heroi${r.disponivel < 0 ? ' negativo' : ''}">${moedaGrande(r.disponivel)}</p><p class="sub">${sub}</p>`
-      + ponte + legenda
+      + `<h2 id="h-livre" class="rotulo"><span class="so-celular">Disponível neste mês</span><span class="so-desktop rotulo-icone">${ic('calendario', 16)}Disponível para gastar até ${r.dias}/${dois(S.mes)}</span></h2>`
+      + `<p class="numero-heroi${r.disponivel < 0 ? ' negativo' : ''}">${moedaGrande(r.disponivel)}</p><p class="sub so-celular">${subCel}</p><p class="sub so-desktop">${sub}</p>`
+      + ponte + resumoCel + legenda
       + revisar
       + notaFechamentoAnterior()
       + avisoMudanca(r)
@@ -192,8 +213,10 @@ function cartaoPagar(r) {
       + (v.real ? `<button type="button" class="botao pequeno fantasma" data-acao="encerrar" ${dados(c)} data-foco="quit-${esc(c.id)}">Liberar</button>` : '');
   };
   const corpo = todos.map((it, i) => itemPagarHtml(it, botoes(it), i >= 3)).join('');
+  const resto = todos.length - 3;
   const mais = todos.length > 3
-    ? `<div class="pagar-mais"><button type="button" class="botao pequeno" data-acao="ver-pagar" data-foco="ver-pagar">Ver todos (${todos.length})</button></div>`
+    ? `<div class="pagar-mais"><button type="button" class="botao pequeno so-desktop" data-acao="ver-pagar" data-foco="ver-pagar">Ver todos (${todos.length})</button>`
+      + `<button type="button" class="link pagar-mais-link so-celular" data-acao="ver-pagar" data-foco="ver-pagar">${resto === 1 ? 'Ver o restante' : `Ver os ${resto} restantes`} ${ic('dir', 15)}</button></div>`
     : '';
   const ilustracaoOk = '<div class="pagar-vazio" aria-hidden="true">'
     + '<svg width="148" height="104" viewBox="0 0 148 104" fill="none">'
@@ -207,7 +230,7 @@ function cartaoPagar(r) {
     + '<circle cx="120" cy="52" r="2.5" fill="var(--tinta-3)"/>'
     + '</svg>'
     + '<p class="pagar-frase">Tudo em dia! 🎉</p></div>';
-  return `<section class="cartao g-pagar" aria-labelledby="h-vencer"><div class="cartao-topo"><h2 id="h-vencer"><span class="titulo-com-icone">${ic('carteira', 18)}O que falta pagar</span></h2><span class="sub">${moeda(r.contasAPagar + r.faltaGuardar)}</span></div>`
+  return `<section class="cartao g-pagar" aria-labelledby="h-vencer"><div class="cartao-topo"><h2 id="h-vencer"><span class="titulo-com-icone">${ic('carteira', 18)}O que falta pagar</span></h2><span class="sub">${moeda(r.contasAPagar + r.faltaGuardar)} · ${todos.length} ${todos.length === 1 ? 'item' : 'itens'}</span></div>`
     + (corpo ? `<div class="pagar-lista">${corpo}</div>` + mais : '<p class="sub">Nada a pagar neste mês: as contas com plano já foram lançadas.</p>' + ilustracaoOk) + '</section>';
 }
 /** Mostra no cartão até quatro itens no computador e três em telas menores; o resto vai para Ver todos. */
@@ -275,12 +298,15 @@ function cartaoPlanoMes(r) {
     .map((x) => ({ ...x, est: estadoCategoria(x.c, x.v, r.ritmo), pct: x.v.plano ? x.v.real / x.v.plano : 1 }))
     .sort((a, b) => peso[a.est] - peso[b.est] || b.pct - a.pct);
   let ritmo;
+  let tiles = '';
   if (r.planoGastos > 0) {
     const pct = (r.gastoComPlano / r.planoGastos) * 100;
     const est = r.gastoComPlano > r.planoGastos ? 'acima' : r.gastoComPlano / r.planoGastos > r.ritmo + 0.12 ? 'atencao' : 'ok';
     const situacao = est === 'acima' ? 'Acima do plano' : est === 'atencao' ? 'Acima do ritmo' : 'No ritmo';
-    ritmo = `<div class="plano-ritmo"><div class="legenda-barra" style="margin-top:0"><span><strong class="situacao ${est}">${situacao}</strong> · gasto ${moeda(r.gastoComPlano)} de ${moeda(r.planoGastos)}</span><span>${Math.round(pct)}% do plano · ${Math.round(r.ritmo * 100)}% do mês</span></div>`
+    /* No celular a situação e a meta viram blocos compactos; a faixa com barra fica no computador. */
+    ritmo = `<div class="plano-ritmo so-desktop"><div class="legenda-barra" style="margin-top:0"><span><strong class="situacao ${est}">${situacao}</strong> · gasto ${moeda(r.gastoComPlano)} de ${moeda(r.planoGastos)}</span><span>${Math.round(pct)}% do plano · ${Math.round(r.ritmo * 100)}% do mês</span></div>`
       + barra({ pct, ritmo: r.ritmo, estado: est, alta: true }) + '</div>';
+    tiles = `<div class="plano-tiles so-celular"><div class="pt-bloco"><span class="pt-rot">Plano</span><strong class="situacao ${est}">${situacao}</strong><span class="pt-det">${Math.round(pct)}% usado · ${Math.round(r.ritmo * 100)}% do mês</span></div></div>`;
   } else {
     ritmo = '<p class="sub plano-ritmo">Sem plano de consumo neste mês. <button type="button" class="link" data-acao="planejar" data-foco="plano-criar">Criar o plano</button></p>';
   }
@@ -303,6 +329,10 @@ function cartaoPlanoMes(r) {
       + (sug.valor > 0 && sug.valor !== valorMeta ? `<button type="button" class="botao pequeno" data-acao="meta-sugestao" data-valor="${sug.valor}" data-foco="meta-sugestao">Usar sugestão ${moeda(sug.valor)}</button>` : '')
       + (metaGravada > 0 ? '<button type="button" class="botao pequeno" data-acao="meta-limpar" data-foco="meta-limpar">Limpar meta</button>' : '')
       + '</div></div></div>';
+    const ajusteBotao = guardado > 0
+      ? `<button type="button" class="link" data-acao="categoria" data-cat="${esc(g.id)}" data-ano="${S.ano}" data-mes="${S.mes}" data-foco="ajustar-guardado" title="Editar ou apagar o que foi guardado em ${MESES[S.mes - 1]}" aria-label="Editar ou apagar o que foi guardado em ${MESES[S.mes - 1]}">Ajustar</button>`
+      : '';
+    tiles += `<div class="pt-bloco"><span class="pt-rot">Guardado</span><strong>${moeda(Math.max(0, guardado))}</strong><span class="pt-det">${valorMeta ? 'meta deste mês' : 'sem meta'}${ajusteBotao ? ' · ' + ajusteBotao : ''}</span></div>`;
   }
   const lista = vars.length
     ? `<div class="lista-cats">${vars.map((x, i) => linhaCat(x.c, x.v, r.ritmo, S.ano, S.mes, i >= 4, false, false, true)).join('')}</div>`
@@ -313,11 +343,12 @@ function cartaoPlanoMes(r) {
   const linksPlano = (r.semPlano > 0 || true)
     ? '<p class="sub plano-links">'
       + (r.semPlano > 0 ? '<button type="button" class="link" data-acao="planejar-sem-plano" data-foco="planejar-sem-plano">Planejar pela média</button>' : '')
+      + '<button type="button" class="link so-celular" data-acao="como-funciona" data-foco="como-funciona-cel">Como funciona</button>'
       + '<button type="button" class="link so-celular" data-acao="tela" data-tela="mes" data-foco="ver-todas">Ver todas as categorias</button></p>'
     : '';
   return '<section class="cartao g-planos" aria-labelledby="h-planos"><div class="cartao-topo"><h2 id="h-planos"><span class="titulo-com-icone">' + ic('mes', 18) + 'Plano do mês</span></h2>'
-    + '<span class="cartao-links"><button type="button" class="link" data-acao="planejar" data-foco="ajustar-planos">' + ic('lapis', 15) + 'Ajustar planos</button><button type="button" class="link" data-acao="como-funciona" data-foco="como-funciona">' + ic('info', 15) + 'Como funciona</button></span></div>'
-    + ritmo + meta + lista + cobertura + linksPlano + '</section>';
+    + '<span class="cartao-links"><button type="button" class="link" data-acao="planejar" data-foco="ajustar-planos">' + ic('lapis', 15) + 'Ajustar ' + ic('dir', 14) + '</button><button type="button" class="link so-desktop" data-acao="como-funciona" data-foco="como-funciona">' + ic('info', 15) + 'Como funciona</button></span></div>'
+    + tiles + ritmo + meta + lista + cobertura + linksPlano + '</section>';
 }
 function calcularAvisos(r) {
   const lista = [];
@@ -376,7 +407,7 @@ function cartaoAvisos(r) {
         + '</div></div>';
     }).join('') + '</section>';
 }
-/** "Onde foi?": as maiores saídas do mês (sem Guardar), em barras horizontais com nome, valor e percentual. */
+/** "Onde foi?": as maiores saídas do mês (sem Guardar). No celular, donut com legenda clicável; no computador, barras horizontais. */
 function cartaoOndeFoi(r) {
   const itens = r.porCat.filter(({ c, v }) => c.grupo !== 'renda' && !ehGuardar(c) && v.real > 0).sort((a, b) => b.v.real - a.v.real);
   const total = itens.reduce((a, { v }) => a + v.real, 0);
@@ -388,8 +419,25 @@ function cartaoOndeFoi(r) {
     + (c ? mono(c) : `<span class="mono cor-6" aria-hidden="true">${ic('reticencias', 18)}</span>`)
     + `<span class="onde-nome">${esc(rotulo)}</span><span class="onde-valor">${moeda(valor)} <em>${Math.round((valor / total) * 100)}%</em></span>`
     + `<span class="onde-barra" aria-hidden="true"><i style="width:${Math.max(2, (valor / max) * 100).toFixed(1)}%"></i></span></${attrs ? 'button' : 'div'}>`;
+  /* Donut do celular: cada segmento pinta o arco da categoria com a cor dela; o resto, quando existe, fecha o círculo. */
+  let acumulado = 0;
+  const abertura = 90;
+  const segmento = (pct, cls) => {
+    const a = (acumulado * 3.6).toFixed(2); const b = ((acumulado + pct) * 3.6).toFixed(2);
+    acumulado += pct;
+    return `<i class="${cls}" style="--a:${a}deg;--b:${b}deg"></i>`;
+  };
+  const donut = `<div class="onde-donut so-celular"><div class="od-anel" role="img" aria-label="${esc(`Gastos de ${MESES[S.mes - 1]}: ${top.map(({ c, v }) => `${c.nome} ${Math.round((v.real / total) * 100)}%`).join(', ')}${resto > 0 ? `, demais categorias ${Math.round((resto / total) * 100)}%` : ''}`)}">`
+    + top.map(({ c, v }) => segmento((v.real / total) * 100, `cor-${corCat(c.id)}`)).join('')
+    + (resto > 0 ? segmento((resto / total) * 100, 'cor-6') : '')
+    + `<span class="od-centro"><strong>${moedaRedonda(total)}</strong><span>gastos</span></span></div>`
+    + '<div class="od-legenda">'
+    + top.map(({ c, v }) => `<button type="button" class="od-item cor-${corCat(c.id)}" data-acao="categoria" data-cat="${esc(c.id)}" data-ano="${S.ano}" data-mes="${S.mes}" data-foco="onde-${esc(c.id)}"><i class="od-pt" aria-hidden="true"></i><span>${esc(c.nome)}</span><em>${Math.round((v.real / total) * 100)}%</em>${ic('dir', 14)}</button>`).join('')
+    + (resto > 0 ? `<div class="od-item cor-6"><i class="od-pt" aria-hidden="true"></i><span>Demais categorias</span><em>${Math.round((resto / total) * 100)}%</em></div>` : '')
+    + `</div><p class="onde-dica so-celular">Toque numa categoria para ver os lançamentos ${ic('desce', 15)}</p></div>`;
   return `<section class="cartao g-onde" aria-labelledby="h-onde"><div class="cartao-topo"><h2 id="h-onde"><span class="titulo-com-icone">${ic('pizza', 18)}${titulo}</span></h2><span class="sub">${moeda(total)}</span></div>`
-    + `<div class="onde-lista">${top.map(({ c, v }) => linha(c.nome, v.real, ` data-acao="categoria" data-cat="${esc(c.id)}" data-ano="${S.ano}" data-mes="${S.mes}" data-foco="onde-${esc(c.id)}"`, c)).join('')}`
+    + donut
+    + `<div class="onde-lista so-desktop">${top.map(({ c, v }) => linha(c.nome, v.real, ` data-acao="categoria" data-cat="${esc(c.id)}" data-ano="${S.ano}" data-mes="${S.mes}" data-foco="onde-${esc(c.id)}"`, c)).join('')}`
     + (resto > 0 ? linha('Demais categorias', resto) : '') + '</div></section>';
 }
 function cartaoCategorias(r) {
@@ -409,7 +457,7 @@ function cartaoUltimos() {
     + `<button type="button" class="link" data-acao="tela" data-tela="extrato" data-foco="ver-extrato">Ver extrato ${ic('dir', 15)}</button></div>`
     + (ord.length ? `<div>${ord.map((l) => linhaLanc(l, S.ano, mapa)).join('')}</div>` : vazio(`Nada lançado em ${MESES[S.mes - 1]} ainda.`)) + '</section>';
 }
-function cartaoAno() {
+function cartaoAno(inicio = false) {
   const ini = inicioDados();
   const meses = Array.from({ length: 12 }, (_, i) => {
     const rr = resumo(S.ano, i + 1);
@@ -437,7 +485,8 @@ function cartaoAno() {
   const melhor = reais.length ? reais.reduce((a, m) => (m.sobra > a.sobra ? m : a)) : null;
   const pior = reais.length > 1 ? reais.reduce((a, m) => (m.sobra < a.sobra ? m : a)) : null;
   const media = reais.length ? acumulado / reais.length : 0;
-  return `<section class="cartao g-ano" aria-labelledby="h-ano"><div class="cartao-topo"><h2 id="h-ano"><span class="titulo-com-icone">${ic('pizza', 18)}Sobra mês a mês · ${S.ano}</span></h2></div>`
+  return `<section class="cartao g-ano${inicio ? ' so-celular' : ''}" aria-labelledby="h-ano"><div class="cartao-topo"><h2 id="h-ano"><span class="titulo-com-icone">${ic('pizza', 18)}Sobra mês a mês · ${S.ano}</span></h2>`
+    + (inicio ? `<button type="button" class="link" data-acao="tela" data-tela="planilha" data-foco="ver-ano">gráfico anual ${ic('dir', 15)}</button>` : '') + '</div>'
     + '<div class="legenda"><span><i style="background:var(--acento)"></i>sobrou</span><span><i style="background:var(--acima)"></i>faltou</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--tinta-3)"></i>em andamento ou prevista (contorno)</span></div>'
     + `<figure class="grafico-ano"><div class="ga-barras" style="--hp:${hp.toFixed(4)};--hn:${hn.toFixed(4)}">${barras}</div>`
     + `<div class="ga-resumo"><div><span>Média dos meses fechados</span><strong>${reais.length ? moeda(media) : '—'}</strong></div><div><span>Melhor mês</span><strong>${melhor ? `${MesC(melhor.mes)} · ${moeda(melhor.sobra)}` : '—'}</strong></div><div><span>Pior mês</span><strong class="${pior && pior.sobra < 0 ? 'txt-acima' : ''}">${pior ? `${MesC(pior.mes)} · ${moeda(pior.sobra)}` : '—'}</strong></div></div>`

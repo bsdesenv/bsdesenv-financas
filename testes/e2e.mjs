@@ -373,7 +373,10 @@ await caso('composição: no celular a barra fica no lugar do anel; no computado
   await irPara(cel, 'inicio');
   assert.equal(await cel.$eval('.heroi .anel', (e) => getComputedStyle(e).display), 'none', 'no celular o anel dá lugar à barra');
   assert.equal(await cel.$eval('.heroi-barra', (e) => getComputedStyle(e).display), 'flex', 'no celular a barra de composição aparece');
-  assert.notEqual(await cel.$eval('.heroi-legenda', (e) => getComputedStyle(e).display), 'none', 'no celular a legenda fica');
+  assert.notEqual(await cel.$eval('.heroi-resumo', (e) => getComputedStyle(e).display), 'none', 'no celular o resumo de duas linhas fica');
+  assert.equal(await cel.$eval('.heroi-legenda', (e) => getComputedStyle(e).display), 'none', 'no celular a legenda de quatro linhas sai');
+  const resumo = await cel.$eval('.heroi-resumo', (e) => e.textContent);
+  assert.ok(resumo.includes('Já saiu') && resumo.includes('Disponível'), 'o resumo tem o somatório e o disponível');
   await irPara(pc, 'inicio');
   assert.notEqual(await pc.$eval('.heroi .anel', (e) => getComputedStyle(e).display), 'none', 'em 1440 o anel fica');
   assert.notEqual(await pc.$eval('.heroi-barra', (e) => getComputedStyle(e).display), 'none', 'em 1440 a barra fica junto do anel');
@@ -2193,12 +2196,12 @@ await caso('3.0.0 Início do mês atual: herói, O que falta pagar, Plano do mê
   const p = await abrir(a, CEL, montarPagina(a, 'v3-inicio'));
   await pronto(p);
   const ids = await p.$$eval('.grade-inicio section h2', (els) => els.map((e) => e.id));
-  assert.deepEqual(ids, ['h-livre', 'h-vencer', 'h-planos', 'h-avisos', 'h-onde', 'h-ult'], 'ordem dos cartões');
+  assert.deepEqual(ids, ['h-livre', 'h-vencer', 'h-planos', 'h-avisos', 'h-onde', 'h-ano', 'h-ult'], 'ordem dos cartões');
   const titulos = await p.$$eval('.grade-inicio section h2', (els) => els.map((e) => e.textContent));
-  assert.deepEqual(titulos.slice(1), ['O que falta pagar', 'Plano do mês', 'Avisos', 'Onde foi', 'Últimos lançamentos']);
-  assert.ok(titulos[0].startsWith('Disponível para gastar'), 'o herói vem primeiro');
+  assert.deepEqual(titulos.slice(1), ['O que falta pagar', 'Plano do mês', 'Avisos', 'Onde foi', 'Sobra mês a mês · 2026', 'Últimos lançamentos']);
+  assert.ok(titulos[0].startsWith('Disponível neste mês'), 'o herói vem primeiro com o rótulo do celular');
   assert.equal(await p.$('.kpi'), null, 'sem os quatro números do topo');
-  for (const antigo of ['h-ritmo', 'h-cobertura', 'h-meta', 'h-variaveis', 'h-ano']) assert.equal(await p.$('#' + antigo), null, 'saiu do Início: ' + antigo);
+  for (const antigo of ['h-ritmo', 'h-cobertura', 'h-meta', 'h-variaveis']) assert.equal(await p.$('#' + antigo), null, 'saiu do Início: ' + antigo);
   const ordemY = await p.$$eval('.grade-inicio section', (els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
   assert.deepEqual(ordemY, [...ordemY].sort((x, y) => x - y), 'de cima para baixo, nesta ordem');
   const altura = await p.evaluate(() => Math.max(document.documentElement.scrollHeight, document.body.scrollHeight));
@@ -2240,7 +2243,7 @@ await caso('3.11.2 Layout PC: Caixinha junto às contas, nomes completos e Mês 
       assert.ok(inicio.cxAbaixo && inicio.juntos, `Caixinha logo abaixo das contas na coluna direita em ${width}px`);
     }
   }
-  await p.$eval('.g-onde [data-acao="categoria"]', (e) => e.focus());
+  await p.$eval('.g-onde .onde-lista button[data-acao="categoria"]', (e) => e.focus());
   await p.keyboard.press('Tab');
   assert.ok(await p.evaluate(() => document.activeElement.matches('button') && parseFloat(getComputedStyle(document.activeElement).outlineWidth) >= 2), 'o foco de teclado permanece visível em Onde foi');
   await p.click('[data-acao="tela"][data-tela="mes"]');
@@ -2321,10 +2324,11 @@ await caso('3.7.11 O que falta pagar: o cartão mostra até quatro itens no comp
   const movel = await cel.evaluate(() => {
     const sec = document.querySelector('#h-vencer').closest('section');
     const itens = [...sec.querySelectorAll('.item-vencer')];
-    return { visiveis: itens.filter((e) => !e.hidden).length, botao: (sec.querySelector('[data-acao="ver-pagar"]') || {}).textContent || '' };
+    return { visiveis: itens.filter((e) => !e.hidden).length, botao: (sec.querySelector('[data-acao="ver-pagar"].so-celular') || {}).textContent || '' };
   });
   assert.equal(movel.visiveis, 3, 'no celular o cartão mostra três itens');
-  assert.equal(movel.botao, 'Ver todos (4)', 'o resto fica em Ver todos');
+  assert.ok(movel.botao.includes('Ver o restante'), 'o resto fica no link "Ver o restante"');
+  await cel.click('[data-acao="ver-pagar"].so-celular'); await folhaAberta(cel);
   await cel.close();
 });
 
@@ -2351,13 +2355,25 @@ await caso('3.0.0 Onde foi: barras do maior para o menor, com valor e percentual
   assert.ok((await p.$eval('.folha', (e) => e.innerText)).includes(primeira.nome), 'o painel é o da categoria ' + primeira.nome);
   await p.keyboard.press('Escape'); await semFolha(p);
   await p.close();
+  const cel = await abrir(a, CEL, montarPagina(a, 'v3-onde-cel'));
+  await pronto(cel);
+  assert.notEqual(await cel.$eval('.onde-donut', (e) => getComputedStyle(e).display), 'none', 'no celular o donut fica');
+  assert.equal(await cel.$eval('.onde-lista', (e) => getComputedStyle(e).display), 'none', 'no celular as barras saem');
+  const itens = await cel.$$eval('.od-item', (els) => els.map((e) => ({ nome: e.querySelector('span').textContent, pct: e.querySelector('em').textContent, botao: e.tagName === 'BUTTON' })));
+  assert.ok(itens.length >= 2, 'a legenda lista as categorias');
+  assert.ok(itens[0].botao && itens[0].pct.endsWith('%'), 'cada categoria tem percentual e é um botão');
+  assert.ok((await cel.$eval('.od-anel', (e) => e.getAttribute('aria-label'))).includes(itens[0].nome), 'o donut tem rótulo com a composição');
+  await cel.click('.od-item[data-acao="categoria"]'); await folhaAberta(cel);
+  assert.ok((await cel.$eval('.folha', (e) => e.innerText)).includes(itens[0].nome), 'tocar na legenda abre os lançamentos da categoria');
+  await cel.keyboard.press('Escape'); await semFolha(cel);
+  await cel.close();
 });
 
 await caso('3.0.0 Planilha: gráfico do ano no topo e clicar num mês abre o Início daquele mês', async () => {
   const a = criarAmbiente(abasDoBackup(exemplo));
   const p = await abrir(a, PC, montarPagina(a, 'v3-planilha'));
   await pronto(p);
-  assert.equal(await p.$('#h-ano'), null, 'o Início não tem mais o gráfico do ano');
+  assert.equal(await p.$eval('.grade-inicio .g-ano', (e) => getComputedStyle(e).display), 'none', 'no computador o Início não mostra o gráfico do ano');
   await irPara(p, 'planilha');
   assert.ok(await p.$('.planilha-ano #h-ano'), 'gráfico dentro de .planilha-ano');
   assert.equal(await p.$$eval('.planilha-ano .ga-mes', (e) => e.length), 12, 'doze meses');

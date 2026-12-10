@@ -1,6 +1,6 @@
 # Feature: Layout do Início na visão celular
 
-> status: pronta
+> status: implementada
 > Plano: `docs/plans/091226-layout-inicio-celular.md`
 
 ## Contexto
@@ -94,8 +94,8 @@ Tocar `src/TelaInicio.html` (variantes por viewport), `src/Estilos.html` (`.so-c
 
 | ID | Suposição | Status | Resolução |
 |---|---|---|---|
-| ASM-048 | Duas colunas de "Plano/Guardado" e as linhas compactas cabem em 320 px truncando visualmente sem perder o nome acessível | aberta | validar no preview; se não couber, empilhar blocos |
-| ASM-049 | A frase de ritmo ("Você está no ritmo para fechar novembro") no herói substitui a frase por-dia só no celular; o por-dia continua no PC | aberta | validar com o dono no preview |
+| ASM-048 | Duas colunas de "Plano/Guardado" e as linhas compactas cabem em 320 px truncando visualmente sem perder o nome acessível | fechada | no preview de 320 px não há rolagem lateral nem corte; com uma categoria só, o bloco ocupa a linha inteira |
+| ASM-049 | A frase de ritmo ("Você está no ritmo para fechar novembro") no herói substitui a frase por-dia só no celular; o por-dia continua no PC | fechada | o mockup pede a frase de ritmo; "Cerca de R$ X por dia" fica no computador e volta no celular quando não há plano de consumo |
 
 ## Perguntas em aberto
 

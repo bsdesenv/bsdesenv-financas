@@ -40,4 +40,8 @@ Reverter os commits da branch. Classes e variantes `.so-celular` criadas aqui sa
 
 SPECIFY e PLAN/TASKS registrados na feature. IMPLEMENT nesta branch, validado com `npm run preview` no Chrome (CDP 127.0.0.1:9222) contra o mockup.
 
+## Atualização de execução — 09/12/2026
+
+Implementada na branch `feat/layout-inicio-celular-20261209` (a partir da branch do layout PC): herói de duas linhas com frase de ritmo no celular, ações rápidas sob o herói, contas a pagar com "R$ X · N itens" e rodapé "Ver os n restantes", Plano do mês em blocos compactos com "Ajustar ›", Caixinha com "abrir ›" e "Guardar +", donut em "Onde foi" com legenda clicável, gráfico anual no fim do celular com "gráfico anual", e data relativa nos últimos lançamentos. O PC (1024 px+) ficou inalterado; a grade de 640–1279 px recebeu as áreas `acoes` e `ano`. Ajustes de meio de caminho: `display: contents` no `.g-lado` do celular (as contas e a caixinha encostavam sem gap) e "Guardar +" sem quebra de linha. Provas: prints de 320, 390, 640 e 1024 px, claro e escuro, mês atual com dados e vazio, conferidos contra o mockup; e2e com o caso novo do donut no celular. `npm test` 346/346, `npm run test:e2e` 154/154, portão de entrega verde.
+
 **Spec:** nenhuma regra de domínio muda.

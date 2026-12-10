@@ -1,12 +1,10 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.11.3",
-  "ref": "v3.11.3",
+  "versao": "3.11.4",
+  "ref": "v3.11.4",
   "data": "2026-12-10",
   "novidades": [
-    "Onde foi no celular",
-    "Cores das categorias",
-    "Topo do celular sem quebras"
+    "Cor do resumo do herói"
   ],
   "arquivos": [
     {
@@ -15,7 +13,7 @@
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
       "bytes": 8259,
-      "sha256": "e8778f2ee20fb664a9cc45a678b4459b40ca9932c1a56baf4603e0f1e6586b68"
+      "sha256": "f968ce6c2f2abff1c35eda6730a4efbabeaf1b0e37820e6133136202f831f1f5"
     },
     {
       "nome": "Dados",
@@ -62,8 +60,8 @@
       "tipo": "HTML",
       "caminho": "src/Estilos.html",
       "editor": "Estilos.html",
-      "bytes": 203078,
-      "sha256": "81d403ce2a0d3fe79e9e3b75660b4cdd70566df0a424b6a45e9fc80a31ad92a0"
+      "bytes": 203146,
+      "sha256": "f36636b1ff048b75d7cad761109bcd61af8288f72124024a9a8a0d168f5f99df"
     },
     {
       "nome": "Dominio",

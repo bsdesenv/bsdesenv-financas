@@ -53,3 +53,7 @@ Acabamento fino: barra do herói antes do resumo e sem filetes; títulos dos car
 ### Terceira rodada, contra a conferência do dono — 10/12/2026
 
 A legenda do donut passou de 6 itens para as 3 maiores + "Demais categorias" (o PC mantém as 6 barras), e a paleta das categorias foi refeita em tons mais vivos, com `cor-demais` para "Demais categorias" que não repete a cor de categoria. Detalhes em `101226-onde-foi-itens-cores.md`; release 3.11.3.
+
+### Quarta rodada, contra o real do dono — 10/12/2026
+
+O valor somado do resumo ("Já saiu + reservado") pintava com a cor do reservado (âmbar), mas o número é quase todo "já saiu" (azul na barra): quem lia esperava o segmento âmbar do tamanho do número. O valor fica em cor neutra; "Disponível" segue na cor do próprio segmento. Os dados nunca estiveram errados (soma fecha na renda exata). Release 3.11.4.

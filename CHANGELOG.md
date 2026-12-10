@@ -1,3 +1,8 @@
+## 3.11.4 — 2026-12-10
+
+### Corrigido
+- **Cor do resumo do herói.** O valor de **Já saiu + reservado** no celular pintava com a cor do reservado, mas o número é quase todo "já saiu" (azul na barra). Ele fica em cor neutra, que não pertence a nenhum segmento; **Disponível** segue na cor do próprio segmento.
+
 ## 3.11.3 — 2026-12-10
 
 ### Mudou

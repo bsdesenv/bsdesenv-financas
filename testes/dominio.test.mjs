@@ -16,7 +16,7 @@ const ini = fonte.indexOf('/* <dominio>');
 const fim = fonte.indexOf('/* </dominio> */');
 assert.ok(ini > 0 && fim > ini, 'os marcadores <dominio> e </dominio> existem em src/Dominio.html');
 const D = vm.runInNewContext(`${fonte.slice(ini, fim)}
-;({ paraNumero, paraNumeros, pareceVezes, indexarAno, contasDoMes, mediaRealizada, chaveMes, faseDe, moedaRedonda,
+;({ paraNumero, paraNumeros, pareceVezes, indexarAno, contasDoMes, mediaRealizada, chaveMes, faseDe, estadoRitmo, moedaRedonda,
   recorrenciasDoMes, situacaoContas, dividirParcelas, lerOFX, lerCSV, lerDataBr, lerValorBr, hash53, idImportado,
   classificarExtrato, sugerirCategoria, lerVezes, montarDescParcela, baseParcela, ehIdParcela, planoParcelas, diaQuitado,
   mesMais, mesDaFatura, diaDoVencimento, idNoCartao, cartaoDoId, lancamentosDoCartao, faturaDoCartao, limiteUsado, novoIdCartao, sinaisDaPlanilha,
@@ -199,6 +199,26 @@ test('fases do mês e ritmo', () => {
   const r = mes(BASE);
   assert.equal(r.restantes, 13);
   assert.equal(r.porDia, Math.floor(4550 / 13));
+});
+
+test('estado de ritmo: projeção, guarda de 25% e acima do plano', () => {
+  assert.equal(D.estadoRitmo(600, 1000, 0.6), 'ok');
+  assert.equal(D.estadoRitmo(610, 1000, 0.6), 'atencao');
+  assert.equal(D.estadoRitmo(400, 1000, 0.1), 'ok');
+  assert.equal(D.estadoRitmo(1001, 1000, 0.9), 'acima');
+  assert.equal(D.estadoRitmo(0, 0, 0.5), 'neutro');
+  assert.equal(D.estadoRitmo(250, 1000, 0.25), 'ok');
+  assert.equal(D.estadoRitmo(251, 1000, 0.25), 'atencao');
+});
+
+test('resumo: plano e gasto variáveis excluem fixas, renda e Guardar', () => {
+  const r = mes([['mercado', 400], ['lazer', 100], ['aluguel', 900], ['outros', 200]]);
+  assert.equal(r.planoVariaveis, 1500);
+  assert.equal(r.gastoVariaveis, 500);
+  assert.equal(r.semPlano, 200);
+  assert.equal(r.semPlanoQtd, 1);
+  assert.equal(r.planoGastos, undefined);
+  assert.equal(r.gastoComPlano, undefined);
 });
 
 test('valor digitado: formatos aceitos, sinal e multiplicação só com asterisco', () => {

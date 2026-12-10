@@ -1,6 +1,6 @@
 # Feature: Ritmo afiado
 
-> status: pronta
+> status: em-implementacao
 > Plano: `docs/plans/101226-ritmo-afinado.md`
 
 ## Contexto
@@ -134,7 +134,7 @@ justificativa: cinco tarefas; o gargalo é o contrato de cálculo (T-065), de qu
 motivo_serial: a etapa 1 tem uma tarefa só porque T-066 e T-068 consomem o contrato de T-065; sem ele não há o que consumir.
 devs: 1
 
-### T-065 — Contrato de cálculo: estadoRitmo e agregados variáveis [pendente]
+### T-065 — Contrato de cálculo: estadoRitmo e agregados variáveis [concluida]
 - refs: AC-113, AC-114, AC-119
 - depende: -
 - escreve: src/Dominio.html, testes/dominio.test.mjs

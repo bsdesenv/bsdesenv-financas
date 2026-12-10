@@ -43,6 +43,13 @@ function faseDe(ano, mes, h) {
   return a < b ? 'passado' : a > b ? 'futuro' : 'atual';
 }
 function fase(ano, mes) { return faseDe(ano, mes, hoje()); }
+/** Estado de ritmo do consumo: 'acima' passou do plano; 'atencao' projeta passar; 'ok' dentro. */
+function estadoRitmo(gasto, plano, ritmo) {
+  if (!(plano > 0)) return 'neutro';
+  if (gasto > plano + 0.004) return 'acima';
+  if (ritmo >= 0.25 && gasto > plano * ritmo + 0.004) return 'atencao';
+  return 'ok';
+}
 function corDe(id) { let h = 7; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 10; }
 
 /**
@@ -114,7 +121,7 @@ function contasDoMes(p) {
   const f = faseDe(ano, mes, h);
   const t = {
     recebida: 0, aReceber: 0, rendaPlano: 0, jaSaiu: 0, contasAPagar: 0, faltaGuardar: 0, nosPlanos: 0,
-    guardadoPlano: 0, guardadoReal: 0, gastoConsumoReal: 0, planoGastos: 0, gastoComPlano: 0, semPlano: 0,
+    guardadoPlano: 0, guardadoReal: 0, gastoConsumoReal: 0, planoVariaveis: 0, gastoVariaveis: 0, semPlano: 0,
     legRenda: 0, legSaidas: 0,
   };
   let qtd = 0; let qtdGastos = 0; let qtdConsumo = 0; let semPlanoQtd = 0;
@@ -142,9 +149,9 @@ function contasDoMes(p) {
         t.guardadoPlano += planoC; t.guardadoReal += realC; t.faltaGuardar += faltaC;
         if (faltaC > 0) pend.push({ c, cent: faltaC });
       } else {
-        t.gastoConsumoReal += realC; qtdConsumo += cel.qtd; t.planoGastos += planoC;
-        if (planoC) t.gastoComPlano += realC;
-        else if (realC) { t.semPlano += realC; semPlanoQtd++; }
+        t.gastoConsumoReal += realC; qtdConsumo += cel.qtd;
+        if (c.grupo === 'variavel') { t.planoVariaveis += planoC; if (planoC) t.gastoVariaveis += realC; }
+        if (!planoC && realC) { t.semPlano += realC; semPlanoQtd++; }
         if (c.grupo === 'fixo') {
           t.contasAPagar += faltaC;
           if (faltaC > 0) pend.push({ c, cent: faltaC });
@@ -181,7 +188,7 @@ function contasDoMes(p) {
     disponivel: R(disponivel), sobraRealizada: R(t.recebida - t.jaSaiu),
     porDia: restantes ? Math.floor(disponivel / restantes / 100) : 0,
     guardadoPlano: R(t.guardadoPlano), guardadoReal: R(t.guardadoReal), gastoConsumoReal: R(t.gastoConsumoReal),
-    planoGastos: R(t.planoGastos), gastoComPlano: R(t.gastoComPlano), semPlano: R(t.semPlano),
+    planoVariaveis: R(t.planoVariaveis), gastoVariaveis: R(t.gastoVariaveis), semPlano: R(t.semPlano),
     pendencias: { qtd: pend.length, saidas: R(pendSaidas), renda: R(pendRenda), itens: pend.map((x) => ({ c: x.c, valor: R(x.cent), renda: Boolean(x.renda) })) },
     // Regra até a 2.7: o lançado substitui o plano no primeiro lançamento. Só para o aviso "O que mudou".
     legado: { disponivel: R(t.legRenda - t.legSaidas) },

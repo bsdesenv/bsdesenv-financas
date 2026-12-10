@@ -1183,10 +1183,21 @@ html.com-folha .avisos { top: calc(12px + env(safe-area-inset-top)); bottom: aut
   .g-planos .lista-cats .barra { height: 6px; }
   .g-planos .lista-cats .linha-cat { padding: 9px 0; }
   .g-ano .legenda, .g-ano .ga-resumo { display: none; }
-  .g-planos .cartao-topo { flex-wrap: wrap; row-gap: 0; }
-  .g-planos .cartao-topo > h2 { flex: 1 1 100%; }
-  .g-planos .cartao-links { flex: 1 1 100%; justify-content: flex-start; gap: 16px; }
-  .g-planos .cartao-links .link { font-size: 0.78125rem; }
+  /* Rodapé à esquerda, vencimento como texto corrido e títulos sem selo, como no mockup. */
+  .pagar-mais { justify-content: flex-start; }
+  .pagar-lista .item-vencer .iv-venc { background: none; padding: 0; margin-left: 4px; font-weight: 550; }
+  .pagar-lista .item-vencer .iv-venc::before { content: '· '; color: var(--tinta-3); }
+  .grade-inicio .titulo-com-icone > .ic { display: none; }
+  /* Sem filetes entre as linhas dos cartões, como no mockup. */
+  .pagar-lista .item-vencer, .g-ultimos .linha-lanc, .g-ultimos .linha-lanc:first-child, .g-ultimos .linha-cat, .od-item { border-top: 0; }
+  /* Herói: barra com pequeno vão entre os pedaços, como no mockup. */
+  .heroi-barra { gap: 3px; background: transparent; }
+  /* Onde foi: donut e legenda em 320 px sem apertar. */
+  .od-anel { width: 112px; height: 112px; }
+  .od-centro { inset: 16px; }
+  .od-centro strong { font-size: 0.9375rem; }
+  .od-item { gap: 8px; font-size: 0.875rem; }
+  .g-planos .cartao-links .link { font-size: 0.8125rem; }
   .kpis { gap: 10px; }
   .kpi { padding: 14px; border-radius: 16px; }
   .kpi-valor { font-size: clamp(1.0625rem, 5vw, 1.25rem); }
@@ -1523,10 +1534,9 @@ button.linha-fatura:hover { background: var(--cartao-2); }
 .heroi-acoes { display: flex; gap: 10px; }
 .heroi-acoes .botao { flex: 1 1 0; justify-content: center; min-height: 46px; }
 .cartao-topo > .link { white-space: nowrap; }
-/* Resumo do herói em duas linhas (o que saiu somado ao reservado e o disponível). */
-.heroi-resumo { display: flex; flex-direction: column; margin-top: 10px; }
-.heroi-resumo > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--heroi-linha); font-size: 0.875rem; color: var(--heroi-tinta-2); }
-.heroi-resumo > div:first-child { border-top: 0; }
+/* Resumo do herói em duas linhas (o que saiu somado ao reservado e o disponível), sem filetes, como no mockup. */
+.heroi-resumo { display: flex; flex-direction: column; margin-top: 2px; }
+.heroi-resumo > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 11px 0; font-size: 0.875rem; color: var(--heroi-tinta-2); }
 .heroi-resumo strong { color: var(--heroi-tinta); font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .heroi-resumo .hr-saiu { color: var(--pt-res); }
 .heroi-resumo .hr-disp { color: var(--pt-disp); }
@@ -1540,29 +1550,29 @@ button.linha-fatura:hover { background: var(--cartao-2); }
 .pt-bloco > strong.situacao { font-size: 0.96875rem; }
 .pt-det { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; font-size: 0.78125rem; color: var(--tinta-3); overflow-wrap: anywhere; }
 .pt-det .link { font-size: 0.78125rem; }
-/* Donut e legenda de "Onde foi" no celular. */
-.onde-donut { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 0 2px; }
-.od-anel { position: relative; width: 148px; height: 148px; border-radius: 50%; flex: none; }
+/* Donut e legenda de "Onde foi" no celular: donut à esquerda, legenda à direita. */
+.onde-donut { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 4px 0 2px; }
+.od-anel { position: relative; width: 120px; height: 120px; border-radius: 50%; flex: none; }
 .od-anel > i { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent var(--a), var(--c) var(--a), var(--c) calc(var(--b) - 2.5deg), transparent calc(var(--b) - 2.5deg)); }
-.od-centro { position: absolute; inset: 23px; border-radius: 50%; background: var(--cartao); display: grid; align-content: center; justify-items: center; gap: 1px; text-align: center; }
-.od-centro strong { font-size: 1.125rem; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.od-centro { position: absolute; inset: 18px; border-radius: 50%; background: var(--cartao); display: grid; align-content: center; justify-items: center; gap: 1px; text-align: center; }
+.od-centro strong { font-size: 1.0625rem; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .od-centro span { font-size: 0.75rem; color: var(--tinta-3); }
-.od-legenda { width: 100%; display: flex; flex-direction: column; }
-.od-item { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 7px 4px; border: 0; border-bottom: 1px solid var(--linha-2); background: none; color: inherit; font: inherit; font-size: 0.9375rem; text-align: left; }
+.od-legenda { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.od-item { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto; align-items: center; gap: 9px; width: 100%; min-height: 43px; padding: 6px 2px; border: 0; border-bottom: 1px solid var(--linha-2); background: none; color: inherit; font: inherit; font-size: 0.9375rem; text-align: left; }
 button.od-item { cursor: pointer; }
 button.od-item:hover { background: var(--cartao-2); }
-.od-pt { width: 12px; height: 12px; border-radius: 4px; background: var(--c); }
+.od-pt { width: 11px; height: 11px; border-radius: 50%; background: var(--c); }
 .od-item em { font-style: normal; font-size: 0.8125rem; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
 .od-item > .ic { color: var(--tinta-3); }
-.onde-dica { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 2px; font-size: 0.78125rem; color: var(--tinta-3); }
+.onde-dica { display: flex; align-items: center; gap: 5px; margin-top: 2px; font-size: 0.78125rem; color: var(--tinta-3); flex-basis: 100%; }
 /* Caixinha no celular: cabeçalho com "abrir", linha de saldo e ação "Guardar". */
 .cx-cartao { flex-direction: column; align-items: stretch; gap: 10px; }
 .cx-cartao-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .cx-cartao-topo strong { font-size: 0.9375rem; }
 .cx-cartao-corpo { display: flex; align-items: center; gap: 12px; }
 .cx-cartao-acoes { display: inline-flex; align-items: center; gap: 3px; font-size: 0.75rem; font-weight: 600; color: var(--acento-forte); white-space: nowrap; }
-/* Rodapé de "O que falta pagar" no celular vira link de texto. */
-.pagar-mais { display: flex; justify-content: center; }
+/* Rodapé de "O que falta pagar" no celular vira link de texto, alinhado à esquerda como no mockup. */
+.pagar-mais { display: flex; justify-content: flex-start; }
 .pagar-mais .pagar-mais-link { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; }
 /* impressão do mês: cabeçalho que só existe no papel */
 .so-impressao { display: none; }

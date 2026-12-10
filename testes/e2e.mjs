@@ -919,7 +919,7 @@ await caso('meta: aparece no Plano do mês e “Limpar meta” remove', async ()
   assert.ok(texto.includes('Meta de economia') && texto.includes('meta ' + moeda(2000)), 'o Plano do mês mostra a meta');
   assert.equal(await p.$eval('[data-foco="meta-guardar"]', (e) => e.value), '2.000,00', 'o campo da meta traz o valor');
   assert.ok(await p.$('section[aria-labelledby="h-planos"] .plano-meta .barra'), 'barra do progresso da meta');
-  assert.ok((await cartaoDe(p, 'h-vencer')).includes('faltam ' + moeda(2000) + ' da meta de ' + moeda(2000)), 'o cartão “O que falta pagar” lembra da meta');
+  assert.ok((await cartaoDe(p, 'h-vencer')).includes('faltam ' + moeda(2000)), 'o cartão “O que falta pagar” lembra da meta');
   await p.click('[data-acao="meta-limpar"]'); await sincronizado(p); await sleep(200);
   assert.ok(!a.servidor.planilha.ler('orcamento').some((l) => l[1] === 'guardar' && l[2] === 11), 'meta removida da planilha');
   assert.equal(await p.$eval('.numero-heroi', (e) => e.textContent), moeda(9000), 'sem a meta, o disponível sobe');
@@ -2326,8 +2326,8 @@ await caso('3.7.11 O que falta pagar: o cartão mostra até quatro itens no comp
     const itens = [...sec.querySelectorAll('.item-vencer')];
     return { visiveis: itens.filter((e) => !e.hidden).length, botao: (sec.querySelector('[data-acao="ver-pagar"].so-celular') || {}).textContent || '' };
   });
-  assert.equal(movel.visiveis, 3, 'no celular o cartão mostra três itens');
-  assert.ok(movel.botao.includes('Ver o restante'), 'o resto fica no link "Ver o restante"');
+  assert.equal(movel.visiveis, 2, 'no celular o cartão mostra dois itens');
+  assert.ok(movel.botao.includes('Ver os 2 restantes'), 'o resto fica no link "Ver os 2 restantes"');
   await cel.click('[data-acao="ver-pagar"].so-celular'); await folhaAberta(cel);
   await cel.close();
 });

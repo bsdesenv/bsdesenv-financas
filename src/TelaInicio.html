@@ -113,12 +113,12 @@ function cartaoHeroi(r) {
     return '<section class="cartao g-heroi heroi" aria-labelledby="h-livre"><div class="heroi-topo"><div class="heroi-principal">'
       + `<h2 id="h-livre" class="rotulo"><span class="so-celular">Disponível neste mês</span><span class="so-desktop rotulo-icone">${ic('calendario', 16)}Disponível para gastar até ${r.dias}/${dois(S.mes)}</span></h2>`
       + `<p class="numero-heroi${r.disponivel < 0 ? ' negativo' : ''}">${moedaGrande(r.disponivel)}</p><p class="sub so-celular">${subCel}</p><p class="sub so-desktop">${sub}</p>`
-      + ponte + resumoCel + legenda
+      + ponte + legenda
       + revisar
       + notaFechamentoAnterior()
       + avisoMudanca(r)
       + `</div>${anel}</div>`
-      + barraComposicao
+      + barraComposicao + resumoCel
       + `<button type="button" class="heroi-dica" data-acao="detalhe-reserva" data-foco="detalhe-reserva"><span class="hd-txt">${ic('sol', 18)}<span>Que tal reservar uma parte para imprevistos? 💡</span></span>${ic('dir', 18)}</button>`
       + '</section>';
   }
@@ -187,9 +187,9 @@ function gruposAPagar(r, ano, mes) {
   };
   return {
     contas: doGrupo((c) => c.grupo === 'fixo' && !ehGuardar(c))
-      .map(({ c, v }) => item(c, v, v.real ? `faltam ${moeda(v.falta)} de ${moeda(v.plano)}` : `previsto ${moeda(v.plano)}`)),
+      .map(({ c, v }) => item(c, v, v.real ? `faltam ${moeda(v.falta)}` : `previsto ${moeda(v.plano)}`)),
     guardar: doGrupo((c) => ehGuardar(c))
-      .map(({ c, v }) => item(c, v, `faltam ${moeda(v.falta)} da meta de ${moeda(v.plano)}`)),
+      .map(({ c, v }) => item(c, v, `faltam ${moeda(v.falta)}`)),
     receber: doGrupo((c) => c.grupo === 'renda')
       .map(({ c, v }) => item(c, v, v.real ? `recebido ${moeda(v.real)} de ${moeda(v.plano)}` : `previsto ${moeda(v.plano)}`)),
   };
@@ -243,10 +243,21 @@ function ajustarPagar() {
   const total = itens.length;
   for (const it of itens) it.hidden = false;
   if (mais) mais.hidden = false;
-  let n = Math.min(3, total);
-  if (window.matchMedia && window.matchMedia('(min-width: 1280px)').matches) n = Math.min(4, total);
+  let n = 3;
+  if (window.matchMedia) {
+    if (window.matchMedia('(min-width: 1280px)').matches) n = 4;
+    else if (window.matchMedia('(max-width: 639.98px)').matches) n = 2;
+  }
+  n = Math.min(n, total);
   if (n >= total) { n = total; if (mais) mais.hidden = true; }
-  else if (mais) mais.hidden = false;
+  else if (mais) {
+    mais.hidden = false;
+    const atalho = mais.querySelector('.so-celular');
+    if (atalho) {
+      const restam = total - n;
+      atalho.innerHTML = (restam === 1 ? 'Ver o restante' : `Ver os ${restam} restantes`) + ' ' + ic('dir', 15);
+    }
+  }
   itens.forEach((it, i) => { it.hidden = i >= n; });
 }
 let tAjustePagar = 0;
@@ -435,7 +446,7 @@ function cartaoOndeFoi(r) {
     + top.map(({ c, v }) => `<button type="button" class="od-item cor-${corCat(c.id)}" data-acao="categoria" data-cat="${esc(c.id)}" data-ano="${S.ano}" data-mes="${S.mes}" data-foco="onde-${esc(c.id)}"><i class="od-pt" aria-hidden="true"></i><span>${esc(c.nome)}</span><em>${Math.round((v.real / total) * 100)}%</em>${ic('dir', 14)}</button>`).join('')
     + (resto > 0 ? `<div class="od-item cor-6"><i class="od-pt" aria-hidden="true"></i><span>Demais categorias</span><em>${Math.round((resto / total) * 100)}%</em></div>` : '')
     + `</div><p class="onde-dica so-celular">Toque numa categoria para ver os lançamentos ${ic('desce', 15)}</p></div>`;
-  return `<section class="cartao g-onde" aria-labelledby="h-onde"><div class="cartao-topo"><h2 id="h-onde"><span class="titulo-com-icone">${ic('pizza', 18)}${titulo}</span></h2><span class="sub">${moeda(total)}</span></div>`
+  return `<section class="cartao g-onde" aria-labelledby="h-onde"><div class="cartao-topo"><h2 id="h-onde"><span class="titulo-com-icone">${ic('pizza', 18)}${titulo}</span></h2><span class="sub"><span class="so-celular">${Mes(S.mes)} · </span>${moeda(total)}</span></div>`
     + donut
     + `<div class="onde-lista so-desktop">${top.map(({ c, v }) => linha(c.nome, v.real, ` data-acao="categoria" data-cat="${esc(c.id)}" data-ano="${S.ano}" data-mes="${S.mes}" data-foco="onde-${esc(c.id)}"`, c)).join('')}`
     + (resto > 0 ? linha('Demais categorias', resto) : '') + '</div></section>';

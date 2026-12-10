@@ -190,12 +190,12 @@ function linhaCat(c, v, ritmo, ano, mes, extra = false, mostrarMedia = false, ex
   const base = compacto
     ? `<span class="lc-base"><span class="lc-nota ${classeNota}">${esc(nota)}</span><em class="lc-pct">${Math.max(0, Math.round(pct))}%</em></span>`
     : `<span class="lc-nota ${classeNota}">${esc(nota)}</span>${mediaTxt}`;
-  const valores = compacto ? `R$ ${num(mostrado)}` : num(mostrado);
+  const valores = compacto ? moedaRedonda(mostrado) : num(mostrado);
   const classeValor = !compacto && est === 'acima' ? 'txt-acima' : '';
   return `<button type="button" class="linha-cat cor-${corCat(c.id)}${compacto ? ' compacto' : ''}${extra ? ' cats-extra' : ''}${extraPc ? ' cats-extra-pc' : ''}" data-acao="categoria" data-cat="${esc(c.id)}" data-ano="${ano}" data-mes="${mes}" data-foco="lc-${esc(c.id)}">`
     + (compacto ? '' : mono(c))
     + `<span class="lc-corpo"><span class="lc-topo"><span class="lc-nome">${esc(c.nome)}</span>`
-    + `<span class="lc-valores"><strong class="${classeValor}">${valores}</strong>${v.plano && v.fase !== 'futuro' ? ' / ' + num(v.plano) : ''}</span></span>`
+    + `<span class="lc-valores"><strong class="${classeValor}">${valores}</strong>${v.plano && v.fase !== 'futuro' ? ' / ' + (compacto ? moedaRedonda(v.plano).replace(/^R\$\s*/, '') : num(v.plano)) : ''}</span></span>`
     + barra({ pct, ritmo: marca, estado: corBarra, tracejada: v.tipo === 'previsto' })
     + base + '</span></button>';
 }

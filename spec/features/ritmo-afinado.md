@@ -167,7 +167,7 @@ devs: 1
 - verifica: sh spec/_fontes/verificar-documentacao.sh
 - executor: mecanico
 
-### T-067 — E2E dos cenários afetados e da textura [pendente]
+### T-067 — E2E dos cenários afetados e da textura [concluida]
 - refs: AC-112, AC-113, AC-116, AC-117, AC-118
 - depende: T-066
 - motivo_depende: os cenários exercitam as telas que T-066 escreve; rodar antes provaria o comportamento antigo

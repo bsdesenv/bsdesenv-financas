@@ -553,7 +553,8 @@ await caso('disponível: só o lançado e o plano gravado; apagar lançamento ou
   assert.equal(await reservadoDe(p), moeda(1000));
   assert.equal(await jaSaiuDe(p), moeda(800));
   const ritmo = await cartaoDe(p, 'h-planos');
-  assert.ok(ritmo.includes('gasto ' + moeda(0) + ' de ' + moeda(1000)), 'a barra compara só categorias com plano (aluguel: nada lançado): ' + ritmo);
+  assert.ok(ritmo.includes('Sem plano de consumo neste mês'), 'sem plano variável, o cartão mostra o convite: ' + ritmo);
+  assert.equal(await p.$('section[aria-labelledby="h-planos"] .plano-ritmo .barra'), null, 'sem plano variável, não há barra agregada');
   const cobertura = await p.$eval('#tela', (e) => e.innerText);
   assert.ok(cobertura.includes('Sem plano: ' + moeda(800) + ' em 1 categoria'), 'o mercado sem plano aparece à parte');
   await irPara(p, 'planilha');
@@ -1000,7 +1001,7 @@ await caso('cobertura do plano: planejar a categoria sem plano grava e limpa o �
   await p.close();
 });
 
-await caso('barra agregada: 82% do plano com 60% do mês fica em atenção', async () => {
+await caso('barra agregada: 84% do plano variável com 60% do mês fica em atenção', async () => {
   const dados = {
     nome: 'Barra', categorias: [
       { id: 'aluguel', nome: 'Aluguel', grupo: 'fixo', ordem: 1 },
@@ -1019,7 +1020,32 @@ await caso('barra agregada: 82% do plano com 60% do mês fica em atenção', asy
   assert.equal(await p.$('section[aria-labelledby="h-planos"] .plano-ritmo .barra .enchido.acima'), null, 'sem estourar o plano');
   const legenda = await p.$eval('section[aria-labelledby="h-planos"] .plano-ritmo', (e) => e.textContent);
   assert.ok(legenda.includes('Acima do ritmo'), 'a situação diz “Acima do ritmo”');
-  assert.ok(legenda.includes('82% do plano') && legenda.includes('60% do mês'), 'legenda: ' + legenda);
+  assert.ok(legenda.includes('84% do plano') && legenda.includes('60% do mês'), 'legenda: ' + legenda);
+  assert.ok(legenda.includes('gasto ' + moeda(840) + ' de ' + moeda(1000)), 'o agregado usa só o variável (a fixa de R$ 800 paga no dia 5 fica fora): ' + legenda);
+  await p.close();
+});
+
+await caso('textura sem plano: barra listrada e herói no ritmo', async () => {
+  const dados = {
+    nome: 'Textura', categorias: [
+      { id: 'mercado', nome: 'Mercado', grupo: 'variavel', ordem: 1 },
+      { id: 'outros', nome: 'Outros', grupo: 'variavel', ordem: 2 },
+      { id: 'salario', nome: 'Salário', grupo: 'renda', ordem: 3 },
+    ],
+    anos: { 2026: { lancamentos: [
+      { id: 'x1', mes: 11, dia: 5, categoriaId: 'outros', descricao: 'Feira', valor: 200 },
+      { id: 'x2', mes: 11, dia: 1, categoriaId: 'salario', descricao: '', valor: 5000 },
+    ], orcamento: { mercado: { 11: 1000 }, salario: { 11: 5000 } } } },
+  };
+  const a = criarAmbiente(abasDoBackup(dados));
+  const p = await abrir(a, PC, montarPagina(a, 'textura-sem-plano'));
+  await pronto(p);
+  assert.ok(await p.$('.linha-cat[data-cat="outros"] .enchido.semplano'), 'categoria sem plano ganha a textura');
+  assert.equal(await p.$('.linha-cat[data-cat="mercado"] .enchido.semplano'), null, 'categoria com plano continua sólida');
+  const heroi = await p.$eval('.heroi .sub.so-celular', (e) => e.textContent);
+  assert.ok(heroi.includes('Você está no ritmo para fechar'), 'o herói segue a agregação variável: ' + heroi);
+  const plano = await cartaoDe(p, 'h-planos');
+  assert.ok(plano.includes('gasto ' + moeda(0) + ' de ' + moeda(1000)), 'sem plano e fixas ficam fora do agregado: ' + plano);
   await p.close();
 });
 

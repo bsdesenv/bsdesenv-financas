@@ -24,6 +24,8 @@ Entra aqui o termo que um recém-chegado entenderia errado, e principalmente **o
 | **renda extra** | Parte do resgate que a sobra do ano e o guardado da meta não cobrem: dinheiro de fora ou de anos anteriores. Conta no resultado e na sugestão de meta. |
 | **resgate caixinha** | Lançamento de renda na categoria técnica Resgate Caixinha (`categoriaResgate`), no mês de destino, criado pela folha da caixinha. O sistema o divide em sobra do ano, guardado da meta e renda extra. |
 | **plano / orçamento** | Valor planejado para uma categoria em um mês, guardado na aba `orcamento`. "Plano" é o nome na UI; "orçamento" é o nome da aba. |
+| **ritmo** | Fração do mês já decorrida (dia ÷ dias do mês), a marca vertical nas barras de consumo. Não é percentual do plano. |
+| **acima do ritmo** | Estado de uma categoria variável — ou do conjunto variável no Plano do mês — quando, a partir de 25% do mês, a projeção do gasto até o fim (gasto ÷ ritmo) passa do plano. Antes dos 25%, e nas categorias fixas, na renda e em Guardar, não existe. Não é o mesmo que **acima do plano**, que é o gasto já acima do plano. |
 | **lançamento** | Uma entrada na aba `lancamentos`: despesa, receita ou transferência, com data e categoria. |
 | **categoria** | Uma entrada na aba `categorias`, com nome, grupo (`fixo`, `variavel`, `renda`) e ordem. |
 | **cor do app** | Preferência da instalação: azul, verde, dourado, laranja ou rosa, guardada em `config` (chave `cor`) e aplicada ao app e ao favicon. No Android o ícone do atalho acompanha; no iPhone, não. Não é a cor de categoria, que é dado. |

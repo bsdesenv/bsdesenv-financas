@@ -156,7 +156,7 @@ devs: 1
 - verifica: node --test testes/htmlservice.test.mjs
 - executor: mecanico
 
-### T-068 — Glossário, ARQUITETURA e USAR [pendente]
+### T-068 — Glossário, ARQUITETURA e USAR [concluida]
 - refs: AC-120
 - depende: T-065
 - escreve: spec/glossario.md, docs/ARQUITETURA.md, docs/USAR.md

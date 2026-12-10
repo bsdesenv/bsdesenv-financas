@@ -216,7 +216,7 @@ Campos de `resumo(ano, mes)`:
 | `porDia` | `disponivel / dias restantes`, em reais inteiros, no mês atual; 0 nos demais |
 | `pendencias` | num mês passado: o que falta dos fixos, de Guardar e da renda, e os planos de variáveis sem nenhum lançamento |
 | `legado.disponivel` | a regra até a 2.7 (o lançado substitui o plano no primeiro lançamento), só para o aviso "O que mudou" |
-| `planoGastos`, `gastoComPlano`, `semPlano`, `semPlanoQtd` | só categorias de consumo (sem Guardar); alimentam o ritmo e o "Sem plano" do bloco Plano do mês |
+| `planoVariaveis`, `gastoVariaveis`, `semPlano`, `semPlanoQtd` | os dois primeiros somam só categorias variáveis de consumo (sem fixas, renda e Guardar); `semPlano` e `semPlanoQtd` cobrem qualquer consumo sem plano; alimentam o ritmo do bloco Plano do mês e a cobertura "Sem plano" |
 | `porCat` | por categoria: `real`, `plano`, `falta`, `encerrada`, `qtd`, `tipo` e `valor` (o lançado ou, sem lançamento, o plano, usado nas células da planilha) |
 
 Consequências, cobertas pelos testes de domínio:
@@ -241,8 +241,8 @@ A Planilha usa a mesma regra no rodapé (meses fechados: só o lançado; mês at
 
 **Valor digitado.** Um único leitor (`paraNumero` e `paraNumeros`) para todos os campos: aceita "1200", "1.200", "12,00", "R$ 89,90" e o sinal "−" que o app mostra; vários valores separados por espaço ou "+"; só o asterisco multiplica ("36*4"), e "1200x10" é recusado com uma dica. Todo campo de valor tem a máscara de centavos (`mascararValor`, ouvinte global em `input.valor`): os dígitos se acomodam da direita para a esquerda e o campo mostra o valor formatado enquanto se digita, como no teclado numérico do celular; o sinal de estorno é preservado. Ficam sem máscara só os campos de texto que aceitam valor e descrição juntos: o lançamento rápido e o valor do Novo lançamento no computador. O painel da categoria (`#fc-valor`) usa a máscara e aceita um valor por vez. O tipo **Estorno** grava o valor negativo numa categoria de gasto. Valor muito acima do habitual (mais de 10× a média de 3 meses da categoria e acima de R$ 5.000; sem histórico, acima de R$ 100.000) pede uma segunda confirmação.
 
-- **Ritmo do plano:** primeiro item do bloco Plano do mês (`cartaoPlanoMes`); usa `planoGastos` e `gastoComPlano` (só consumo, sem Guardar). Fica `acima` quando o gasto passa o plano; `atencao` quando `planoGastos > 0` e o gasto passa mais de 12 pontos percentuais do ritmo do mês; senão `ok`. Guardar não entra. A barra é só ritmo; a reserva do que falta de cada plano está no disponível.
-- **Ritmo:** a marca nas barras é o dia de hoje sobre os dias do mês. Uma categoria variável fica "acima do ritmo" quando já usou mais de 12 pontos percentuais além dele. Guardar é sempre `ok`: guardar mais do que a meta é bom.
+- **Ritmo do plano:** primeiro item do bloco Plano do mês (`cartaoPlanoMes`); usa `planoVariaveis` e `gastoVariaveis`, só categorias variáveis (sem fixas, renda e Guardar). O estado vem de `estadoRitmo()`: `acima` quando o gasto passa o plano; `atencao` quando, a partir de 25% do mês decorrido, `gasto > plano × ritmo` (projeção de fechamento); senão `ok`. A barra é só ritmo; a reserva do que falta de cada plano está no disponível. Conta fixa paga no início do mês não pinta "Acima do ritmo".
+- **Ritmo:** a marca nas barras é o dia de hoje sobre os dias do mês. O mesmo `estadoRitmo()` decide a categoria variável: "acima do ritmo" quando a projeção passa do plano, com a guarda de 25%. Guardar é sempre `ok`: guardar mais do que a meta é bom. Categoria com gasto e sem plano desenha a barra listrada (`.semplano`), sem preenchimento sólido.
 - **Mapa de calor:** cada mês fechado é comparado com a média dos meses fechados da própria categoria no ano (a partir de 3 meses). Acima de 15% fica laranja; abaixo de −15%, azul.
 
 ## Fechamento do mês

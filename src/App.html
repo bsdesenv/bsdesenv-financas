@@ -283,7 +283,15 @@ const ACOES = {
   'criar-guardar': (el) => definirGuardar(Number(el.dataset.valor) || 0),
   'meta-sugestao': (el) => definirGuardar(Number(el.dataset.valor) || 0),
   'meta-guardar': () => { const g = catGuardar(); if (g) confirmarPrevisto(g.id, S.ano, S.mes); },
+  'meta-editar': (el) => {
+    const campo = el.closest('.plano-meta')?.querySelector('.pm-editar');
+    if (!campo) return;
+    campo.hidden = !campo.hidden;
+    if (!campo.hidden) campo.querySelector('input')?.focus();
+  },
   'meta-foco': () => {
+    const campo = $('.plano-meta .pm-editar');
+    if (campo) campo.hidden = false;
     const el = $('[data-foco="meta-guardar"]') || $('[data-foco="criar-guardar"]');
     if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus(); }
   },

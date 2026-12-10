@@ -39,4 +39,8 @@ Reverter os commits da branch; o bloco volta à faixa + campo permanente. Nenhum
 
 SPECIFY e PLAN/TASKS na feature; IMPLEMENT nesta branch com preview e portões.
 
+## Atualização de execução — 10/12/2026
+
+Implementada na branch `feat/meta-economia-simplificada-20261210`: os quatro estados provados no preview (PC 1440 e celular 390/320 px) — sem Guardar (Criar "Guardar"), sem meta ("Defina quanto quer guardar." + Usar R$ X / Digitar), com falta ("Falta R$ Z." + Guardar R$ Z) e meta atingida ("✓ Meta guardada." + Ver na caixinha ›); o editor abre pelo ✏ da faixa (PC) ou do tile Guardado (celular), foca o campo e traz o Limpar; o valor guardado abre a categoria Guardar. Correção de meio de caminho: o tile Guardado saía fora do wrapper `.plano-tiles` e vazava no PC — wrapper agora fecha depois dos dois blocos; o e2e do Ajustar aponta para o alvo visível do PC. e2e 154/154, `npm test` 346/346, portão de entrega verde.
+
 **Spec:** nenhuma regra de domínio muda.

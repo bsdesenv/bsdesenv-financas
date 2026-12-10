@@ -790,7 +790,7 @@ await caso('meta de economia: criar Guardar reserva no disponível; confirmar ma
   assert.equal(await p.$eval('.numero-heroi', (e) => e.textContent), moeda(7000 - valor), 'confirmar só tira do previsto, não muda o disponível');
   await p.waitForSelector('.aviso .aviso-fechar', { timeout: 5000 });
   await p.click('.aviso .aviso-fechar');
-  const ajuste = await p.waitForSelector('[data-foco="ajustar-guardado"]');
+  const ajuste = await p.waitForSelector('.pm-topo [data-foco="ajustar-guardado"]');
   assert.ok(ajuste, 'o valor guardado oferece Ajustar');
   await ajuste.click(); await folhaAberta(p);
   assert.ok((await p.$eval('.folha', (e) => e.innerText)).includes('Fixos · Novembro de 2026'), 'Ajustar abre a categoria Guardar');
@@ -916,14 +916,21 @@ await caso('meta: aparece no Plano do mês e “Limpar meta” remove', async ()
   const p = await abrir(a, PC, montarPagina(a, 'meta-percentual'));
   await pronto(p);
   const texto = await p.$eval('#tela', (e) => e.innerText);
-  assert.ok(texto.includes('Meta de economia') && texto.includes('meta ' + moeda(2000)), 'o Plano do mês mostra a meta');
+  assert.ok(texto.includes('Meta de economia') && texto.includes('de ' + moeda(2000)), 'o Plano do mês mostra a meta');
   assert.equal(await p.$eval('[data-foco="meta-guardar"]', (e) => e.value), '2.000,00', 'o campo da meta traz o valor');
   assert.ok(await p.$('section[aria-labelledby="h-planos"] .plano-meta .barra'), 'barra do progresso da meta');
   assert.ok((await cartaoDe(p, 'h-vencer')).includes('faltam ' + moeda(2000)), 'o cartão “O que falta pagar” lembra da meta');
+  await p.click('.plano-meta [data-acao="meta-editar"]');
   await p.click('[data-acao="meta-limpar"]'); await sincronizado(p); await sleep(200);
   assert.ok(!a.servidor.planilha.ler('orcamento').some((l) => l[1] === 'guardar' && l[2] === 11), 'meta removida da planilha');
   assert.equal(await p.$eval('.numero-heroi', (e) => e.textContent), moeda(9000), 'sem a meta, o disponível sobe');
   assert.ok(!(await p.$eval('#tela', (e) => e.innerText)).includes('Limpar meta'), 'o botão some');
+  assert.ok((await p.$eval('#tela', (e) => e.innerText)).includes('Defina quanto quer guardar.'), 'sem meta, o estado pede a definição');
+  await p.click('[data-acao="meta-editar"]');
+  await p.waitForFunction(() => !document.querySelector('.pm-editar').hidden, { timeout: 5000 });
+  assert.equal(await p.evaluate(() => document.activeElement.matches('[data-foco="meta-guardar"]')), true, 'abrir o editor foca o campo');
+  await p.click('[data-acao="meta-editar"][aria-label="Fechar edição da meta"]');
+  await p.waitForFunction(() => document.querySelector('.pm-editar').hidden, { timeout: 5000 });
   await p.close();
 });
 
@@ -947,6 +954,10 @@ await caso('meta: Guardar no Plano do mês lança o que falta e cria o vínculo 
   assert.ok(vinculo && vinculo[5] === 2000, 'o guardado entrou na caixinha');
   await p.waitForFunction(() => !document.querySelector('[data-acao="meta-guardar"]'), { timeout: 5000 });
   assert.ok((await cartaoDe(p, 'h-planos')).includes('guardado ' + moeda(2000)), 'o Plano do mês mostra o valor guardado');
+  assert.ok((await cartaoDe(p, 'h-planos')).includes('Meta guardada.'), 'o estado diz que a meta se cumpriu');
+  await p.click('[data-acao="caixinha"][data-foco="caixinha-guardada"]'); await folhaAberta(p);
+  assert.ok((await p.$eval('.folha', (e) => e.innerText)).includes('Caixinha'), 'Ver na caixinha abre a folha da caixinha');
+  await p.keyboard.press('Escape'); await semFolha(p);
   await p.close();
 });
 

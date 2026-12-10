@@ -1,6 +1,6 @@
 # Feature: Meta de economia simplificada
 
-> status: pronta
+> status: implementada
 > Plano: `docs/plans/101226-meta-economia-simplificada.md`
 
 ## Contexto
@@ -55,7 +55,7 @@ Tocar `src/TelaInicio.html` (estados do bloco), `src/App.html` (ação `meta-edi
 
 | ID | Suposição | Status | Resolução |
 |---|---|---|---|
-| ASM-050 | A linha "Guardado R$ X de R$ Y ✏" cabe em 320 px quebrando em duas linhas sem perder o alvo de toque do ✏ | aberta | validar no preview |
+| ASM-050 | A linha "Guardado R$ X de R$ Y ✏" cabe em 320 px quebrando em duas linhas sem perder o alvo de toque do ✏ | fechada | no preview de 320 px não há rolagem; o ✏ do celular mora no tile Guardado com alva de toque ampliada |
 
 ## Perguntas em aberto
 

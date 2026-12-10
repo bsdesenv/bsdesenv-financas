@@ -309,7 +309,7 @@ function cartaoPlanoMes(r) {
     .map((x) => ({ ...x, est: estadoCategoria(x.c, x.v, r.ritmo), pct: x.v.plano ? x.v.real / x.v.plano : 1 }))
     .sort((a, b) => peso[a.est] - peso[b.est] || b.pct - a.pct);
   let ritmo;
-  let tiles = '';
+  let tiles = '<div class="plano-tiles so-celular">';
   if (r.planoGastos > 0) {
     const pct = (r.gastoComPlano / r.planoGastos) * 100;
     const est = r.gastoComPlano > r.planoGastos ? 'acima' : r.gastoComPlano / r.planoGastos > r.ritmo + 0.12 ? 'atencao' : 'ok';
@@ -317,34 +317,50 @@ function cartaoPlanoMes(r) {
     /* No celular a situação e a meta viram blocos compactos; a faixa com barra fica no computador. */
     ritmo = `<div class="plano-ritmo so-desktop"><div class="legenda-barra" style="margin-top:0"><span><strong class="situacao ${est}">${situacao}</strong> · gasto ${moeda(r.gastoComPlano)} de ${moeda(r.planoGastos)}</span><span>${Math.round(pct)}% do plano · ${Math.round(r.ritmo * 100)}% do mês</span></div>`
       + barra({ pct, ritmo: r.ritmo, estado: est, alta: true }) + '</div>';
-    tiles = `<div class="plano-tiles so-celular"><div class="pt-bloco"><span class="pt-rot">Plano</span><strong class="situacao ${est}">${situacao}</strong><span class="pt-det">${Math.round(pct)}% usado · ${Math.round(r.ritmo * 100)}% do mês</span></div></div>`;
+    tiles += `<div class="pt-bloco"><span class="pt-rot">Plano</span><strong class="situacao ${est}">${situacao}</strong><span class="pt-det">${Math.round(pct)}% usado · ${Math.round(r.ritmo * 100)}% do mês</span></div>`;
   } else {
     ritmo = '<p class="sub plano-ritmo">Sem plano de consumo neste mês. <button type="button" class="link" data-acao="planejar" data-foco="plano-criar">Criar o plano</button></p>';
   }
   const sug = sugestaoMeta();
   let meta;
   if (!g) {
-    meta = `<div class="plano-meta"><p class="sub meta-faixa">Separe um valor antes de gastar: crie a categoria Guardar.<strong>sem meta</strong></p>`
-      + `<div class="acoes"><button type="button" class="botao pequeno" data-acao="criar-guardar" data-valor="${sug.valor || 0}" data-foco="criar-guardar">Criar “Guardar”${sug.valor > 0 ? ` com ${moeda(sug.valor)}` : ''}</button></div></div>`;
+    meta = `<div class="plano-meta"><p class="sub meta-frase">Sem meta este mês. Separe um valor antes de gastar: crie a categoria Guardar.</p>`
+      + `<div class="acoes pm-acoes"><button type="button" class="botao pequeno primario" data-acao="criar-guardar" data-valor="${sug.valor || 0}" data-foco="criar-guardar">Criar “Guardar”${sug.valor > 0 ? ` com ${moeda(sug.valor)}` : ''}</button></div></div>`;
   } else {
-    const valorMeta = planoExp(g.id, S.ano, S.mes); const metaGravada = planoGravado(g.id, S.ano, S.mes); const guardado = celReal(g.id, S.ano, S.mes).soma;
-    const faltaMeta = Math.max(0, centavos(valorMeta) - centavos(Math.max(0, guardado))) / 100;
-    const ajuste = guardado > 0
-      ? ` · <button type="button" class="link" data-acao="categoria" data-cat="${esc(g.id)}" data-ano="${S.ano}" data-mes="${S.mes}" data-foco="ajustar-guardado" title="Editar ou apagar o que foi guardado em ${MESES[S.mes - 1]}" aria-label="Editar ou apagar o que foi guardado em ${MESES[S.mes - 1]}">${ic('lapis', 14)}Ajustar</button>`
-      : '';
-    meta = `<div class="plano-meta"><div class="legenda-barra meta-faixa" style="margin-top:0"><span><strong>Meta de economia</strong> · guardado ${moeda(guardado)}${ajuste}</span><strong>${valorMeta ? `meta ${moeda(valorMeta)}` : 'sem meta'}</strong></div>`
-      + barra({ pct: valorMeta > 0 ? (Math.max(0, guardado) / valorMeta) * 100 : 0, estado: 'acento' })
-      + `<div class="plano-meta-campo"><label class="campo">Meta de ${MESES[S.mes - 1]}<input class="entrada valor" data-mudar="plano" data-cat="${esc(g.id)}" data-foco="meta-guardar" inputmode="decimal" autocomplete="off" value="${metaGravada ? num(metaGravada) : ''}" placeholder="${valorMeta && !metaGravada ? num(valorMeta) : sug.valor ? num(sug.valor) : '0,00'}"></label>${marcaSalvo(g.id)}`
+    const valorMeta = planoExp(g.id, S.ano, S.mes); const metaGravada = planoGravado(g.id, S.ano, S.mes); const guardado = Math.max(0, celReal(g.id, S.ano, S.mes).soma);
+    const faltaMeta = Math.max(0, centavos(valorMeta) - centavos(guardado)) / 100;
+    const temMeta = valorMeta > 0.004;
+    /* Dois alvos nomeados: o valor guardado abre os lançamentos (ajustar-guardado); o ✏ abre só o editor do valor da meta. */
+    const guardadoAlvo = guardado > 0
+      ? `<button type="button" class="link pm-guardado" data-acao="categoria" data-cat="${esc(g.id)}" data-ano="${S.ano}" data-mes="${S.mes}" data-foco="ajustar-guardado" aria-label="Editar ou apagar o que foi guardado em ${MESES[S.mes - 1]}">${moeda(guardado)}</button>`
+      : moeda(guardado);
+    const edito = `<button type="button" class="link pm-edito" data-acao="meta-editar" data-foco="meta-edito" aria-label="Editar o valor da meta de ${MESES[S.mes - 1]}">${ic('lapis', 14)}</button>`;
+    const linha = temMeta ? `guardado ${guardadoAlvo} de ${moeda(valorMeta)} ${edito}` : `guardado ${guardadoAlvo} · sem meta ${edito}`;
+    const editor = `<div class="plano-meta-campo pm-editar" hidden><label class="campo">Meta de ${MESES[S.mes - 1]}<input class="entrada valor" data-mudar="plano" data-cat="${esc(g.id)}" data-foco="meta-guardar" inputmode="decimal" autocomplete="off" value="${metaGravada ? num(metaGravada) : ''}" placeholder="${temMeta && !metaGravada ? num(valorMeta) : sug.valor ? num(sug.valor) : '0,00'}"></label>${marcaSalvo(g.id)}`
       + '<div class="acoes">'
-      + (faltaMeta > 0 ? `<button type="button" class="botao pequeno primario" data-acao="meta-guardar" data-foco="guardar-meta">${ic('caixa', 16)}Guardar ${moeda(faltaMeta)}</button>` : '')
-      + (sug.valor > 0 && sug.valor !== valorMeta ? `<button type="button" class="botao pequeno" data-acao="meta-sugestao" data-valor="${sug.valor}" data-foco="meta-sugestao">Usar sugestão ${moeda(sug.valor)}</button>` : '')
-      + (metaGravada > 0 ? '<button type="button" class="botao pequeno" data-acao="meta-limpar" data-foco="meta-limpar">Limpar meta</button>' : '')
-      + '</div></div></div>';
-    const ajusteBotao = guardado > 0
-      ? `<button type="button" class="link" data-acao="categoria" data-cat="${esc(g.id)}" data-ano="${S.ano}" data-mes="${S.mes}" data-foco="ajustar-guardado" title="Editar ou apagar o que foi guardado em ${MESES[S.mes - 1]}" aria-label="Editar ou apagar o que foi guardado em ${MESES[S.mes - 1]}">Ajustar</button>`
-      : '';
-    tiles += `<div class="pt-bloco"><span class="pt-rot">Guardado</span><strong>${moeda(Math.max(0, guardado))}</strong><span class="pt-det">${valorMeta ? 'meta deste mês' : 'sem meta'}${ajusteBotao ? ' · ' + ajusteBotao : ''}</span></div>`;
+      + (metaGravada > 0 ? '<button type="button" class="link" data-acao="meta-limpar" data-foco="meta-limpar">Limpar</button>' : '')
+      + `<button type="button" class="icone pm-fechar" data-acao="meta-editar" aria-label="Fechar edição da meta">${ic('fechar', 15)}</button>`
+      + '</div></div>';
+    let estado = '';
+    let acoes = '';
+    if (!temMeta) {
+      estado = '<p class="pm-estado">Defina quanto quer guardar.</p>';
+      acoes = sug.valor > 0
+        ? `<button type="button" class="botao pequeno primario" data-acao="meta-sugestao" data-valor="${sug.valor}" data-foco="meta-sugestao">Usar R$ ${num(sug.valor)}</button>`
+          + '<button type="button" class="botao pequeno" data-acao="meta-editar" data-foco="meta-edito">Digitar</button>'
+        : '<button type="button" class="botao pequeno primario" data-acao="meta-editar" data-foco="meta-edito">Definir meta</button>';
+    } else if (faltaMeta > 0.004) {
+      estado = `<p class="pm-estado">Falta ${moeda(faltaMeta)}.</p>`;
+      acoes = `<button type="button" class="botao pequeno primario" data-acao="meta-guardar" data-foco="guardar-meta">${ic('caixa', 16)}Guardar ${moeda(faltaMeta)}</button>`;
+    } else {
+      estado = `<p class="pm-estado ok">${ic('check', 15)}Meta guardada. <button type="button" class="link" data-acao="caixinha" data-foco="caixinha-guardada">Ver na caixinha ${ic('dir', 14)}</button></p>`;
+    }
+    meta = `<div class="plano-meta"><div class="pm-topo so-desktop"><span class="pm-rot">Meta de economia</span><span class="pm-linha">${linha}</span></div>`
+      + barra({ pct: temMeta ? (guardado / valorMeta) * 100 : 0, estado: 'acento' })
+      + editor + estado + (acoes ? `<div class="acoes pm-acoes">${acoes}</div>` : '') + '</div>';
+    tiles += `<div class="pt-bloco"><span class="pt-rot">Guardado</span><strong class="pt-val">${guardado > 0 ? `<button type="button" class="link pm-guardado" data-acao="categoria" data-cat="${esc(g.id)}" data-ano="${S.ano}" data-mes="${S.mes}" data-foco="ajustar-guardado" aria-label="Editar ou apagar o que foi guardado em ${MESES[S.mes - 1]}">${moeda(guardado)}</button>` : moeda(guardado)}</strong><span class="pt-det">${temMeta ? `meta deste mês ${edito}` : 'sem meta'}</span></div>`;
   }
+  tiles += '</div>';
   const lista = vars.length
     ? `<div class="lista-cats">${vars.map((x, i) => linhaCat(x.c, x.v, r.ritmo, S.ano, S.mes, i >= 4, false, false, true)).join('')}</div>`
     : '<p class="sub">Nenhuma categoria variável com plano ou gasto neste mês.</p>';

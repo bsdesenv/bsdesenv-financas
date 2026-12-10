@@ -1549,6 +1549,7 @@ button.linha-fatura:hover { background: var(--cartao-2); }
 .pt-bloco > strong { font-size: 1.0625rem; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .pt-bloco > strong.situacao { font-size: 0.96875rem; }
 .pt-det { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; font-size: 0.78125rem; color: var(--tinta-3); overflow-wrap: anywhere; }
+.pt-det .pm-edito { padding: 5px; margin: -5px; }
 .pt-det .link { font-size: 0.78125rem; }
 /* Donut e legenda de "Onde foi" no celular: donut à esquerda, legenda à direita. */
 .onde-donut { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 4px 0 2px; }
@@ -1565,6 +1566,21 @@ button.od-item:hover { background: var(--cartao-2); }
 .od-item em { font-style: normal; font-size: 0.8125rem; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
 .od-item > .ic { color: var(--tinta-3); }
 .onde-dica { display: flex; align-items: center; gap: 5px; margin-top: 2px; font-size: 0.78125rem; color: var(--tinta-3); flex-basis: 100%; }
+/* Meta de economia em uma conversa: linha de estado, barra, editor sob demanda e uma ação por estado. */
+.pm-topo { display: flex; flex-direction: column; gap: 3px; }
+.pm-rot { font-size: 0.75rem; font-weight: 600; color: var(--tinta-3); }
+.pm-linha { font-size: 0.9375rem; color: var(--tinta-2); }
+.pm-linha .pm-guardado, .pt-val .pm-guardado { color: var(--tinta); font-weight: 650; }
+.pm-edito { color: var(--tinta-3); display: inline-flex; align-items: center; }
+.pm-edito:hover, .pm-edito:focus-visible { color: var(--acento-forte); }
+.pm-estado { margin: 10px 0 0; font-size: 0.9375rem; color: var(--tinta-2); }
+.pm-estado.ok { color: var(--ok); }
+.pm-estado.ok .ic { vertical-align: -2px; }
+.pm-estado .link { color: inherit; font-weight: 600; }
+.pm-estado .link:hover { color: var(--tinta); }
+.pm-acoes { margin: 10px 0 0; }
+.pm-fechar { width: 34px; height: 34px; flex: none; color: var(--tinta-3); }
+.plano-meta-campo.pm-editar[hidden] { display: none; }
 /* Caixinha no celular: cabeçalho com "abrir", linha de saldo e ação "Guardar". */
 .cx-cartao { flex-direction: column; align-items: stretch; gap: 10px; }
 .cx-cartao-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

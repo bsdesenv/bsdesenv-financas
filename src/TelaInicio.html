@@ -81,8 +81,8 @@ function cartaoHeroi(r) {
     const rendaLbl = r.aReceber > 0 ? (r.recebida > 0 ? 'Renda do mês' : 'Renda prevista') : 'Renda recebida';
     const rendaDet = r.aReceber > 0 && r.recebida > 0 ? ` (recebida ${moeda(r.recebida)})` : '';
     /* No celular o resumo encolhe para duas linhas (o que saiu somado ao reservado e o disponível); a renda e os percentuais ficam no computador. */
-    const situacaoRitmo = r.planoGastos > 0
-      ? (r.gastoComPlano > r.planoGastos ? 'acima' : r.gastoComPlano / r.planoGastos > r.ritmo + 0.12 ? 'atencao' : 'ok')
+    const situacaoRitmo = r.planoVariaveis > 0
+      ? estadoRitmo(r.gastoVariaveis, r.planoVariaveis, r.ritmo)
       : null;
     const subCel = r.disponivel < 0
       ? 'O que já saiu e o que ainda está reservado passam da renda do mês.'
@@ -313,12 +313,12 @@ function cartaoPlanoMes(r) {
     .sort((a, b) => peso[a.est] - peso[b.est] || b.pct - a.pct);
   let ritmo;
   let tiles = '<div class="plano-tiles so-celular">';
-  if (r.planoGastos > 0) {
-    const pct = (r.gastoComPlano / r.planoGastos) * 100;
-    const est = r.gastoComPlano > r.planoGastos ? 'acima' : r.gastoComPlano / r.planoGastos > r.ritmo + 0.12 ? 'atencao' : 'ok';
+  if (r.planoVariaveis > 0) {
+    const pct = (r.gastoVariaveis / r.planoVariaveis) * 100;
+    const est = estadoRitmo(r.gastoVariaveis, r.planoVariaveis, r.ritmo);
     const situacao = est === 'acima' ? 'Acima do plano' : est === 'atencao' ? 'Acima do ritmo' : 'No ritmo';
     /* No celular a situação e a meta viram blocos compactos; a faixa com barra fica no computador. */
-    ritmo = `<div class="plano-ritmo so-desktop"><div class="legenda-barra" style="margin-top:0"><span><strong class="situacao ${est}">${situacao}</strong> · gasto ${moeda(r.gastoComPlano)} de ${moeda(r.planoGastos)}</span><span>${Math.round(pct)}% do plano · ${Math.round(r.ritmo * 100)}% do mês</span></div>`
+    ritmo = `<div class="plano-ritmo so-desktop"><div class="legenda-barra" style="margin-top:0"><span><strong class="situacao ${est}">${situacao}</strong> · gasto ${moeda(r.gastoVariaveis)} de ${moeda(r.planoVariaveis)}</span><span>${Math.round(pct)}% do plano · ${Math.round(r.ritmo * 100)}% do mês</span></div>`
       + barra({ pct, ritmo: r.ritmo, estado: est, alta: true }) + '</div>';
     tiles += `<div class="pt-bloco"><span class="pt-rot">Plano</span><strong class="situacao ${est}">${situacao}</strong><span class="pt-det">${Math.round(pct)}% usado · ${Math.round(r.ritmo * 100)}% do mês</span></div>`;
   } else {

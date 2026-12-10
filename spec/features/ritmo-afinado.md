@@ -145,7 +145,7 @@ devs: 1
 - verifica: node --test testes/dominio.test.mjs
 - executor: mecanico
 
-### T-066 — Superfícies: textura sem plano e ritmo só de variáveis [pendente]
+### T-066 — Superfícies: textura sem plano e ritmo só de variáveis [concluida]
 - refs: AC-112, AC-115, AC-116, AC-117, AC-118
 - depende: T-065
 - escreve: src/Nucleo.html, src/TelaInicio.html, src/Componentes.html, src/Estilos.html, src/FolhaCategoria.html

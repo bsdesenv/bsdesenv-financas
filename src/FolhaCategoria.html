@@ -419,7 +419,7 @@ function abrirCategoria(cid, ano, mes) {
           + (podeEncerrar ? `<button type="button" class="botao fantasma" data-f="${v.encerrada ? 'reabrir' : 'encerrar'}">${v.encerrada ? (c.grupo === 'renda' ? 'Reabrir no mês' : 'Voltar a reservar') : rotEncerrar}</button>` : '');
         const conf = botoes ? `<div class="acoes">${botoes}</div>` + (podeEncerrar && !v.encerrada && c.grupo !== 'renda' ? `<p class="sub" style="margin-top:6px">O plano fecha no que você gastou: ${moeda(v.real)}.</p>` : '') : '';
         $('#fc-resumo', el).innerHTML = `<div class="legenda-barra" style="margin-top:0"><span><strong style="font-size:16px;color:var(--tinta)">${moeda(v.real)}</strong> lançados</span><span>${v.plano ? 'plano ' + moeda(v.plano) + (v.recorrente ? ' (todo mês)' : '') : 'sem plano'}</span></div>`
-          + barra({ pct, ritmo: v.fase === 'atual' && c.grupo === 'variavel' && v.plano ? resumo(ano, mes).ritmo : null, estado: est === 'acima' ? 'acima' : est === 'atencao' ? 'atencao' : 'ok', alta: true })
+          + barra({ pct, ritmo: v.fase === 'atual' && c.grupo === 'variavel' && v.plano ? resumo(ano, mes).ritmo : null, estado: est === 'acima' ? 'acima' : est === 'atencao' ? 'atencao' : 'ok', alta: true, semPlano: c.grupo !== 'renda' && !ehGuardar(c) && !v.plano && v.real > 0 })
           + `<p class="lc-nota ${est === 'acima' ? 'txt-acima' : ''}" style="margin-top:6px">${esc(notaCategoria(c, v, est, ano, mes))}</p>${conf}`;
         const itens = celReal(cid, ano, mes).itens.slice().sort((a, b) => (a.dia ?? 99) - (b.dia ?? 99));
         const mapa = mapaCats();

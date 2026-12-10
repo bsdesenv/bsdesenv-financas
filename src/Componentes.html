@@ -106,10 +106,10 @@ const mono = (c, p = false) => {
   const icone = iconeCat(c);
   return `<span class="mono${p ? ' p' : ''}${icone ? ' com-icone' : ''} ${cor}" aria-hidden="true">${icone ? ic(icone, 20) : esc(((c.nome || '?').trim().charAt(0).toUpperCase()))}</span>`;
 };
-function barra({ pct, ritmo = null, estado = 'ok', tracejada = false, alta = false }) {
+function barra({ pct, ritmo = null, estado = 'ok', tracejada = false, alta = false, semPlano = false }) {
   const w = Math.max(0, Math.min(100, pct || 0));
   return `<span class="barra${alta ? ' alta' : ''}${tracejada ? ' tracejada' : ''}" aria-hidden="true">`
-    + `<span class="enchido ${estado}" style="width:${w.toFixed(1)}%"></span>`
+    + `<span class="enchido ${estado}${semPlano ? ' semplano' : ''}" style="width:${w.toFixed(1)}%"></span>`
     + (ritmo !== null ? `<span class="ritmo" style="left:${(ritmo * 100).toFixed(1)}%"></span>` : '') + '</span>';
 }
 /** "R$" menor que o número, como no desenho. O texto continua inteiro para leitores de tela. */
@@ -196,7 +196,7 @@ function linhaCat(c, v, ritmo, ano, mes, extra = false, mostrarMedia = false, ex
     + (compacto ? '' : mono(c))
     + `<span class="lc-corpo"><span class="lc-topo"><span class="lc-nome">${esc(c.nome)}</span>`
     + `<span class="lc-valores"><strong class="${classeValor}">${valores}</strong>${v.plano && v.fase !== 'futuro' ? ' / ' + (compacto ? moedaRedonda(v.plano).replace(/^R\$\s*/, '') : num(v.plano)) : ''}</span></span>`
-    + barra({ pct, ritmo: marca, estado: corBarra, tracejada: v.tipo === 'previsto' })
+    + barra({ pct, ritmo: marca, estado: corBarra, tracejada: v.tipo === 'previsto', semPlano: c.grupo !== 'renda' && !ehGuardar(c) && !v.plano && mostrado > 0 })
     + base + '</span></button>';
 }
 function vazio(txt, botao = true) {

@@ -402,10 +402,8 @@ function celula(cid, ano, mes) {
 function estadoCategoria(c, v, ritmo) {
   if (c.grupo === 'renda') return 'neutro';
   if (ehGuardar(c)) return 'ok';
-  if (!v.plano) return 'neutro';
-  if (v.real > v.plano + 0.004) return 'acima';
-  if (c.grupo === 'variavel' && v.fase === 'atual' && v.real / v.plano > ritmo + 0.12) return 'atencao';
-  return 'ok';
+  if (c.grupo === 'variavel' && v.fase === 'atual') return estadoRitmo(v.real, v.plano, ritmo);
+  return v.plano && v.real > v.plano + 0.004 ? 'acima' : v.plano ? 'ok' : 'neutro';
 }
 function usoCategorias() {
   const m = M();

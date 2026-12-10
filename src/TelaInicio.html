@@ -90,9 +90,11 @@ function cartaoHeroi(r) {
         ? situacaoRitmo === 'acima' ? `Você está acima do plano para fechar ${m}.` : situacaoRitmo === 'atencao' ? `Você está acima do ritmo para fechar ${m}.` : `Você está no ritmo para fechar ${m}.`
         : sub;
     const somado = arred(r.jaSaiu + r.reservado);
+    /* Cada linha do resumo ganha o pontinho da cor do seu pedaço na barra, junto da palavra; o âmbar fica perto de "reservado". */
+    const ponto = (cor) => `<i class="pt ${cor}"></i>`;
     const resumoCel = '<div class="heroi-resumo so-celular">'
-      + `<div><span>Já saiu${r.reservado > 0 ? ' + reservado' : ''}</span><strong class="hr-saiu">${moeda(somado)}</strong></div>`
-      + `<div class="total${r.disponivel < 0 ? ' neg' : ''}"><span>Disponível</span><strong class="hr-disp">${moeda(r.disponivel)}</strong></div>`
+      + `<div><span class="com-ponto">${ponto('pt-saiu')}<span>Já saiu${r.reservado > 0 ? ` + ${ponto('pt-res')} reservado` : ''}</span></span><strong>${moeda(somado)}</strong></div>`
+      + `<div class="total${r.disponivel < 0 ? ' neg' : ''}"><span class="com-ponto">${r.disponivel < 0 ? '' : ponto('pt-disp')}<span>Disponível</span></span><strong class="hr-disp">${moeda(r.disponivel)}</strong></div>`
       + '</div>';
     const legenda = '<div class="heroi-legenda so-desktop">'
       + `<div><i class="pt pt-renda"></i><span>${rendaLbl}${rendaDet}</span><strong>${moeda(r.renda)}</strong><em>100%</em></div>`
@@ -119,7 +121,7 @@ function cartaoHeroi(r) {
       + avisoMudanca(r)
       + `</div>${anel}</div>`
       + barraComposicao + resumoCel
-      + `<button type="button" class="heroi-dica" data-acao="detalhe-reserva" data-foco="detalhe-reserva"><span class="hd-txt">${ic('sol', 18)}<span>Que tal reservar uma parte para imprevistos? 💡</span></span>${ic('dir', 18)}</button>`
+      + `<button type="button" class="heroi-dica" data-acao="detalhe-reserva" data-foco="detalhe-reserva"><span class="hd-txt">${ic('sol', 18)}<span>Reservar para imprevistos? 💡</span></span>${ic('dir', 18)}</button>`
       + '</section>';
   }
   if (r.fase === 'passado') {

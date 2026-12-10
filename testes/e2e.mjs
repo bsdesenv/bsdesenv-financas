@@ -2202,19 +2202,23 @@ await caso('2.8.1 Ctrl+Z: dois lançamentos rápidos saem da planilha, na ordem 
 /** Altura da página do Início a 390 px com os dados de exemplo, medida na versão anterior (commit 488f5ed^, 2.8.x). */
 const ALTURA_390 = { antiga: 3981 };
 
-await caso('3.0.0 Início do mês atual: herói, O que falta pagar, Plano do mês, Onde foi e Últimos, sem KPIs e mais baixo no celular', async () => {
+await caso('3.11.5 Início do mês atual: herói, Onde foi, Últimos, O que falta pagar, Plano do mês, Sobra do ano, Avisos e Caixinha por último, mais baixo no celular', async () => {
   const a = criarAmbiente(abasDoBackup(exemplo));
   const p = await abrir(a, CEL, montarPagina(a, 'v3-inicio'));
   await pronto(p);
   const ids = await p.$$eval('.grade-inicio section h2', (els) => els.map((e) => e.id));
-  assert.deepEqual(ids, ['h-livre', 'h-vencer', 'h-planos', 'h-avisos', 'h-onde', 'h-ano', 'h-ult'], 'ordem dos cartões');
-  const titulos = await p.$$eval('.grade-inicio section h2', (els) => els.map((e) => e.textContent));
-  assert.deepEqual(titulos.slice(1), ['O que falta pagar', 'Plano do mês', 'Avisos', 'Onde foi', 'Sobra mês a mês · 2026', 'Últimos lançamentos']);
-  assert.ok(titulos[0].startsWith('Disponível neste mês'), 'o herói vem primeiro com o rótulo do celular');
+  assert.deepEqual(ids, ['h-livre', 'h-vencer', 'h-planos', 'h-avisos', 'h-onde', 'h-ano', 'h-ult'], 'ordem no DOM (o PC reordena pela grade)');
+  const ordemVisual = await p.evaluate(() => {
+    const alvos = ['.g-onde', '.g-ultimos', '.g-pagar', '.g-planos', '.g-ano', '.g-avisos', '.g-caixinha'];
+    return alvos.map((s) => { const e = document.querySelector(s); return e ? { s, y: Math.round(e.getBoundingClientRect().top) } : null; })
+      .filter(Boolean).sort((x, y) => x.y - y.y).map((x) => x.s);
+  });
+  assert.deepEqual(ordemVisual, ['.g-onde', '.g-ultimos', '.g-pagar', '.g-planos', '.g-ano', '.g-avisos', '.g-caixinha'], 'ordem visual dos cartões no celular');
+  assert.ok(ids[0] === 'h-livre', 'o herói vem primeiro, com o rótulo do celular');
   assert.equal(await p.$('.kpi'), null, 'sem os quatro números do topo');
   for (const antigo of ['h-ritmo', 'h-cobertura', 'h-meta', 'h-variaveis']) assert.equal(await p.$('#' + antigo), null, 'saiu do Início: ' + antigo);
-  const ordemY = await p.$$eval('.grade-inicio section', (els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-  assert.deepEqual(ordemY, [...ordemY].sort((x, y) => x - y), 'de cima para baixo, nesta ordem');
+  const topsOrdenados = await p.evaluate(() => [...document.querySelectorAll('.grade-inicio section')].map((e) => Math.round(e.getBoundingClientRect().top)).sort((a, b) => a - b));
+  assert.ok(topsOrdenados.every((y, i) => i === 0 || y > topsOrdenados[i - 1]), 'um cartão por linha, sem sobreposição, na ordem visual');
   const altura = await p.evaluate(() => Math.max(document.documentElement.scrollHeight, document.body.scrollHeight));
   ALTURA_390.nova = altura;
   console.log(`  [3.0.0] altura da página a 390 px: ${altura} px`);

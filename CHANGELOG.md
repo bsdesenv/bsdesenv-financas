@@ -1,3 +1,10 @@
+## 3.11.5 — 2026-12-10
+
+### Mudou
+- **Ordem dos cartões no Início do celular.** Agora: **Onde foi**, **Últimos lançamentos**, **O que falta pagar**, **Plano do mês**, **Sobra mês a mês**, **Avisos** e **Caixinha** por último. No computador, a composição não muda.
+- **Legenda no resumo do herói.** Cada linha ganha o pontinho da cor do seu pedaço na barra: azul em **Já saiu**, âmbar junto de **reservado** e verde em **Disponível**.
+- **Fim da página no celular.** O vão entre o último card e a barra de navegação fica igual ao vão entre os cartões (12 px), em todas as telas.
+
 ## 3.11.4 — 2026-12-10
 
 ### Corrigido

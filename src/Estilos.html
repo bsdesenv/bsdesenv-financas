@@ -238,7 +238,7 @@ input, select, textarea { min-width: 0; }
    ===================================================================== */
 .app { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
 .lateral { display: none; }
-.coluna { min-width: 0; display: flex; flex-direction: column; padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+.coluna { min-width: 0; display: flex; flex-direction: column; padding-bottom: calc(63px + env(safe-area-inset-bottom)); }
 .topo {
   position: sticky; top: 0; z-index: 10;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -1170,6 +1170,14 @@ html.com-folha .avisos { top: calc(12px + env(safe-area-inset-top)); bottom: aut
   .tela { padding: 8px 12px 22px; }
   .grade-inicio { gap: 12px; }
   .grade-inicio > .g-lado { display: contents; }
+  /* Ordem dos cartões no celular: Onde foi, Últimos lançamentos, O que falta pagar, Plano do mês, Sobra mês a mês, Avisos e Caixinha por último. O PC mantém a própria grade. */
+  .grade-inicio > .g-onde { order: 1; }
+  .grade-inicio > .g-ultimos { order: 2; }
+  .grade-inicio > .g-lado > .g-pagar { order: 3; }
+  .grade-inicio > .g-planos, .grade-inicio > .g-cats { order: 4; }
+  .grade-inicio > .g-ano { order: 5; }
+  .grade-inicio > .g-avisos { order: 6; }
+  .grade-inicio > .g-lado > .g-caixinha { order: 7; }
   .cartao { padding: 16px; border-radius: 17px; }
   .heroi { padding: 16px; }
   .numero-heroi { font-size: clamp(1.9rem, 8.8vw, 2.4rem); }
@@ -1539,6 +1547,10 @@ button.linha-fatura:hover { background: var(--cartao-2); }
 .heroi-resumo { display: flex; flex-direction: column; margin-top: 2px; }
 .heroi-resumo > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 11px 0; font-size: 0.875rem; color: var(--heroi-tinta-2); }
 .heroi-resumo strong { color: var(--heroi-tinta); font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Pontinho de legenda junto da palavra de cada linha do resumo: o azul marca "Já saiu", o âmbar "reservado" e o verde "Disponível". */
+.heroi-resumo .pt { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.heroi-resumo .com-ponto { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.heroi-resumo .com-ponto span > .pt { display: inline-block; vertical-align: -1px; margin: 0 3px; }
 /* O valor somado ("Já saiu + reservado") fica neutro: soma duas cores da barra, não é a cor de nenhuma delas. */
 .heroi-resumo .hr-disp { color: var(--pt-disp); }
 .heroi-resumo .total.neg .hr-disp { color: #FFC58A; }

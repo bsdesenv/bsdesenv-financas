@@ -57,3 +57,7 @@ A legenda do donut passou de 6 itens para as 3 maiores + "Demais categorias" (o 
 ### Quarta rodada, contra o real do dono — 10/12/2026
 
 O valor somado do resumo ("Já saiu + reservado") pintava com a cor do reservado (âmbar), mas o número é quase todo "já saiu" (azul na barra): quem lia esperava o segmento âmbar do tamanho do número. O valor fica em cor neutra; "Disponível" segue na cor do próprio segmento. Os dados nunca estiveram errados (soma fecha na renda exata). Release 3.11.4.
+
+### Quinta rodada, contra o real do dono — 10/12/2026
+
+Cada linha do resumo ganha o pontinho da cor do seu pedaço na barra (azul em "Já saiu", âmbar junto de "reservado", verde em "Disponível"), e a ordem dos cartões do Início no celular passa a ser: Onde foi, Últimos lançamentos, O que falta pagar, Plano do mês, Sobra mês a mês, Avisos e Caixinha por último — por `order` no CSS do celular; a grade do PC (por áreas) não muda. Release 3.11.5.

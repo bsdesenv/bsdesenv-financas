@@ -1,6 +1,6 @@
 # Feature: Ritmo afiado
 
-> status: em-implementacao
+> status: implementada
 > Plano: `docs/plans/101226-ritmo-afinado.md`
 
 ## Contexto
@@ -179,7 +179,7 @@ devs: 1
 - verifica: E2E_SO="textura sem plano" npm run test:e2e && E2E_SO="barra agregada" npm run test:e2e && E2E_SO="disponível: só o lançado" npm run test:e2e
 - executor: mecanico
 
-### T-069 — Release 3.11.6 [pendente]
+### T-069 — Release 3.11.6 [concluida]
 - refs: US-032, US-033, US-034, US-035
 - depende: T-067, T-068
 - motivo_depende: o release publica o que o e2e provou e a documentação descreve; o bump antes deixaria a versão sem prova

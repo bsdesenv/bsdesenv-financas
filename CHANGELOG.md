@@ -1,3 +1,10 @@
+## 3.11.6 — 2026-12-10
+
+### Mudou
+- **Ritmo por projeção.** "Acima do ritmo" acende quando o gasto no ritmo atual projeta passar do plano no fim do mês (a partir de 25% do mês), no lugar dos 12 pontos percentuais.
+- **Plano do mês só de variáveis.** O ritmo do Plano do mês compara só as categorias variáveis; conta fixa paga no início do mês não pinta "Acima do ritmo". O herói segue a mesma regra.
+- **Barra sem plano listrada.** Categoria com gasto e sem plano deixa de aparecer com a barra cheia; o preenchimento fica listrado.
+
 ## 3.11.5 — 2026-12-10
 
 ### Mudou

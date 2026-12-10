@@ -1,12 +1,12 @@
 {
   "app": "bsdesenv-financas",
-  "versao": "3.11.5",
-  "ref": "v3.11.5",
+  "versao": "3.11.6",
+  "ref": "v3.11.6",
   "data": "2026-12-10",
   "novidades": [
-    "Ordem dos cartões no Início do celular",
-    "Legenda no resumo do herói",
-    "Fim da página no celular"
+    "Ritmo por projeção",
+    "Plano do mês só de variáveis",
+    "Barra sem plano listrada"
   ],
   "arquivos": [
     {
@@ -15,7 +15,7 @@
       "caminho": "src/Codigo.gs",
       "editor": "Código.gs",
       "bytes": 8259,
-      "sha256": "3ea61605ae7c2eb465d84a50e95e1566de90f1412ba5f09f49c4810299c23a04"
+      "sha256": "784f3a1f26bf0f1565a773e7c5958cb5d34f3b4e83db280691d5dbf054c815bd"
     },
     {
       "nome": "Dados",
@@ -62,32 +62,32 @@
       "tipo": "HTML",
       "caminho": "src/Estilos.html",
       "editor": "Estilos.html",
-      "bytes": 204083,
-      "sha256": "e5230a9a6e05c425cf7cd934f07fed6d63fa1643da58e083bc07eb45b9836ebf"
+      "bytes": 204248,
+      "sha256": "7da5507f2449db914e94b63221452bff8a1072d3e22468d0d865d37c74d4fbc8"
     },
     {
       "nome": "Dominio",
       "tipo": "HTML",
       "caminho": "src/Dominio.html",
       "editor": "Dominio.html",
-      "bytes": 43011,
-      "sha256": "fc4e7eaea767ef775771110ff74f75acc118cf9635ee34031ac1e2ce1fba8365"
+      "bytes": 43379,
+      "sha256": "0c6914c9c270a2fa3d8fe3321734356a9321369ab3ce8a1e7c5dd3af9a01249d"
     },
     {
       "nome": "Nucleo",
       "tipo": "HTML",
       "caminho": "src/Nucleo.html",
       "editor": "Nucleo.html",
-      "bytes": 23268,
-      "sha256": "d5f06cf68ebbdaddc060cc0fdbd980e9c5b61606a59197d0a4b6d43d43b0e84b"
+      "bytes": 23247,
+      "sha256": "e09ba024f4b3a2ee40e94df04ae44ac8945264754290aac3d32977f8f3ff930e"
     },
     {
       "nome": "Componentes",
       "tipo": "HTML",
       "caminho": "src/Componentes.html",
       "editor": "Componentes.html",
-      "bytes": 16747,
-      "sha256": "f5197bf83ea99035ca241e8869e378671d569a20043f235ef39c0b89f1066efb"
+      "bytes": 16871,
+      "sha256": "7d72dca8438d079836da30058659f7b2eedd0e7eb52dd864cb6513ab74a836fc"
     },
     {
       "nome": "Folhas",
@@ -102,8 +102,8 @@
       "tipo": "HTML",
       "caminho": "src/TelaInicio.html",
       "editor": "TelaInicio.html",
-      "bytes": 56380,
-      "sha256": "51abb1ec900057a0624b2b22844baaf5bf68edb79acbfa4958796b9f71fdc7f3"
+      "bytes": 56282,
+      "sha256": "955f191f333779f7cebed3affcaf55592b6b7e74b04c5fba3182747fd4c3f450"
     },
     {
       "nome": "TelaMes",
@@ -134,8 +134,8 @@
       "tipo": "HTML",
       "caminho": "src/FolhaCategoria.html",
       "editor": "FolhaCategoria.html",
-      "bytes": 51394,
-      "sha256": "bf50fceafac3cc815904533be6fc278638f74443b5afa88b267e9869b0f912f3"
+      "bytes": 51468,
+      "sha256": "00e71d1ec81f76fdda20ac0a56242add33fdda71680b3e92c6c6a397c064c668"
     },
     {
       "nome": "FolhaMes",

@@ -61,7 +61,7 @@ Como usuário de celular, quero um Início compacto e legível, para entender o 
 
 - **Dado** há lançamentos no mês
 - **Quando** o cartão "Onde foi" aparece no celular
-- **Então** o donut mostra o total no centro e a legenda lista as categorias com ponto, nome, percentual e chevron
+- **Então** o donut mostra o total no centro e a legenda lista as 3 maiores saídas e "Demais categorias", com ponto, nome, percentual e chevron
 - **E** tocar ou ativar por teclado uma categoria abre os lançamentos dela no mês exibido
 - **E** o rodapé "Toque numa categoria para ver os lançamentos" indica a ação
 

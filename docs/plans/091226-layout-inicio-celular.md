@@ -49,3 +49,7 @@ Implementada na branch `feat/layout-inicio-celular-20261209` (a partir da branch
 Acabamento fino: barra do herói antes do resumo e sem filetes; títulos dos cartões sem selo de ícone no celular; "O que falta pagar" com dois itens no celular, detalhe curto ("faltam R$ X") e vencimento como texto corrido, rodapé à esquerda; "Plano do mês" com cabeçalho em uma linha e valores redondos ("R$ 504 / 1.200"); "Onde foi" com donut à esquerda e legenda à direita, mês junto ao total; sem filetes entre as linhas dos cartões. O botão de "recolher" do mockup segue sem correspondência funcional (não inventado); os cartões do topo mantêm tema e sincronização. Portões re-verdes (`npm test` 346/346, e2e 154/154).
 
 **Spec:** nenhuma regra de domínio muda.
+
+### Terceira rodada, contra a conferência do dono — 10/12/2026
+
+A legenda do donut passou de 6 itens para as 3 maiores + "Demais categorias" (o PC mantém as 6 barras), e a paleta das categorias foi refeita em tons mais vivos, com `cor-demais` para "Demais categorias" que não repete a cor de categoria. Detalhes em `101226-onde-foi-itens-cores.md`; release 3.11.3.

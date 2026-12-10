@@ -136,10 +136,11 @@ function cartaoHeroi(r) {
     const guardada = fechamentoDe(S.ano, S.mes);
     const dadosFechar = `data-acao="fechar-mes" data-ano="${S.ano}" data-mes="${S.mes}"`;
     const botaoFechar = `<button type="button" class="botao pequeno" ${dadosFechar} data-foco="fechar-mes">Fechar ${m}</button>`;
+    /* O botão fica em linha própria, à direita; os valores não se quebram no meio. */
     let pendTxt = p.qtd
-      ? `<p class="sub">Não entram ${p.qtd === 1 ? 'um plano' : p.qtd + ' planos'} sem lançamento (${partes}).${guardada === null ? ` ${botaoFechar}` : ''}</p>`
+      ? `<p class="sub">Não entram ${p.qtd === 1 ? 'um plano' : p.qtd + ' planos'} sem lançamento <span class="sem-quebra">(${partes})</span>.</p>`
       : '';
-    if (guardada === null && !p.qtd) pendTxt = `<div class="acoes">${botaoFechar}</div>`;
+    if (guardada === null) pendTxt += `<div class="heroi-fechar">${botaoFechar}</div>`;
     if (guardada !== null && Math.abs(guardada - sobra) >= 0.005) {
       pendTxt += `<p class="sub">Alterado depois do fechamento: a sobra era ${moeda(guardada)}. <button type="button" class="link" ${dadosFechar} data-foco="fechar-mes">Fechar de novo</button></p>`;
     }
@@ -155,7 +156,7 @@ function cartaoHeroi(r) {
     }
     return `<section class="cartao g-heroi heroi" aria-labelledby="h-fecho"><h2 id="h-fecho" class="rotulo">${Mes(S.mes)} de ${S.ano} fechou ${sobra < 0 ? 'no vermelho' : 'com sobra'}${chipFechado}</h2>`
       + `<p class="numero-heroi${sobra < 0 ? ' negativo' : ''}">${moedaGrande(sobra)}</p>`
-      + `<p class="sub">Sobra realizada: entrou ${moeda(r.recebida)} e saiu ${moeda(r.jaSaiu)}${pctTxt}.</p>${destinoTxt}${pendTxt}</section>`;
+      + `<p class="sub">Sobra realizada: <span class="sem-quebra">entrou ${moeda(r.recebida)}</span> e <span class="sem-quebra">saiu ${moeda(r.jaSaiu)}</span>${pctTxt}.</p>${destinoTxt}${pendTxt}</section>`;
   }
   return `<section class="cartao g-heroi heroi" aria-labelledby="h-plano"><h2 id="h-plano" class="rotulo">Plano de ${m} de ${S.ano}</h2>`
     + `<p class="numero-heroi${r.disponivel < 0 ? ' negativo' : ''}">${moedaGrande(r.disponivel)}</p>`
@@ -440,10 +441,12 @@ function cartaoOndeFoi(r) {
   const total = itens.reduce((a, { v }) => a + v.real, 0);
   const titulo = r.fase === 'passado' ? 'Para onde foi o dinheiro' : 'Onde foi';
   if (!total) return `<section class="cartao g-onde" aria-labelledby="h-onde"><div class="cartao-topo"><h2 id="h-onde">${titulo}</h2></div>${vazio(`Nada lançado em ${MESES[S.mes - 1]} ainda.`)}</section>`;
-  const top = itens.slice(0, 6); const resto = itens.slice(6).reduce((a, { v }) => a + v.real, 0);
-  const max = top[0].v.real;
-  const linha = (rotulo, valor, attrs, c) => `<${attrs ? 'button type="button"' : 'div'} class="onde-linha cor-${c ? corCat(c.id) : 6}"${attrs || ''}>`
-    + (c ? mono(c) : `<span class="mono cor-6" aria-hidden="true">${ic('reticencias', 18)}</span>`)
+  /* O celular segue o mockup: 3 na legenda + Demais categorias; o computador mantém as 6 barras. */
+  const top3 = itens.slice(0, 3); const fora3 = itens.slice(3).reduce((a, { v }) => a + v.real, 0);
+  const top6 = itens.slice(0, 6); const fora6 = itens.slice(6).reduce((a, { v }) => a + v.real, 0);
+  const max = top6[0].v.real;
+  const linha = (rotulo, valor, attrs, c) => `<${attrs ? 'button type="button"' : 'div'} class="onde-linha cor-${c ? corCat(c.id) : 'demais'}"${attrs || ''}>`
+    + (c ? mono(c) : `<span class="mono cor-demais" aria-hidden="true">${ic('reticencias', 18)}</span>`)
     + `<span class="onde-nome">${esc(rotulo)}</span><span class="onde-valor">${moeda(valor)} <em>${Math.round((valor / total) * 100)}%</em></span>`
     + `<span class="onde-barra" aria-hidden="true"><i style="width:${Math.max(2, (valor / max) * 100).toFixed(1)}%"></i></span></${attrs ? 'button' : 'div'}>`;
   /* Donut do celular: cada segmento pinta o arco da categoria com a cor dela; o resto, quando existe, fecha o círculo. */
@@ -454,18 +457,18 @@ function cartaoOndeFoi(r) {
     acumulado += pct;
     return `<i class="${cls}" style="--a:${a}deg;--b:${b}deg"></i>`;
   };
-  const donut = `<div class="onde-donut so-celular"><div class="od-anel" role="img" aria-label="${esc(`Gastos de ${MESES[S.mes - 1]}: ${top.map(({ c, v }) => `${c.nome} ${Math.round((v.real / total) * 100)}%`).join(', ')}${resto > 0 ? `, demais categorias ${Math.round((resto / total) * 100)}%` : ''}`)}">`
-    + top.map(({ c, v }) => segmento((v.real / total) * 100, `cor-${corCat(c.id)}`)).join('')
-    + (resto > 0 ? segmento((resto / total) * 100, 'cor-6') : '')
+  const donut = `<div class="onde-donut so-celular"><div class="od-anel" role="img" aria-label="${esc(`Gastos de ${MESES[S.mes - 1]}: ${top3.map(({ c, v }) => `${c.nome} ${Math.round((v.real / total) * 100)}%`).join(', ')}${fora3 > 0 ? `, demais categorias ${Math.round((fora3 / total) * 100)}%` : ''}`)}">`
+    + top3.map(({ c, v }) => segmento((v.real / total) * 100, `cor-${corCat(c.id)}`)).join('')
+    + (fora3 > 0 ? segmento((fora3 / total) * 100, 'cor-demais') : '')
     + `<span class="od-centro"><strong>${moedaRedonda(total)}</strong><span>gastos</span></span></div>`
     + '<div class="od-legenda">'
-    + top.map(({ c, v }) => `<button type="button" class="od-item cor-${corCat(c.id)}" data-acao="categoria" data-cat="${esc(c.id)}" data-ano="${S.ano}" data-mes="${S.mes}" data-foco="onde-${esc(c.id)}"><i class="od-pt" aria-hidden="true"></i><span>${esc(c.nome)}</span><em>${Math.round((v.real / total) * 100)}%</em>${ic('dir', 14)}</button>`).join('')
-    + (resto > 0 ? `<div class="od-item cor-6"><i class="od-pt" aria-hidden="true"></i><span>Demais categorias</span><em>${Math.round((resto / total) * 100)}%</em></div>` : '')
-    + `</div><p class="onde-dica so-celular">Toque numa categoria para ver os lançamentos ${ic('desce', 15)}</p></div>`;
+    + top3.map(({ c, v }) => `<button type="button" class="od-item cor-${corCat(c.id)}" data-acao="categoria" data-cat="${esc(c.id)}" data-ano="${S.ano}" data-mes="${S.mes}" data-foco="onde-${esc(c.id)}"><i class="od-pt" aria-hidden="true"></i><span>${esc(c.nome)}</span><em>${Math.round((v.real / total) * 100)}%</em>${ic('dir', 14)}</button>`).join('')
+    + (fora3 > 0 ? `<div class="od-item cor-demais"><i class="od-pt" aria-hidden="true"></i><span>Demais categorias</span><em>${Math.round((fora3 / total) * 100)}%</em></div>` : '')
+    + '</div><p class="onde-dica so-celular">Toque numa categoria para ver os lançamentos</p></div>';
   return `<section class="cartao g-onde" aria-labelledby="h-onde"><div class="cartao-topo"><h2 id="h-onde"><span class="titulo-com-icone">${ic('pizza', 18)}${titulo}</span></h2><span class="sub"><span class="so-celular">${Mes(S.mes)} · </span>${moeda(total)}</span></div>`
     + donut
-    + `<div class="onde-lista so-desktop">${top.map(({ c, v }) => linha(c.nome, v.real, ` data-acao="categoria" data-cat="${esc(c.id)}" data-ano="${S.ano}" data-mes="${S.mes}" data-foco="onde-${esc(c.id)}"`, c)).join('')}`
-    + (resto > 0 ? linha('Demais categorias', resto) : '') + '</div></section>';
+    + `<div class="onde-lista so-desktop">${top6.map(({ c, v }) => linha(c.nome, v.real, ` data-acao="categoria" data-cat="${esc(c.id)}" data-ano="${S.ano}" data-mes="${S.mes}" data-foco="onde-${esc(c.id)}"`, c)).join('')}`
+    + (fora6 > 0 ? linha('Demais categorias', fora6) : '') + '</div></section>';
 }
 function cartaoCategorias(r) {
   const itens = r.porCat.filter(({ c, v }) => c.grupo !== 'renda' && v.valor > 0).sort((a, b) => b.v.valor - a.v.valor);

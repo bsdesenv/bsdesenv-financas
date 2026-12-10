@@ -9,7 +9,7 @@
  * Detalhes: docs/ARQUITETURA.md (Dados, Sincronização, Segurança).
  */
 
-var VERSAO_APP = '3.11.2';
+var VERSAO_APP = '3.11.3';
 // Mesmo endereço de URL_INSTALADOR em TelaPlanilhaAjustes.html (um teste cobra a igualdade).
 var URL_INSTALADOR = 'https://script.google.com/macros/s/AKfycbwjAGEw8zZ_ju1NImYSjU539npZRQPM48cl-tgJLugXVe0gxE0lkx_gKmEi3DIL6wFzZA/exec';
 var URL_AJUDA_RECUPERACAO = 'https://github.com/bsdesenv/bsdesenv-financas/blob/main/docs/ATUALIZAR.md#se-o-app-não-abrir-depois-de-atualizar';

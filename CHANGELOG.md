@@ -1,3 +1,10 @@
+## 3.11.3 — 2026-12-10
+
+### Mudou
+- **Onde foi no celular.** A legenda do donut mostra as 3 maiores saídas e **Demais categorias**, no acabamento do mockup; no computador seguem as 6 barras.
+- **Cores das categorias.** Paleta mais viva — azul, roxo, teal, laranja, verde, fúcsia, coral e limão — e **Demais categorias** com cinza próprio, que não repete mais a cor de uma categoria.
+- **Topo do celular sem quebras.** No herói do mês passado, os valores não se quebram no meio e **Fechar {mês}** fica em linha própria à direita; no **Onde foi**, o cabeçalho leva o mês para a linha de baixo quando o título é comprido, a legenda não quebra nomes e o donut volta a ser menor no celular (regras que a ordem do CSS anulava). A dica de rodapé vira texto puro, sem a seta que sugeria acordeão.
+
 ## 3.11.2 — 2026-12-09
 
 ### Mudou

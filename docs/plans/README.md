@@ -38,3 +38,4 @@ Todo novo plano entra aqui na data em que é escrito.
 | 09/12/2026 | `091226-layout-pc.md` | Plano de reorganização do Início e adaptação da tela Mês para PC |
 | 09/12/2026 | `091226-layout-inicio-celular.md` | Layout do Início na visão celular conforme mockup: herói compacto de duas linhas, ações rápidas, contas e plano compactos, donut em "Onde foi" e gráfico anual no celular |
 | 10/12/2026 | `101226-meta-economia-simplificada.md` | Simplificação da meta de economia: uma linha de estado, uma ação por estado e edição inline sob demanda, com o Limpar dentro do editor |
+| 10/12/2026 | `101226-onde-foi-itens-cores.md` | "Onde foi" no celular com 3 itens + Demais categorias e paleta de categorias mais viva, com cinza próprio para Demais; release 3.11.3 |

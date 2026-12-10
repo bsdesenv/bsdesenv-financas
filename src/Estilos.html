@@ -171,26 +171,29 @@
   --toast-acao: #9D174D;
 }
 
-/* Cores das categorias (escolhidas pelo id; no escuro, versões claras) */
-.cor-0 { --c: #1D4ED8; } .cor-1 { --c: #0F766E; } .cor-2 { --c: #6D28D9; } .cor-3 { --c: #A21CAF; } .cor-4 { --c: #0E7490; } .cor-5 { --c: #BE185D; } .cor-6 { --c: #475569; } .cor-7 { --c: #3F6212; }
+/* Cores das categorias pela posição na lista (no escuro, versões claras); "Demais categorias" tem cinza próprio, fora das oito */
+.cor-0 { --c: #2563EB; } .cor-1 { --c: #7C3AED; } .cor-2 { --c: #0D9488; } .cor-3 { --c: #EA580C; } .cor-4 { --c: #16A34A; } .cor-5 { --c: #C026D3; } .cor-6 { --c: #E11D48; } .cor-7 { --c: #65A30D; }
+.cor-demais { --c: #64748B; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) .cor-0 { --c: #93C5FD; }
-  :root:not([data-tema="claro"]) .cor-1 { --c: #5EEAD4; }
-  :root:not([data-tema="claro"]) .cor-2 { --c: #C4B5FD; }
-  :root:not([data-tema="claro"]) .cor-3 { --c: #F0ABFC; }
-  :root:not([data-tema="claro"]) .cor-4 { --c: #67E8F9; }
-  :root:not([data-tema="claro"]) .cor-5 { --c: #F9A8D4; }
-  :root:not([data-tema="claro"]) .cor-6 { --c: #CBD5E1; }
+  :root:not([data-tema="claro"]) .cor-1 { --c: #C4B5FD; }
+  :root:not([data-tema="claro"]) .cor-2 { --c: #5EEAD4; }
+  :root:not([data-tema="claro"]) .cor-3 { --c: #FDBA74; }
+  :root:not([data-tema="claro"]) .cor-4 { --c: #86EFAC; }
+  :root:not([data-tema="claro"]) .cor-5 { --c: #F0ABFC; }
+  :root:not([data-tema="claro"]) .cor-6 { --c: #FDA4AF; }
   :root:not([data-tema="claro"]) .cor-7 { --c: #BEF264; }
+  :root:not([data-tema="claro"]) .cor-demais { --c: #94A3B8; }
 }
 :root[data-tema="escuro"] .cor-0 { --c: #93C5FD; }
-:root[data-tema="escuro"] .cor-1 { --c: #5EEAD4; }
-:root[data-tema="escuro"] .cor-2 { --c: #C4B5FD; }
-:root[data-tema="escuro"] .cor-3 { --c: #F0ABFC; }
-:root[data-tema="escuro"] .cor-4 { --c: #67E8F9; }
-:root[data-tema="escuro"] .cor-5 { --c: #F9A8D4; }
-:root[data-tema="escuro"] .cor-6 { --c: #CBD5E1; }
+:root[data-tema="escuro"] .cor-1 { --c: #C4B5FD; }
+:root[data-tema="escuro"] .cor-2 { --c: #5EEAD4; }
+:root[data-tema="escuro"] .cor-3 { --c: #FDBA74; }
+:root[data-tema="escuro"] .cor-4 { --c: #86EFAC; }
+:root[data-tema="escuro"] .cor-5 { --c: #F0ABFC; }
+:root[data-tema="escuro"] .cor-6 { --c: #FDA4AF; }
 :root[data-tema="escuro"] .cor-7 { --c: #BEF264; }
+:root[data-tema="escuro"] .cor-demais { --c: #94A3B8; }
 
 /* =====================================================================
    Base
@@ -347,6 +350,7 @@ input, select, textarea { min-width: 0; }
 .botao.pequeno { min-height: 36px; padding: 0 12px; font-size: 0.8125rem; }
 .botao.grande { min-height: 52px; font-size: 1rem; border-radius: 14px; width: 100%; }
 .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.sem-quebra { white-space: nowrap; }
 kbd { font: 500 12px var(--fonte); padding: 2px 7px; border-radius: 6px; background: var(--chip); color: var(--tinta-2); border: 1px solid var(--linha); }
 .botao.primario kbd { background: rgba(255, 255, 255, .18); color: inherit; border-color: transparent; }
 
@@ -504,6 +508,8 @@ button.linha-cat:hover { border-color: color-mix(in srgb, var(--acento) 45%, var
 .heroi .rotulo { color: var(--heroi-tinta-2); }
 .heroi .rotulo-icone { display: inline-flex; align-items: center; gap: 8px; }
 .heroi .sub { color: var(--heroi-tinta-2); }
+/* Fechamento no herói de mês passado: o botão fica em linha própria, alinhado à direita. */
+.heroi-fechar { display: flex; justify-content: flex-end; margin-top: 10px; }
 .numero-heroi { font-size: clamp(2.25rem, 10vw, 3rem); font-weight: 650; letter-spacing: -.03em; line-height: 1.08; margin: 6px 0 4px; color: var(--heroi-tinta); }
 .numero-heroi .moeda-r { font-size: .58em; font-weight: 600; letter-spacing: 0; margin-right: .1em; }
 .numero-heroi.negativo { color: var(--acima); }
@@ -1192,11 +1198,6 @@ html.com-folha .avisos { top: calc(12px + env(safe-area-inset-top)); bottom: aut
   .pagar-lista .item-vencer, .g-ultimos .linha-lanc, .g-ultimos .linha-lanc:first-child, .g-ultimos .linha-cat, .od-item { border-top: 0; }
   /* Herói: barra com pequeno vão entre os pedaços, como no mockup. */
   .heroi-barra { gap: 3px; background: transparent; }
-  /* Onde foi: donut e legenda em 320 px sem apertar. */
-  .od-anel { width: 112px; height: 112px; }
-  .od-centro { inset: 16px; }
-  .od-centro strong { font-size: 0.9375rem; }
-  .od-item { gap: 8px; font-size: 0.875rem; }
   .g-planos .cartao-links .link { font-size: 0.8125rem; }
   .kpis { gap: 10px; }
   .kpi { padding: 14px; border-radius: 16px; }
@@ -1566,6 +1567,17 @@ button.od-item:hover { background: var(--cartao-2); }
 .od-item em { font-style: normal; font-size: 0.8125rem; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
 .od-item > .ic { color: var(--tinta-3); }
 .onde-dica { display: flex; align-items: center; gap: 5px; margin-top: 2px; font-size: 0.78125rem; color: var(--tinta-3); flex-basis: 100%; }
+/* Onde foi no celular: donut menor e legenda compacta, e cabeçalho que manda o mês para a linha de baixo quando o título é comprido.
+   Este bloco precisa vir depois das regras base de cima: mesma especificidade vale a ordem do arquivo. */
+@media (max-width: 639.98px) {
+  .od-anel { width: 112px; height: 112px; }
+  .od-centro { inset: 16px; }
+  .od-centro strong { font-size: 0.9375rem; }
+  .od-item { gap: 8px; font-size: 0.875rem; }
+  .od-item > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g-onde .cartao-topo { flex-wrap: wrap; row-gap: 2px; }
+  .g-onde .cartao-topo h2, .g-onde .cartao-topo .sub { white-space: nowrap; }
+}
 /* Meta de economia em uma conversa: linha de estado, barra, editor sob demanda e uma ação por estado. */
 .pm-topo { display: flex; flex-direction: column; gap: 3px; }
 .pm-rot { font-size: 0.75rem; font-weight: 600; color: var(--tinta-3); }
@@ -1611,8 +1623,9 @@ button.od-item:hover { background: var(--cartao-2); }
     --perigo: #991B1B;
     --sombra: none; --sombra-forte: none;
   }
-  :root:root .cor-0 { --c: #1D4ED8; } :root:root .cor-1 { --c: #0F766E; } :root:root .cor-2 { --c: #6D28D9; } :root:root .cor-3 { --c: #A21CAF; }
-  :root:root .cor-4 { --c: #0E7490; } :root:root .cor-5 { --c: #BE185D; } :root:root .cor-6 { --c: #475569; } :root:root .cor-7 { --c: #3F6212; }
+  :root:root .cor-0 { --c: #2563EB; } :root:root .cor-1 { --c: #7C3AED; } :root:root .cor-2 { --c: #0D9488; } :root:root .cor-3 { --c: #EA580C; }
+  :root:root .cor-4 { --c: #16A34A; } :root:root .cor-5 { --c: #C026D3; } :root:root .cor-6 { --c: #E11D48; } :root:root .cor-7 { --c: #65A30D; }
+  :root:root .cor-demais { --c: #475569; }
   html, body { background: #FFFFFF !important; color: #000000; min-height: 0; font-size: 11pt; }
   * { box-shadow: none !important; text-shadow: none !important; backdrop-filter: none !important; animation: none !important; transition: none !important; }
   #lateral, #topo, #inferior, .inf-mais, #avisos, #camada, a.pular, .carga, .boasvindas, .faixa-exemplo, .sinc, .veu, .folha { display: none !important; }
